@@ -1778,7 +1778,7 @@ try {
   // 頁首以外（區塊裡）的小字說明也收：同一個區塊標題底下的說明合成一個「?」，接在那個標題後面；找不到標題就在說明原位放一個「?」。
   // 只收「成句的說明」（有中文標點）；資料名稱、短的狀態數字、表格與卡片裡的字、含按鈕或輸入框的段落都不動。要保留在畫面上的加 data-no-tip。
   const sectionNotes = "p.muted, p.small, p.lead, .hint, .help-text, .work-panel__head p, .section-head p, .card__desc, figcaption, header p";
-  const skipInside = "[data-tip-block], .info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, .code-loc, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
+  const skipInside = "[data-tip-block], .info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
   const groups = new Map();   // 標題元素 → 說明段落們
   const strays = [];
   const main = document.querySelector("main") || document.body;

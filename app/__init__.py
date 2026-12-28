@@ -166,8 +166,6 @@ def create_app(config_overrides=None):
     app.register_blueprint(term_review_bp)
     from app.routes.identity import identity_bp  # 2026-11-28 身分組
     app.register_blueprint(identity_bp)
-    from app.services import code_locator  # 2026-11-29 顯示程式位置（只有管理員）
-    code_locator.init_app(app)
     from app.routes.feedback import feedback_bp  # 2026-12-01 回報問題給專題小組（頂端列信封按鈕）
     app.register_blueprint(feedback_bp)
     from app.routes.system_updates import system_updates_bp  # 2026-12-24 系統更新公告

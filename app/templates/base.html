@@ -16,7 +16,7 @@
 {# 背景方塊動畫：2026-11-16 使用者要求全系統每一頁都有；老師、科辦、管理員頁由 bg-squares.css 調得更淡。
    某一頁不想要時，在該頁 {% set bg_squares = false %} 即可。 #}
 {% set bg_squares = bg_squares is not defined or bg_squares %}
-<html lang="zh-Hant" class="no-js"{% if student_v2 %} data-ui="student-v2"{% endif %}{% if staff_v2 %} data-staff-ui="{{ user.role }}"{% elif student_shell %} data-staff-ui="student" data-layout="v3"{% endif %}{% if perf_saver %} data-perf-saver="on" data-perf="lite"{% endif %}>
+<html lang="zh-Hant" class="no-js"{% if student_v2 %} data-ui="student-v2"{% endif %}{% if staff_v2 %} data-staff-ui="{{ user.role }}"{% elif student_shell %} data-staff-ui="student" data-layout="v3"{% endif %}{% if perf_saver %} data-perf-saver="on" data-perf="lite"{% endif %}{% if effects_menu %} data-effects-menu="on"{% endif %}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -85,6 +85,8 @@
       {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
       <div class="flash-stack" role="status">{% for category, message in messages %}{% set warn = category in ("warning", "error") %}<p class="flash{% if warn %} flash--warn{% endif %}"{% if warn %} role="alert"{% endif %}><span aria-hidden="true">{{ "!" if warn else "✓" }}</span> {{ message }}</p>{% endfor %}</div>
       {% endif %}{% endwith %}
+      {# 2026-12-28 使用者：假資料要標清楚。只有展示站（有 DEMO_ACCOUNTS）的教職員頁會出現這一行 #}
+      {% if config.get("DEMO_ACCOUNTS") and user is defined and user and user.role != "student" and session.get("user_id") %}<p class="small muted" data-demo-note data-no-tip style="margin:.75rem auto 0;padding:0 1rem;text-align:center">示範資料：學生、成績、證照、錄取結果與統計都是測試用，不是本科實際情況。</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
     {# 學生頁左下角快捷鈕（招生時程／小助手寫自傳／回到頂端）：2026-11-04 使用者決定拿掉（會蓋到內文、看不出用途）。
@@ -157,6 +159,5 @@
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/typing-mode.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/keyboard-dismiss.js') }}" defer></script>
-    {% set loc = code_locator_info() if code_locator_info is defined else none %}{% if loc %}{% include "partials/code_locator.html" %}{% endif %}{# 11-29 顯示程式位置：只有管理員有值，其他人不輸出 #}
   </body>
 </html>

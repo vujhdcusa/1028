@@ -596,16 +596,12 @@ def add_missing_columns():
 
 def _seed_roster_records():
     """高峰名單的學生補上假的成績與證照（12-01 系統評價：377 位名單學生沒有資料，主任看到「391 件要處理」、達成率整張 0%）。
-    課名取自各屆修業科目表，學分、分數、證照都是編的（僅為測試資料）。年級越高修得越多；少數科目不及格、少數人證照不足，
+    課名、學分、開課學期照各屆修業科目表（12-28 更正，見 app/services/roster_courses.py），分數與證照是編的（僅為測試資料）。年級越高修得越多；少數科目不及格、少數人證照不足，
     名單才看得出差別。只在展示站做：正式資料庫灌名單用的 roster_seed 不放成績。已經有成績的學生不動。"""
     import random
-    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
-    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    from app.services import roster_courses
     from app.services.journey_service import academic_year_of
     from app.services.roster_seed import TEST_MARK
-    curriculum = load_curriculum(CURRICULUM_FILE)
-    if not curriculum:
-        return
     current = academic_year_of(date.today())
     rng = random.Random(20261201)
     certificates = [("電腦軟體應用丙級", "丙級"), ("電腦硬體裝修丙級", "丙級"), ("網頁設計丙級", "丙級"), ("電腦軟體應用乙級", "乙級")]
@@ -620,23 +616,7 @@ def _seed_roster_records():
         year = student.student_profile.admission_year
         grade = min(max(current - year + 1, 1), 6)
         terms_done = min((grade - 1) * 2, 10)  # 這學期還沒結束，不算
-        table = curriculum.get(year) or curriculum[max(curriculum)]
-        required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES]
-        elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES]
-        # 專四結束時通常已修完八成多（專五課少、有實習）；大約一成的學生進度落後、一成多有 1～2 科不及格，名單才有差別
-        share = {0: 0, 2: 0.22, 4: 0.45, 6: 0.68, 8: 0.86, 10: 0.97}[terms_done]
-        behind = rng.random() < 0.1
-        failing = rng.sample(range(60), rng.randint(1, 2)) if rng.random() < 0.12 else []
-        picked = (required[:round(len(required) * share * (0.8 if behind else rng.uniform(0.95, 1.0)))]
-                  + elective[:round(13 * share * rng.uniform(0.6, 1.0))])
-        for index, name in enumerate(picked):
-            term = index * terms_done // len(picked)
-            course_rows.append({
-                "student_id": student.id, "school_year": term // 2 + 1, "semester": "上" if term % 2 == 0 else "下",
-                "course_name": name, "normalized_course_name": "".join(name.split()),
-                "credits": 3 if name in elective else (3, 3, 3, 3, 4)[index % 5],
-                "score": rng.randint(40, 59) if index in failing else rng.randint(60, 98),
-                "confirmation_status": "confirmed"})
+        course_rows += roster_courses.course_rows(student.id, student.student_profile.student_no, year, terms_done)
         low, high = certificate_range[grade]
         count = rng.randint(low, high)
         if grade == 5 and count < 3 and rng.random() < 0.6:
@@ -687,20 +667,17 @@ def _seed_senior_results():
     要在切換學年度之後呼叫（志願要掛在本學年度的校系上）。已經有放榜回報就不再補。"""
     from datetime import datetime, timezone
     from app.models import PackageReview, StudentAdmissionResult, StudentOutcome
-    from app.services import target_preferences
-    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
-    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    from app.services import roster_courses, target_preferences
     from app.services.journey_service import academic_year_of
     from app.services.roster_seed import TEST_MARK
     if StudentAdmissionResult.query.first():
         return 0
     year = academic_year_of(date.today()) - 4
-    table = load_curriculum(CURRICULUM_FILE).get(year)
     programs = sorted((p for p in target_preferences.published_programs() if p.id in target_preferences.current_program_ids()),
                       key=lambda p: p.id)
     national = [p for p in programs if p.school_name.startswith("國立")][:2]
     programs = national + [p for p in programs if not p.school_name.startswith("國立")][:2]
-    if not table or not programs:
+    if not programs:
         return 0
     failed = {row[0] for row in db.session.query(LearningCourseRecord.student_id).filter(LearningCourseRecord.score < 60)}
     students = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
@@ -710,8 +687,6 @@ def _seed_senior_results():
     students = [student for student in students if student.id not in failed]
     step = max(len(students) // SENIOR_RESULT_COUNT, 1)
     chosen = students[::step][:SENIOR_RESULT_COUNT]
-    required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES]
-    elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES][:13]
     certificates = [("電腦軟體應用丙級", "丙級"), ("電腦硬體裝修丙級", "丙級"), ("網頁設計丙級", "丙級")]
     # 每位一種情況，名單才看得出差別：正取並報到、備取遞補後報到、正取但還沒報到、備取等候、未錄取
     cases = [("admitted", None, False, True), ("admitted", None, False, True), ("waitlist", 3, True, True),
@@ -720,13 +695,10 @@ def _seed_senior_results():
              ("waitlist", 2, True, True), ("admitted", None, False, True), ("admitted", None, False, True)]
     now = datetime.now(timezone.utc)
     for index, student in enumerate(chosen):
-        have = {"".join(name.split()) for (name,) in db.session.query(LearningCourseRecord.course_name)
-                .filter_by(student_id=student.id)}
-        for order, name in enumerate(name for name in required + elective if "".join(name.split()) not in have):
-            db.session.add(LearningCourseRecord(
-                student_id=student.id, school_year=4, semester="上" if order % 2 == 0 else "下", course_name=name,
-                normalized_course_name="".join(name.split()), credits=3 if name in elective else 4,
-                score=70 + (order * 7) % 26, confirmation_status="confirmed"))
+        # 五年的課都照科目表的學期與學分補齊，而且全部及格
+        LearningCourseRecord.query.filter_by(student_id=student.id).delete()
+        db.session.bulk_insert_mappings(LearningCourseRecord, roster_courses.course_rows(
+            student.id, student.student_profile.student_no, year, 10, complete=True))
         held = {row.credential_name for row in CredentialRecord.query.filter_by(student_id=student.id)}
         for name, level in [item for item in certificates if item[0] not in held][:max(3 - len(held), 0)]:
             db.session.add(CredentialRecord(student_id=student.id, credential_name=name, level=level,
@@ -781,6 +753,10 @@ def main():
         "UPLOAD_FOLDER": str(uploads),
         "FEEDBACK_LOG_PATH": str(feedback_log),  # 12-28：臨時測試站的回報不寫進共用的檔案
         "DEMO_ACCOUNTS": DEMO_ACCOUNTS,  # 登入頁顯示展示帳號；正式環境不要設定
+        # 12-28：告知頁沒設定時會露出【學校名稱】範本空格；還沒問到的照實寫待確認
+        "PRIVACY_ORG_NAME": os.getenv("PRIVACY_ORG_NAME") or "康寧大學資訊管理科",
+        "PRIVACY_RETENTION": os.getenv("PRIVACY_RETENTION") or "依學校規定（年限待科辦確認）",
+        "PRIVACY_CONTACT": os.getenv("PRIVACY_CONTACT") or "資訊管理科辦公室（聯絡方式待科辦確認）",
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
         # 示範帳號（密碼公開）不要雙重驗證（2026-11-18 使用者要求）；

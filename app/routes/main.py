@@ -1751,6 +1751,8 @@ def inject_e_certificate_switch():
             "show_my_data_overview": feature_switches.is_enabled("my_data_overview"),
             # 系統效能（11-26）：管理員打開省效能模式時，base.html 在 <html> 加 data-perf-saver 與 data-perf="lite"
             "perf_saver": feature_switches.is_enabled("perf_saver"),
+            # 12-28：帳號選單的「特效」三段設定要不要給大家選（預設不顯示，一律自動）
+            "effects_menu": feature_switches.is_enabled("effects_menu"),
             # 新版版面（11-28）：學生改用左側欄；base.html、partials/nav.html 依此切換
             "new_layout": feature_switches.is_enabled("new_layout")}
 

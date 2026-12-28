@@ -66,6 +66,7 @@ ACTION_LABELS = {
     "certificate.template_active": "停用或啟用證明書種類",
     "system.two_factor_switch": "管理員切換雙重驗證開關",
     "system.perf_saver_switch": "管理員切換省效能模式",
+    "system.effects_menu_switch": "管理員切換「特效」設定要不要顯示",
     "user.password_change": "修改密碼",
     "user.password_set": "設定備用密碼",
     "staff.account.create": "新增教職員帳號",

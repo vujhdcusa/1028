@@ -109,7 +109,8 @@
     // 2026-11-25 使用者要求：教職員也用同一組（字體滑桿、外觀、折射、玻璃、特效），舊的「小／中／大」按鈕拿掉
     prefs.innerHTML =
       '<h4 id="sv2-fs-title">字體大小</h4>' + sliderHtml("ui-fs") + look +
-      "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉毛玻璃等特效）", ICON.flat]], false);
+      // 12-28：管理員在「功能開關」開放時才有「特效」這一組
+      (!document.documentElement.hasAttribute("data-effects-menu") ? "" : "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉毛玻璃等特效）", ICON.flat]], false));
     var rows = panel.querySelectorAll(".account-menu__row");
     var who = panel.querySelector(".account-menu__who");
     var after = rows.length ? rows[rows.length - 1] : who;
@@ -195,6 +196,7 @@
       });
     });
     sync();
+    document.addEventListener("perfchange", sync);
   }
 
   /* ---------- 手機底部分頁列：從頂端主選單產生，連結與目前頁完全相同 ---------- */

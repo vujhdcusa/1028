@@ -97,9 +97,3 @@ def test_e26_ai_overview_small_text_14px_and_agent_explained():
     assert sizes and min(sizes) >= 0.875
     # data-no-tip：不加的話會被全站的「?」收起來，畫面上看不到
     assert 'data-no-tip data-agent-plain>名稱裡的「Agent」是指會照規則自己一步一步做事的 AI 程式' in read("app/templates/admin_ai_overview.html")
-
-
-def test_e25_code_locator_toggle_has_visible_words():
-    """E-25：管理員左下角的圓點旁邊有「程式位置」四個字；側欄收合或放右邊時沒有位置，維持圓點。"""
-    css = read("app/static/css/code-locator.css")
-    assert 'html:not([data-sidebar="collapsed"]):not([data-sidebar-side="right"]) .code-loc__toggle::after { content: "程式位置"; }' in css

@@ -13,7 +13,7 @@ ACC = {"訪客": None, "學生": ("111534903", "/login"), "導師": ("teacher01"
        "科助": ("staff01", "/staff/login"), "管理者": ("admin", "/admin/login")}
 INIT = "try { localStorage.setItem('ui-perf', 'full'); localStorage.setItem('ui-theme', 'light'); } catch (e) {}"
 CLEAN = """() => { if (!document.getElementById('shot-clean')) { const s = document.createElement('style'); s.id = 'shot-clean';
-  s.textContent = '.tour-invite, .code-loc, .data-toast { display: none !important; } *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; caret-color: transparent !important; }';
+  s.textContent = '.tour-invite, .data-toast { display: none !important; } *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; caret-color: transparent !important; }';
   document.head.appendChild(s); }
 
   document.querySelectorAll('dialog[open]').forEach(d => { if (!d.matches('[data-keep-open]')) d.close(); }); }"""

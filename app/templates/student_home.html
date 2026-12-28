@@ -356,7 +356,7 @@
       <div class="year-plan__body">
         <p class="year-plan__todo"><b>{{ stop.plan.todo }}</b></p>
         {% if stop.plan.tip %}<p>{{ stop.plan.tip }}</p>{% endif %}
-        {% if stop.plan.courses %}<h3>這一年的專業必修</h3>
+        {% if stop.plan.courses %}<h3>這一年的專業必修（節錄）</h3>
         <ul class="year-plan__chips">{% for c in stop.plan.courses %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
         {% if stop.plan.certs %}<h3>可以考的證照</h3>
         <ul class="year-plan__chips">{% for c in stop.plan.certs %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}

@@ -61,9 +61,20 @@
       </div>
       <div class="admin-action">
         <span class="tag {{ 'tag--ok' if program.status == 'published' else 'tag--warn' }}">{{ "正式" if program.status == "published" else "候選" }}</span>
+        {% if "示範用的候選資料" in (program.source_note or "") %}<span class="tag tag--warn">示範資料，不是真的簡章</span>{% endif %}
         <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% elif not program.items %} data-ask="「{{ program.school_name }} {{ program.department_name }}」還沒有任何評分項目，核准後學生會看到空的配分。考科制（只看考試成績）的校系可以照樣核准。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% elif program.total_weight != 100 %} data-ask="「{{ program.school_name }} {{ program.department_name }}」的加權合計是 {{ program.total_weight }}%，不是 100%，核准後學生會看到這份配分。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{# 12-28 大測試 A-02：帶著目前的學年度、管道、搜尋字、頁碼、篩選，核准後回到同一個位置 #}<input type="hidden" name="year" value="{{ year or '' }}"><input type="hidden" name="channel" value="{{ channel or '' }}"><input type="hidden" name="q" value="{{ words }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="status" value="{{ status }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
       </div>
     </div>
+    {# 2026-12-28 使用者：管理員端也要直接看到簡章那一頁的截圖，不用再翻 PDF。出處和學生端同一份（prospectus_scoring.py） #}
+    {% set shot = prospectus_source(program) %}
+    {% if shot.image %}
+    <figure class="mb-1" data-prospectus-shot data-no-tip style="margin-inline:0">
+      <a href="{{ prospectus_image_url(shot) }}" target="_blank" rel="noopener" title="點一下看大圖"><img src="{{ prospectus_image_url(shot) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章截圖" loading="lazy" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--line, #d0d5dd)"></a>
+      <figcaption class="small" data-no-tip>{{ program.admission_year }} 學年度簡章原文{% if shot.page %}，PDF 第 {{ shot.page }} 頁{% endif %}{% if shot.printed_page %}（簡章印的頁碼：{{ shot.printed_page }}）{% endif %}{% if shot.link %}・<a href="{{ shot.link }}" target="_blank" rel="noopener">開啟簡章</a>{% endif %}</figcaption>
+    </figure>
+    {% else %}
+    <p class="small muted" data-no-prospectus-shot>這個校系還沒有簡章截圖{% if program.source_url %}，請看<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">簡章原始來源</a>{% endif %}。</p>
+    {% endif %}
     {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
     <details class="program-body"{% if loop.first %} data-tour="展開校系核對加權、資格與要點。" data-tour-order="2"{% endif %}{% if request.args.get("open")|int == program.id %} open{% endif %}>
       <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
