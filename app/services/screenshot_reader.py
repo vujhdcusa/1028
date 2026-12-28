@@ -82,6 +82,50 @@ def _pdf_images(content):
         raise ScreenshotError("PDF 無法讀取，請確認檔案完整且未加密。") from None
 
 
+def pdf_page_words(content):
+    """PDF 裡本來就有文字時（學校網頁「另存 PDF」），直接取字和位置，不用看圖猜字（12-28）。
+    回傳每頁一份 [{text, bbox}]，座標和 load_images() 的圖相同；那一頁沒有文字（掃描檔）就是 None。"""
+    import pypdfium2 as pdfium
+    pages = []
+    with closing(pdfium.PdfDocument(content)) as document:
+        for page in document:
+            with closing(page), closing(page.get_textpage()) as text_page:
+                width, height = page.get_size()
+                scale = min(2, 3508 / max(width, height))
+                chars = []
+                for index in range(min(text_page.count_chars(), 25000)):
+                    char = attendance.plain_char(chr(pdfium.raw.FPDFText_GetUnicode(text_page.raw, index)))
+                    left, bottom, right, top = text_page.get_charbox(index, loose=True)
+                    if char.isspace() or not char.isprintable() or right <= left or top <= bottom:
+                        continue
+                    chars.append((left * scale, (height - top) * scale, right * scale, (height - bottom) * scale, char))
+                pages.append(_join_chars(chars) if len(chars) >= 20 else None)
+    return pages
+
+
+def _join_chars(chars):
+    """同一行、緊鄰的字接成一塊；中間空超過半個字就分開（不同欄）。"""
+    lines = []
+    for item in sorted(chars, key=lambda c: (c[1] + c[3]) / 2):
+        middle, size = (item[1] + item[3]) / 2, item[3] - item[1]
+        if lines and abs(middle - lines[-1][0]) < size * .4:
+            lines[-1][1].append(item)
+        else:
+            lines.append((middle, [item]))
+    words = []
+    for _, line in lines:
+        current = None
+        for left, top, right, bottom, char in sorted(line):
+            if current and left - current["bbox"][2] < (bottom - top) * .45:
+                box = current["bbox"]
+                current["text"] += char
+                current["bbox"] = [box[0], min(box[1], top), max(box[2], right), max(box[3], bottom)]
+            else:
+                current = {"text": char, "bbox": [left, top, right, bottom]}
+                words.append(current)
+    return words
+
+
 def read_words(image):
     """讀出整張圖的字塊 [{text, bbox}]；太長就切段讀，座標換回整張圖的位置。"""
     if image.height <= WHOLE_LIMIT:
@@ -302,17 +346,22 @@ _DATE = re.compile(r"((?:19|20)[0-9]{2})[/.\-]([0-9]{1,2})[/.\-]([0-9]{1,2})")
 _STUDENT_NO = re.compile(r"(?<![0-9])([0-9]{9})(?![0-9])")
 
 
-def read_awards(images, student_no):
-    """讀「查歷年獎懲」截圖。回傳 (rows, notes)；rows 和貼上表格的格式相同，notes 是要告訴學生的話。"""
+def read_awards(images, student_no, page_words=None):
+    """page_words 是 pdf_page_words() 的結果；那一頁有文字就用它，沒有才看圖辨識。
+    讀「查歷年獎懲」截圖。回傳 (rows, notes)；rows 和貼上表格的格式相同，notes 是要告訴學生的話。"""
     rows, broken, unsure, numbers = [], 0, 0, []
-    all_words = [read_words(image) for image in images]
+    page_words = page_words or [None] * len(images)
+    all_words = [ready or read_words(image) for image, ready in zip(images, page_words)]
     joined = [word for words in all_words for word in words]
     reject_id_card(joined)
     text = "".join(clean(word["text"]) for word in joined)
     if "缺曠" in text and "獎懲" not in text:
         raise ScreenshotError("這張看起來是缺曠記錄，請到「匯入缺曠記錄」上傳。")
-    for image, words in zip(images, all_words):
-        for row in _award_rows(image, words):
+    revoked_left = None
+    for image, words, ready in zip(images, all_words, page_words):
+        if ready:
+            revoked_left = _revoked_column(ready) or revoked_left   # 第二頁起沒有表頭，沿用前一頁的位置
+        for row in (_pdf_award_rows(ready, revoked_left) if ready else _award_rows(image, words)):
             numbers += row.pop("numbers")
             if not (row["date"] and row["name"] and row["reason"]):
                 broken += 1
@@ -335,6 +384,58 @@ def read_awards(images, student_no):
     if unsure:
         notes.append(f"有 {unsure} 列的數量沒有讀到，先當作 1 次，請對照原圖。")
     return rows, notes
+
+
+def _revoked_column(words):
+    """「銷過」欄的左邊界；欄位窄時兩個字會上下排，所以只認「銷」開頭、在「獎懲事由」右邊的。"""
+    header = next((w for w in words if clean(w["text"]) == "獎懲事由"), None)
+    found = next((w for w in words if header and clean(w["text"]) in ("銷過", "銷")
+                  and w["bbox"][0] > header["bbox"][2] and abs(_middle(w) - _middle(header)) < 60), None)
+    return found["bbox"][0] - 3 * (found["bbox"][3] - found["bbox"][1]) if found else None
+
+
+def _pdf_award_rows(words, revoked_left):
+    """PDF 內建文字的獎懲表：每列用「日期」定位，同一行往右依序是名稱、數量、事由；事由換行的字併回同一列。
+    只用讀到的字，不看圖、不猜。"""
+    words = [{**word, "text": clean(word["text"])} for word in words if clean(word["text"])]
+    lines = []
+    for mark in sorted((w for w in words if _DATE.fullmatch(w["text"])), key=_middle):
+        y, height = _middle(mark), mark["bbox"][3] - mark["bbox"][1]
+        same = sorted((w for w in words if abs(_middle(w) - y) < height * .4), key=lambda w: w["bbox"][0])
+        right = [w for w in same if w["bbox"][0] > mark["bbox"][2]]
+        name = next((w for w in right if w["text"] in AWARD_NAMES), None)
+        count = next((w for w in right if name and w["bbox"][0] > name["bbox"][2]
+                      and re.fullmatch(r"[0-9]{1,2}", w["text"])), None)
+        lines.append({"y": y, "height": height, "date": mark, "name": name, "count": count, "reason": [], "revoked": [],
+                      "numbers": [n for w in same for n in _STUDENT_NO.findall(w["text"])]})
+    if not lines:
+        return []
+    edge = max((line["count"] or line["name"] or line["date"])["bbox"][2] for line in lines)
+    rest = [w for w in words if w["bbox"][0] > edge]
+    first = lines[0]
+    if any("獎懲事由" in w["text"] for w in rest):   # 表頭（可能排成兩行）不是事由
+        top = max(_middle(w) for w in rest if "獎懲事由" in w["text"])
+        rest = [w for w in rest if _middle(w) > top + first["height"] * .9]
+    # 事由換行時，學校表格是上下置中：會有字在日期那一行的上面；都沒有就是靠上對齊，換行的字都算上面那一列的
+    centred = any(_middle(w) < first["y"] - first["height"] * .3 for w in rest) or any(
+        0 < line["y"] - _middle(w) < line["height"] * 1.1 and line["y"] - _middle(w) > line["height"] * .3
+        for line in lines for w in rest)
+    for word in rest:
+        if centred:
+            line = min(lines, key=lambda item: abs(item["y"] - _middle(word)))
+        else:
+            line = next((x for x in reversed(lines) if x["y"] - x["height"] * .3 <= _middle(word)), first)
+        line["revoked" if revoked_left is not None and word["bbox"][0] >= revoked_left else "reason"].append(word)
+    rows = []
+    for line in lines:
+        order = {key: "".join(w["text"] for w in sorted(line[key], key=lambda w: (round(_middle(w)), w["bbox"][0])))
+                 for key in ("reason", "revoked")}
+        rows.append({"date": "{}/{:0>2}/{:0>2}".format(*_DATE.fullmatch(line["date"]["text"]).groups()),
+                     "name": line["name"]["text"] if line["name"] else "",
+                     "count": int(line["count"]["text"]) if line["count"] and int(line["count"]["text"]) else 1,
+                     "count_unsure": not line["count"], "reason": order["reason"], "revoked": order["revoked"][:50],
+                     "numbers": line["numbers"]})
+    return rows
 
 
 def _award_rows(image, words):

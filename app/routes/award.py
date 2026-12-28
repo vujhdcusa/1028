@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 
 from app.extensions import db
 from app.models import DocumentExtraction, Portfolio, SchoolAwardRecord, SourceDocument
-from app.routes.attendance import review_pasted_totals
+from app.routes.attendance import review_attendance_pdf, review_pasted_totals
 from app.routes.main import get_current_user, role_required
 from app.security import validate_upload_filename
 from app.services import (ai_quota_service, attendance_import, award_record_service, input_guard, screenshot_reader,
@@ -212,8 +212,14 @@ def award_screenshot():
             raise screenshot_reader.ScreenshotError("請選擇獎懲記錄的截圖或 PDF。")
         file_bytes = uploaded.read(screenshot_reader.MAX_BYTES + 1)
         images = screenshot_reader.load_images(uploaded.filename, file_bytes)
+        page_words = None
+        if uploaded.filename.lower().endswith(".pdf"):
+            text = _attendance_pdf_text(file_bytes)
+            if text:   # 12-28：學校兩種 PDF 長得像，傳到這裡的缺曠 PDF 直接帶去缺曠核對，不用重傳
+                return review_attendance_pdf(user, text, from_award=True)
+            page_words = screenshot_reader.pdf_page_words(file_bytes)
         student_no = user.student_profile.student_no if user.student_profile else None
-        rows, notes = screenshot_reader.read_awards(images, student_no)
+        rows, notes = screenshot_reader.read_awards(images, student_no, page_words)
         safe_name = _safe_screenshot_name(uploaded.filename)
     except ValueError as error:
         documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=DOCUMENT_TYPE).order_by(
@@ -237,6 +243,15 @@ def award_screenshot():
         raise
     # 處理完跳到「獎懲匯入確認」（S-07）
     return redirect(url_for("award.award_review", document_id=document.id))
+
+
+def _attendance_pdf_text(content):
+    """是學校的缺曠 PDF 就回傳文字，不是回傳 None。"""
+    try:
+        text = attendance_import.pdf_text(content)
+    except ValueError:
+        return None
+    return text if attendance_import.looks_like_school_attendance(text) else None
 
 
 def _safe_screenshot_name(filename):

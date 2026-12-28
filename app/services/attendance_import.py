@@ -83,13 +83,23 @@ def pdf_text(content):
         raise ValueError("PDF 無法讀取，請確認檔案完整且未加密。") from None
 
 
+_RADICALS = dict(zip("⺟⺠⻁⻄⻆⻑⻘⻝⻣⻤⻩", "母民虎西角長青食骨鬼黃"))
+
+
+# 功能 S-05、S-06｜共用程式
+def plain_char(char):
+    """瀏覽器存的 PDF 會把「日、一、二、目、長」換成長得一樣、編碼不同的部首字，轉回一般的字才比對得到（12-28）。
+    只轉部首字；標點和其他字照原文。"""
+    return unicodedata.normalize("NFKC", char) if "\u2f00" <= char <= "\u2fdf" else _RADICALS.get(char, char)
+
+
 def _page_rows(text_page, column_positions):
     """Recover visual rows even if the PDF stores text in column order."""
     chars = []
     if text_page.count_chars() > 25000:
         raise ValueError("PDF 單頁文字過多，請只上傳缺曠合計頁。")
     for index in range(text_page.count_chars()):
-        char = chr(pdfium.raw.FPDFText_GetUnicode(text_page.raw, index))
+        char = plain_char(chr(pdfium.raw.FPDFText_GetUnicode(text_page.raw, index)))
         if char.isspace() or not char.isprintable():
             continue
         left, bottom, right, top = text_page.get_charbox(index)
@@ -105,7 +115,9 @@ def _page_rows(text_page, column_positions):
         cells = []
         previous_right = None
         for left, right, char in sorted(band):
-            if previous_right is None or left - previous_right > 7:
+            gap = None if previous_right is None else left - previous_right
+            # 兩格靠很近（例如「朝會未到」佔滿整格）時，剛好從某一節的欄位開始就算下一格
+            if gap is None or gap > 7 or (gap > 2 and any(abs(left - x) <= 1.5 for x in column_positions)):
                 cells.append((left, char))
             else:
                 start, value = cells[-1]
@@ -113,6 +125,7 @@ def _page_rows(text_page, column_positions):
             previous_right = right
         if not cells:
             continue
+        cells = _split_glued_header(sorted(band)) or cells
         values = [value for _, value in cells]
         if _daily_header(values):
             column_positions[:] = [left for left, _ in cells]
@@ -131,6 +144,26 @@ def _page_rows(text_page, column_positions):
             column_positions.clear()
         rows.append("\t".join(values))
     return "\n".join(rows)
+
+
+def _split_glued_header(band):
+    """校方列印的 PDF，第九節以後欄位很窄，表頭的字會黏成「九十十一十二…」（12-28 使用者實際的 PDF）。
+    表頭固定是「日期、朝會、一～十五」照順序排，所以照順序拆回一節一格；不是這種表頭回傳 None。"""
+    text = "".join(char for _, _, char in band)
+    title = next((word for word in ("缺曠日期", "日期") if text.startswith(word)), None)
+    if not title:
+        return None
+    for first in (0, 1):   # 有的版面沒有朝會
+        for last in range(len(_PERIODS), first, -1):
+            names = (title, *_PERIODS[first:last])
+            if "".join(names) != text:
+                continue
+            cells, index = [], 0
+            for name in names:
+                cells.append((band[index][0], name))
+                index += len(name)
+            return cells
+    return None
 
 
 def _daily_header(cells):
@@ -233,6 +266,17 @@ def totals_by_term(daily):
     rows = [{"school_year": year, "semester": semester, **{label: counts[label] for label in ABSENCE_LABELS if label in counts}}
             for (year, semester), counts in sorted(terms.items()) if counts]
     return rows if 1 <= len(rows) <= MAX_TERMS else []
+
+
+# 功能 S-05｜共用程式
+def printed_total_gaps(text, rows):
+    """逐日算出來的各學期加總，和原檔最下面「合計」比；回傳不一樣的 [(假別, 原檔合計, 加總)]。沒有合計表回傳 []。"""
+    try:
+        printed = _school_summary(text, allow_range_preview=True) or {}
+    except ValueError:
+        return []
+    return [(label, printed[label], total) for label in ABSENCE_LABELS if label in printed
+            and (total := sum(row.get(label, 0) for row in rows)) != printed[label]]
 
 
 # 從缺曠表文字找出它涵蓋的學年學期範圍

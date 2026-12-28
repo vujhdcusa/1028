@@ -1,3 +1,12 @@
+## 2026-12-28 學號自動分班對到導師；獎懲、缺曠可以用學校網頁存的 PDF
+
+- 開發者：Claude（使用者 111534105 指示）；分支 `fix/google-class-1228`。尚未合併、尚未上公開站、沒有推送。
+- 使用者實測：(1) 用學校 Google 一鍵登入後沒有導師；(2) 缺曠、獎懲不能用 PDF 上傳。
+- 學號分班：第一次登入只填了入學年度，班級是空的，導師是看班級對的。改成用年級加學號第 7 碼（1 忠、2 孝，設定 `STUDENT_CLASS_CODES`）排進系統裡已有的班級；之前建好但沒有班級的，下次登入補上。已經有班級的不改；延畢、還沒入學、沒有這個班碼或系統沒有這一班就留空，由科主任排。程式在 `app/services/google_workspace.py` 的 `class_name_from()`、`fill_class()`。
+- 缺曠 PDF：瀏覽器存的 PDF 把「日、一、二、目」換成長得一樣的部首字，第九節以後的表頭又黏成一串，所以認不出表頭。`app/services/attendance_import.py` 轉回一般的字、照節次順序拆開。逐日加總和原檔合計不一樣時會跳警告。使用者的真實 PDF 只在本機比對：8 個學期、11 種假別都和原檔合計相符。
+- 獎懲 PDF：PDF 本來就有文字時直接讀文字和位置（`app/services/screenshot_reader.py` 的 `pdf_page_words()`、`_pdf_award_rows()`），不看圖猜字；掃描檔照舊看圖。缺曠 PDF 傳到獎懲頁會直接帶到缺曠核對。
+- 測試：新增 `tests/test_school_pdf_import.py`（`tests/fixtures/` 三份瀏覽器印的假 PDF）、`tests/test_google_workspace_login.py` 加 4 項。獎懲沒有學校的真實 PDF 可以比對，只用假資料的三種版面測過。
+
 ## 2026-12-28 組織圖四排都能派；管理員的學年度全部改成自己輸入
 
 - 開發者：Claude（使用者 111534105 指示）；分支 `feat/staff-view-school-forms`，使用者同日指示合併進 `main` 並重開 5097。沒有推送。

@@ -79,7 +79,7 @@ def _selected_term(parameter):
     return int(value)
 
 
-def _split_by_term(user, daily, *, from_award=False, source_range=None):
+def _split_by_term(user, text, daily, *, from_award=False, source_range=None):
     """跨學期的逐日明細：依日期分學期算出合計給學生核對（11-29）；算不出來回傳 None。"""
     rows = service.totals_by_term(daily)
     terms = {(row[service.YEAR], row[service.TERM]) for row in rows}
@@ -87,7 +87,12 @@ def _split_by_term(user, daily, *, from_award=False, source_range=None):
         return None
     if not rows:
         return None
-    return _render(user, rows=rows, daily=daily, from_award=from_award, source_range=source_range, derived=True)
+    gaps = service.printed_total_gaps(text, rows)
+    error = None
+    if gaps:   # 有哪一天沒讀到，加總就會少；不能讓學生以為是對的
+        error = ("逐日加總和原檔最下面的合計不一樣，請對照原檔修改再確認："
+                 + "、".join(f"{label}原檔 {printed}、加總 {total}" for label, printed, total in gaps) + "。")
+    return _render(user, rows=rows, daily=daily, from_award=from_award, source_range=source_range, derived=True, error=error)
 
 
 def _preview_source(user, text, *, from_award=False, pdf=False):
@@ -101,11 +106,11 @@ def _preview_source(user, text, *, from_award=False, pdf=False):
         if start and end and start != end:
             source_range = (start, end)
         preview_only = bool(daily and (source_range or daily["invalid_dates"] or daily["overlong_span"]))
-        if daily and preview_only and (split := _split_by_term(user, daily, from_award=from_award, source_range=source_range)):
+        if daily and preview_only and (split := _split_by_term(user, text, daily, from_award=from_award, source_range=source_range)):
             return split
         rows = service.parse_totals(text, allow_range_preview=preview_only)
     except service.NoTotals as error:
-        if daily and (split := _split_by_term(user, daily, from_award=from_award, source_range=source_range)):
+        if daily and (split := _split_by_term(user, text, daily, from_award=from_award, source_range=source_range)):
             return split
         if daily:
             return _render(user, rows=[{}], daily=daily, preview_only=True, from_award=from_award, source_range=source_range)
@@ -123,6 +128,10 @@ def _preview_source(user, text, *, from_award=False, pdf=False):
 
 def review_pasted_totals(user, text, *, from_award=False):
     return _preview_source(user, text, from_award=from_award)
+
+
+def review_attendance_pdf(user, text, *, from_award=False):
+    return _preview_source(user, text, from_award=from_award, pdf=True)
 
 
 # ┌ 缺曠記錄
