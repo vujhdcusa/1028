@@ -8,7 +8,8 @@ import pypdfium2 as pdfium
 import pytest
 
 from app.extensions import db
-from app.models import AdmissionProgram, AdmissionRequiredForm, AgentTask
+from app.models import AdmissionProgram, AdmissionRequiredForm, AgentTask, AuditLog
+from app.services import admission_form_rules as rules
 from app.services import admission_forms_agent as forms
 from app.services import package_zip
 from app.services.admission_required_forms import required_documents, required_forms
@@ -287,3 +288,85 @@ def test_a_document_without_a_blank_form_is_not_mistaken_for_a_form():
     def kind(name):
         return forms.check_form({"name": name, "kind": "portfolio", "applies_to": [1], "rule_page": 1}, pages, programs)[0]["kind"]
     assert kind("讀書計畫") == "document" and kind("自我推薦摘要表（表A）") == "portfolio"
+
+
+# ---------- 2026-12-28 逐本對簡章核對後補的規則 ----------
+
+RULE_PAGES = [
+    "目錄 附表二 自傳及簡歷表........4 附表三 成績複查申請表........6 附表四........7 附表五........8",
+    "土木工程系 招生名額 60 名 書面審查資料（100%）必繳 1.歷年成績單 2.自傳及簡歷",
+    "電機工程系 招生名額 30 名 書面審查資料（100%）必繳 1.歷年成績單 2.自傳及簡歷（參考附表二）",
+    "附表二\n自傳及簡歷表\n姓名：____\n格式不拘，僅供參考",
+    "自傳及簡歷表\n（續 1）\n姓名：____",
+    "附表三\n成績複查申請表\n姓名：____",
+]
+
+
+def _named(department):
+    return AdmissionProgram(program_code=department, admission_year=115, school_name="測試科技大學", department_name=department)
+
+
+def test_rule_page_is_the_departments_own_page_not_the_contents_or_the_blank_form():
+    programs = [_named("土木工程系"), _named("電機工程系")]
+    form, _ = forms.check_form({"name": "自傳及簡歷表", "appendix": "附表二", "kind": "portfolio", "printed_in_brochure": True,
+                                "applies_to": [1, 2], "form_start_page": 4, "form_end_page": 4, "rule_page": 1}, RULE_PAGES, programs)
+    assert form["printed"] == (4, 5)                    # 印「續 1」的那頁也是同一張；下一張附表不算
+    assert form["mark"] == rules.REFERENCE
+    assert [rules.rule_page(form, RULE_PAGES, program) for program in programs] == [2, 3]
+
+
+def test_appendix_mentioned_only_by_number_is_asked_again():
+    pages = ["報名應繳：書面審查資料（附表 7）", "附表七\n基本資料\n姓名：____", "附表八\n退費申請表\n姓名：____", "退費請填附表八"]
+    assert rules.unnamed_pages([], pages) == {1, 2}
+    assert rules.unnamed_pages([{"appendix": "附表7"}], pages) == set()
+
+
+def test_invisible_characters_and_handwriting():
+    assert rules.clean_name("書面審查資料\x02特殊表現項目填寫表") == "書面審查資料-特殊表現項目填寫表"
+    pages = ["自傳須由考生親自書寫，格式見附表三", "附表三\n自傳\n姓名：____"]
+    assert rules.marks({"core": "自傳", "printed": (2, 2), "appendix": "附表三"}, pages) == rules.HANDWRITTEN
+
+
+def test_running_again_corrects_pending_rows_but_never_brings_back_rejected_ones(app):
+    with app.app_context():
+        user, program = admin(app), _program()
+        _run(user)
+        row = next(row for row in program.required_form_rows if row.label.startswith("學習計畫書"))
+        row.prospectus_page = 1
+        gone = next(row for row in program.required_form_rows if row.label.startswith("個人資料表"))
+        db.session.add(AuditLog(action="program.required_forms.reject", target_type="admission_program", target_id=program.id,
+                                detail_json={"labels": [gone.label]}))
+        program.required_form_rows.remove(gone)
+        db.session.commit()
+        _run(user)
+        assert row.prospectus_page == 2
+        assert not [row for row in program.required_form_rows if row.label.startswith("個人資料表")]
+        row.status, row.prospectus_page = "confirmed", 9        # 核准過的不動
+        db.session.commit()
+        _run(user)
+        assert row.prospectus_page == 9
+
+
+def test_old_edition_on_the_school_site_is_pointed_out():
+    import zipfile
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("word/document.xml", "<w:t>113</w:t><w:t>學年度個人資料表</w:t>")
+    assert "113 學年度版" in forms._old_edition("https://a.edu.tw/x.docx", 115, lambda url: (buffer.getvalue(), ""))
+    assert forms._old_edition("https://a.edu.tw/x.docx", 113, lambda url: (buffer.getvalue(), "")) == ""
+
+
+def test_heading_number_does_not_swallow_the_next_words():
+    """12-28 審查：「附件1 115學年度」被讀成附件 1115，整次工作會中斷；「附錄四 二技」被讀成 0，會對到別張表。"""
+    from app.services import admission_form_rules as rules
+    assert rules.heading("附件1 115學年度考生自傳表") == ("件", 1)
+    assert rules.heading("附錄115學年度行事曆") is None
+    assert rules.heading("附錄四 二技部推薦新生") == ("錄", 4)
+    assert rules.heading("附件一 一般生自傳表") == ("件", 1)
+
+
+def test_neighbour_form_note_is_not_copied():
+    from app.services import admission_form_rules as rules
+    pages = ["應繳資料：附件一自傳表（必繳）、附件二作品說明表（僅供參考）", "附件一\n自傳表\n姓名", "附件二\n作品說明表\n姓名"]
+    assert rules.marks({"printed": (2, 2), "core": "自傳表", "appendix": "附件一"}, pages) == ""
+    assert rules.marks({"printed": (3, 3), "core": "作品說明表", "appendix": "附件二"}, pages) == rules.REFERENCE

@@ -57,7 +57,7 @@ def test_remaining_programs_come_in_pending_and_keep_decisions(tmp_path):
     app, _counts, _restored = build(tmp_path / "old.db")
     with app.app_context():
         before = AdmissionProgram.query.count()
-        assert results.load_school_programs() == (len(rows), 0, 0)
+        assert results.load_school_programs() == (len(rows), 0, 5)      # 5 筆是中華科大進修部漏抓的附表 7（12-28）
         assert AdmissionProgram.query.count() == before + len(rows)
         assert {row.status for row in AdmissionProgram.query} == {"candidate"}
         assert results.load_school_programs() == (0, len(rows), 0)          # 再匯入一次不會加倍

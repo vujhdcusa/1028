@@ -26,7 +26,7 @@ from app.services.admission_agent_service import _normalize_name  # noqa: E402
 
 PROGRAM = ("program_code", "admission_year", "school_name", "department_name", "admission_category", "source_url", "source_note")
 ITEM = ("source_item_name", "weight_percent", "mapped_categories", "requirement", "sort_order")
-FORM = ("label", "appendix_ref", "prospectus_page", "filled_by", "is_required", "download_url", "note", "kind", "form_pages")
+FORM = ("label", "appendix_ref", "prospectus_page", "filled_by", "is_required", "download_url", "note", "kind", "form_pages", "official_page_url")
 
 
 def _pick(row, fields):

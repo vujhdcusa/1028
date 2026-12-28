@@ -32,7 +32,7 @@
     "prospectus_page": 18,
     "filled_by": "student",
     "is_required": true,
-    "download_url": null,
+    "download_url": "https://icare.cycu.edu.tw/news/read/getFile.jsp?10668",
     "note": null,
     "kind": "portfolio",
     "form_pages": null
@@ -82,12 +82,12 @@
   ],
   "forms": [
    {
-    "label": "基本資料表",
+    "label": "基本資料表（這是二年級用的；三年級到學校最新消息下載）",
     "appendix_ref": null,
     "prospectus_page": 14,
     "filled_by": "student",
     "is_required": true,
-    "download_url": null,
+    "download_url": "https://icare.cycu.edu.tw/news/read/getFile.jsp?10665",
     "note": null,
     "kind": "portfolio",
     "form_pages": null
@@ -127,7 +127,7 @@
     "prospectus_page": 18,
     "filled_by": "student",
     "is_required": true,
-    "download_url": null,
+    "download_url": "https://icare.cycu.edu.tw/news/read/getFile.jsp?10669",
     "note": null,
     "kind": "portfolio",
     "form_pages": null
@@ -177,12 +177,12 @@
   ],
   "forms": [
    {
-    "label": "基本資料表",
+    "label": "基本資料表（這是二年級用的；三年級到學校最新消息下載）",
     "appendix_ref": null,
     "prospectus_page": 14,
     "filled_by": "student",
     "is_required": true,
-    "download_url": null,
+    "download_url": "https://icare.cycu.edu.tw/news/read/getFile.jsp?10665",
     "note": null,
     "kind": "portfolio",
     "form_pages": null
@@ -210,12 +210,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -243,12 +243,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -276,12 +276,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -309,12 +309,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -342,12 +342,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -375,12 +375,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -408,12 +408,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -441,12 +441,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -474,12 +474,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -507,12 +507,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -540,12 +540,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -573,12 +573,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -606,12 +606,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -639,12 +639,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -672,12 +672,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -705,12 +705,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -738,12 +738,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -771,12 +771,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -804,12 +804,12 @@
   ],
   "forms": [
    {
-    "label": "考生簡易履歷(自傳)",
+    "label": "考生簡易履歷(自傳)（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
-    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6afbb9e28861620a3d0070b8/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0_%E7%A2%BA%E5%AE%9A%E7%89%88f.pdf",
+    "download_url": "https://admissions.uch.edu.tw/uploads/bulletin_file/file/6b23b0888861620a310096dd/115%E5%AF%92%E8%BD%89%E7%B0%A1%E7%AB%A0.pdf",
     "note": null,
     "kind": "portfolio",
     "form_pages": "19"
@@ -1184,9 +1184,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1231,9 +1231,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1278,9 +1278,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1325,9 +1325,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1372,9 +1372,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1419,9 +1419,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1466,9 +1466,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1513,9 +1513,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1560,9 +1560,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1607,9 +1607,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1654,9 +1654,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1701,9 +1701,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1748,9 +1748,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1795,9 +1795,9 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 10,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1820,9 +1820,9 @@
   "items": [],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 11,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/523644966.pdf",
@@ -1845,9 +1845,9 @@
   "items": [],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 11,
+    "prospectus_page": 14,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/523644966.pdf",
@@ -1870,9 +1870,9 @@
   "items": [],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表八",
-    "prospectus_page": 3,
+    "prospectus_page": 12,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://admniu.niu.edu.tw/var/file/54/1054/img/524/280569176.pdf",
@@ -1925,7 +1925,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -1980,7 +1980,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2020,7 +2020,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2059,19 +2059,7 @@
    "by": "formula"
   },
   "items": [],
-  "forms": [
-   {
-    "label": "審查資料首頁",
-    "appendix_ref": "附件一",
-    "prospectus_page": 4,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://admission.nptu.edu.tw/var/file/5/1005/attach/95/pta_181765_2114167_68559.pdf",
-    "note": "考試科目有「資料審查」的系才要交",
-    "kind": "portfolio",
-    "form_pages": "54"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "TRF-1C066AD0C608",
@@ -2094,7 +2082,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2127,7 +2115,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2152,7 +2140,7 @@
   "items": [],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2199,7 +2187,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2232,7 +2220,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2287,7 +2275,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2310,19 +2298,7 @@
   "agent": true,
   "total": null,
   "items": [],
-  "forms": [
-   {
-    "label": "審查資料首頁",
-    "appendix_ref": "附件一",
-    "prospectus_page": 4,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://admission.nptu.edu.tw/var/file/5/1005/attach/95/pta_181765_2114167_68559.pdf",
-    "note": "考試科目有「資料審查」的系才要交",
-    "kind": "portfolio",
-    "form_pages": "54"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "TRF-3FAF5E97936F",
@@ -2352,7 +2328,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2385,7 +2361,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2418,7 +2394,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2443,7 +2419,7 @@
   "items": [],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2490,7 +2466,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2532,19 +2508,7 @@
    "pending": true
   },
   "items": [],
-  "forms": [
-   {
-    "label": "審查資料首頁",
-    "appendix_ref": "附件一",
-    "prospectus_page": 4,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://admission.nptu.edu.tw/var/file/5/1005/attach/95/pta_181765_2114167_68559.pdf",
-    "note": "考試科目有「資料審查」的系才要交",
-    "kind": "portfolio",
-    "form_pages": "54"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "TRF-7AFA1318863A",
@@ -2559,7 +2523,7 @@
   "items": [],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2608,7 +2572,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2648,7 +2612,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2671,19 +2635,7 @@
   "agent": true,
   "total": null,
   "items": [],
-  "forms": [
-   {
-    "label": "審查資料首頁",
-    "appendix_ref": "附件一",
-    "prospectus_page": 4,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://admission.nptu.edu.tw/var/file/5/1005/attach/95/pta_181765_2114167_68559.pdf",
-    "note": "考試科目有「資料審查」的系才要交",
-    "kind": "portfolio",
-    "form_pages": "54"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "TRF-AB7F8EBF4F2B",
@@ -2706,7 +2658,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2746,7 +2698,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2795,7 +2747,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2850,7 +2802,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2883,7 +2835,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2938,7 +2890,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -2978,7 +2930,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -3025,7 +2977,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -3072,7 +3024,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -3121,7 +3073,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -3161,7 +3113,7 @@
   ],
   "forms": [
    {
-    "label": "審查資料首頁",
+    "label": "審查資料首頁（可以用自己做的目錄頁代替）",
     "appendix_ref": "附件一",
     "prospectus_page": 4,
     "filled_by": "student",
@@ -3220,7 +3172,7 @@
   ],
   "forms": [
    {
-    "label": "個人資料表",
+    "label": "個人資料表（目前下載到的是 113 學年度版，請到系網換新的）",
     "appendix_ref": null,
     "prospectus_page": 30,
     "filled_by": "student",
@@ -3253,7 +3205,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（要親手寫，不能用電腦打）",
     "appendix_ref": "附表三",
     "prospectus_page": 11,
     "filled_by": "student",
@@ -3261,7 +3213,7 @@
     "download_url": "https://acad.tnnua.edu.tw/app/index.php?Action=downloadfile&file=WG5maXlKUFNJdGJNcFVWNUc4ZWw0dlcwbXlRaStpcHdnN2dTeS9oTjFaTGRzUWxhS1NOeUcyeGg0Z1FoTk00RHZUU3JITEduTGR5S0M0L2lNK2YzekNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=cjhYS2pxUldORnNUaWYrSTk2eStMdks0UHUwZUEyajBEbi9GV1RjRnhwTFM3VHdwUnBSamcrckIvd09rNWRFenZGUGh2WWFFUFNCOXNVQnF0Ni9hYkloVUNmRHBFbytEQnQvUndhdFJNNWd4OUIyZDIxeWsvcUlWVWowUmxUbk1LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "33"
+    "form_pages": "33-34"
    },
    {
     "label": "個人資料表",
@@ -3301,7 +3253,7 @@
   "items": [],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（要親手寫，不能用電腦打）",
     "appendix_ref": "附表三",
     "prospectus_page": 11,
     "filled_by": "student",
@@ -3309,7 +3261,7 @@
     "download_url": "https://acad.tnnua.edu.tw/app/index.php?Action=downloadfile&file=WG5maXlKUFNJdGJNcFVWNUc4ZWw0dlcwbXlRaStpcHdnN2dTeS9oTjFaTGRzUWxhS1NOeUcyeGg0Z1FoTk00RHZUU3JITEduTGR5S0M0L2lNK2YzekNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=cjhYS2pxUldORnNUaWYrSTk2eStMdks0UHUwZUEyajBEbi9GV1RjRnhwTFM3VHdwUnBSamcrckIvd09rNWRFenZGUGh2WWFFUFNCOXNVQnF0Ni9hYkloVUNmRHBFbytEQnQvUndhdFJNNWd4OUIyZDIxeWsvcUlWVWowUmxUbk1LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "33"
+    "form_pages": "33-34"
    }
   ]
  },
@@ -3350,7 +3302,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（要親手寫，不能用電腦打）",
     "appendix_ref": "附表三",
     "prospectus_page": 11,
     "filled_by": "student",
@@ -3358,7 +3310,7 @@
     "download_url": "https://acad.tnnua.edu.tw/app/index.php?Action=downloadfile&file=WG5maXlKUFNJdGJNcFVWNUc4ZWw0dlcwbXlRaStpcHdnN2dTeS9oTjFaTGRzUWxhS1NOeUcyeGg0Z1FoTk00RHZUU3JITEduTGR5S0M0L2lNK2YzekNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=cjhYS2pxUldORnNUaWYrSTk2eStMdks0UHUwZUEyajBEbi9GV1RjRnhwTFM3VHdwUnBSamcrckIvd09rNWRFenZGUGh2WWFFUFNCOXNVQnF0Ni9hYkloVUNmRHBFbytEQnQvUndhdFJNNWd4OUIyZDIxeWsvcUlWVWowUmxUbk1LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "33"
+    "form_pages": "33-34"
    }
   ]
  },
@@ -3399,7 +3351,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（要親手寫，不能用電腦打）",
     "appendix_ref": "附表三",
     "prospectus_page": 11,
     "filled_by": "student",
@@ -3407,7 +3359,7 @@
     "download_url": "https://acad.tnnua.edu.tw/app/index.php?Action=downloadfile&file=WG5maXlKUFNJdGJNcFVWNUc4ZWw0dlcwbXlRaStpcHdnN2dTeS9oTjFaTGRzUWxhS1NOeUcyeGg0Z1FoTk00RHZUU3JITEduTGR5S0M0L2lNK2YzekNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=cjhYS2pxUldORnNUaWYrSTk2eStMdks0UHUwZUEyajBEbi9GV1RjRnhwTFM3VHdwUnBSamcrckIvd09rNWRFenZGUGh2WWFFUFNCOXNVQnF0Ni9hYkloVUNmRHBFbytEQnQvUndhdFJNNWd4OUIyZDIxeWsvcUlWVWowUmxUbk1LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "33"
+    "form_pages": "33-34"
    }
   ]
  },
@@ -3436,7 +3388,7 @@
   "items": [],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（要親手寫，不能用電腦打）",
     "appendix_ref": "附表三",
     "prospectus_page": 11,
     "filled_by": "student",
@@ -3444,7 +3396,7 @@
     "download_url": "https://acad.tnnua.edu.tw/app/index.php?Action=downloadfile&file=WG5maXlKUFNJdGJNcFVWNUc4ZWw0dlcwbXlRaStpcHdnN2dTeS9oTjFaTGRzUWxhS1NOeUcyeGg0Z1FoTk00RHZUU3JITEduTGR5S0M0L2lNK2YzekNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=cjhYS2pxUldORnNUaWYrSTk2eStMdks0UHUwZUEyajBEbi9GV1RjRnhwTFM3VHdwUnBSamcrckIvd09rNWRFenZGUGh2WWFFUFNCOXNVQnF0Ni9hYkloVUNmRHBFbytEQnQvUndhdFJNNWd4OUIyZDIxeWsvcUlWVWowUmxUbk1LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "33"
+    "form_pages": "33-34"
    }
   ]
  },
@@ -3469,7 +3421,7 @@
   ],
   "forms": [
    {
-    "label": "個人資料表",
+    "label": "個人資料表（空白表在系網）",
     "appendix_ref": null,
     "prospectus_page": 41,
     "filled_by": "student",
@@ -3494,7 +3446,7 @@
   "items": [],
   "forms": [
    {
-    "label": "個人資料表",
+    "label": "個人資料表（空白表在系網）",
     "appendix_ref": null,
     "prospectus_page": 41,
     "filled_by": "student",
@@ -3536,19 +3488,7 @@
     "sort_order": 0
    }
   ],
-  "forms": [
-   {
-    "label": "日間部四技入學書面審查資料檢核表",
-    "appendix_ref": null,
-    "prospectus_page": 30,
-    "filled_by": "student",
-    "is_required": false,
-    "download_url": null,
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": null
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "TRF-5530DE6AE3F4",
@@ -3583,11 +3523,11 @@
   ],
   "forms": [
    {
-    "label": "日間部四技入學書面審查資料檢核表",
+    "label": "日間部四技入學書面審查資料檢核表（建工校區；空白表在系網）",
     "appendix_ref": null,
     "prospectus_page": 30,
     "filled_by": "student",
-    "is_required": false,
+    "is_required": true,
     "download_url": null,
     "note": null,
     "kind": "portfolio",
@@ -3725,7 +3665,7 @@
   ],
   "forms": [
    {
-    "label": "書面審查表",
+    "label": "書面審查表（參考格式，可以自己排版）",
     "appendix_ref": "附表四",
     "prospectus_page": 8,
     "filled_by": "student",
@@ -3765,7 +3705,7 @@
   ],
   "forms": [
    {
-    "label": "書面審查表",
+    "label": "書面審查表（參考格式，可以自己排版）",
     "appendix_ref": "附表四",
     "prospectus_page": 8,
     "filled_by": "student",
@@ -3816,7 +3756,7 @@
   ],
   "forms": [
    {
-    "label": "書面審查表",
+    "label": "書面審查表（參考格式，可以自己排版）",
     "appendix_ref": "附表四",
     "prospectus_page": 8,
     "filled_by": "student",
@@ -3856,7 +3796,7 @@
   ],
   "forms": [
    {
-    "label": "書面審查表",
+    "label": "書面審查表（參考格式，可以自己排版）",
     "appendix_ref": "附表四",
     "prospectus_page": 8,
     "filled_by": "student",
@@ -3896,7 +3836,7 @@
   ],
   "forms": [
    {
-    "label": "書面審查表",
+    "label": "書面審查表（參考格式，可以自己排版）",
     "appendix_ref": "附表四",
     "prospectus_page": 8,
     "filled_by": "student",
@@ -4028,17 +3968,6 @@
     "note": null,
     "kind": "portfolio",
     "form_pages": "34"
-   },
-   {
-    "label": "其他有利審查資料彙整表",
-    "appendix_ref": "附件三",
-    "prospectus_page": 35,
-    "filled_by": "student",
-    "is_required": false,
-    "download_url": "https://admissions.tcu.edu.tw/wp-content/uploads/2026/04/115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E3%80%8C%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E8%80%83%E3%80%8D%E6%8B%9B%E7%94%9F%E7%B0%A1%E7%AB%A0.pdf",
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": "35"
    }
   ]
  },
@@ -4486,7 +4415,7 @@
   ],
   "forms": [
    {
-    "label": "個人資料表",
+    "label": "個人資料表（空白表在學校報名網頁）",
     "appendix_ref": null,
     "prospectus_page": 33,
     "filled_by": "student",
@@ -4522,9 +4451,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4558,9 +4487,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4594,9 +4523,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4630,9 +4559,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4666,9 +4595,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4702,9 +4631,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4738,9 +4667,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4774,9 +4703,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4810,9 +4739,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4846,9 +4775,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4882,9 +4811,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4918,9 +4847,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4954,9 +4883,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -4990,9 +4919,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5026,9 +4955,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5062,9 +4991,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5098,9 +5027,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5134,9 +5063,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5170,9 +5099,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5206,9 +5135,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5242,9 +5171,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5278,9 +5207,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5314,9 +5243,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5350,9 +5279,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5386,9 +5315,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5422,9 +5351,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5458,9 +5387,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5494,9 +5423,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5530,9 +5459,9 @@
     "form_pages": "39"
    },
    {
-    "label": "書面審查資料\u0002特殊表現項目填寫表",
+    "label": "書面審查資料-特殊表現項目填寫表",
     "appendix_ref": "附件二",
-    "prospectus_page": 40,
+    "prospectus_page": 15,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://www.isu.edu.tw/storage/files/qswVMcnMJ5T1gXLBn8SyHcwja04wA5aMQaqm443j.pdf",
@@ -5565,13 +5494,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5598,13 +5527,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5642,13 +5571,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5686,13 +5615,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5719,13 +5648,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5763,13 +5692,13 @@
    {
     "label": "自傳",
     "appendix_ref": "附件三",
-    "prospectus_page": 7,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://entry.ydu.edu.tw/uploads/archive_file_multiple/file/6ae840b76d167109314cd093/1152-transfer-1.pdf",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "18"
+    "form_pages": "18-20"
    }
   ]
  },
@@ -5818,7 +5747,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -5873,7 +5802,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -5928,7 +5857,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -5983,7 +5912,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6038,7 +5967,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6093,7 +6022,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6148,7 +6077,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6203,7 +6132,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6258,7 +6187,7 @@
    {
     "label": "其他有利審查資料彙整表參考格式",
     "appendix_ref": "表件八",
-    "prospectus_page": 30,
+    "prospectus_page": 13,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://www.cgu.edu.tw/recruit/ServerFile/Get/534739c4-462e-4088-b904-703e9a46d4d8?nodeId=247&sId=77503&isCms=False",
@@ -6296,7 +6225,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表二",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6307,7 +6236,7 @@
     "form_pages": "25"
    },
    {
-    "label": "讀書計畫",
+    "label": "讀書計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6347,7 +6276,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表二",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6358,7 +6287,7 @@
     "form_pages": "25"
    },
    {
-    "label": "讀書計畫",
+    "label": "讀書計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6398,7 +6327,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表二",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6409,7 +6338,7 @@
     "form_pages": "25"
    },
    {
-    "label": "讀書計畫",
+    "label": "讀書計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6453,7 +6382,7 @@
   ],
   "forms": [
    {
-    "label": "自傳",
+    "label": "自傳（參考格式，可以自己排版）",
     "appendix_ref": "附表二",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6464,7 +6393,7 @@
     "form_pages": "25"
    },
    {
-    "label": "讀書計畫",
+    "label": "讀書計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 10,
     "filled_by": "student",
@@ -6519,9 +6448,9 @@
   ],
   "forms": [
    {
-    "label": "書面審查資料表",
+    "label": "書面審查資料表（簡章漏印空白表，要向學校索取）",
     "appendix_ref": null,
-    "prospectus_page": 20,
+    "prospectus_page": 8,
     "filled_by": "student",
     "is_required": true,
     "download_url": null,
@@ -6574,9 +6503,9 @@
   ],
   "forms": [
    {
-    "label": "書面審查資料表",
+    "label": "書面審查資料表（簡章漏印空白表，要向學校索取）",
     "appendix_ref": null,
-    "prospectus_page": 20,
+    "prospectus_page": 8,
     "filled_by": "student",
     "is_required": true,
     "download_url": null,
@@ -6629,9 +6558,9 @@
   ],
   "forms": [
    {
-    "label": "書面審查資料表",
+    "label": "書面審查資料表（簡章漏印空白表，要向學校索取）",
     "appendix_ref": null,
-    "prospectus_page": 20,
+    "prospectus_page": 8,
     "filled_by": "student",
     "is_required": true,
     "download_url": null,
@@ -6656,13 +6585,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 22,
+    "prospectus_page": 9,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=13bfpr2BtJhoufggiAZ1XrJuySNdyyR-H",
     "note": "填寫學習歷程及工作成就等資料，如有相關佐證資料亦可檢附於後，依序裝訂成冊。",
     "kind": "portfolio",
-    "form_pages": "22"
+    "form_pages": "22",
+    "official_page_url": "https://recruit.cute.edu.tw/115_hsh_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6681,13 +6611,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": "填寫學習歷程及工作成就書面資料等，如有相關佐證資料亦可檢附於後，依序裝訂成冊。",
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6706,13 +6637,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6731,13 +6663,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6756,13 +6689,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6781,13 +6715,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6806,13 +6741,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6831,13 +6767,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6856,13 +6793,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 10,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "24",
+    "official_page_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6881,13 +6819,14 @@
    {
     "label": "書面資料審查表",
     "appendix_ref": "附表三",
-    "prospectus_page": 24,
+    "prospectus_page": 9,
     "filled_by": "student",
     "is_required": true,
-    "download_url": "https://drive.google.com/uc?export=download&id=1566ZblDMy5tkji7weqIyja_z93zdhw3z",
+    "download_url": "https://drive.google.com/uc?export=download&id=13bfpr2BtJhoufggiAZ1XrJuySNdyyR-H",
     "note": null,
     "kind": "portfolio",
-    "form_pages": "24"
+    "form_pages": "22",
+    "official_page_url": "https://recruit.cute.edu.tw/115_hsh_two-years-technical_application-guide/"
    }
   ]
  },
@@ -6934,7 +6873,7 @@
   ],
   "forms": [
    {
-    "label": "個人自傳與學習計畫",
+    "label": "個人自傳與學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 21,
     "filled_by": "student",
@@ -6989,7 +6928,7 @@
   ],
   "forms": [
    {
-    "label": "個人自傳與學習計畫",
+    "label": "個人自傳與學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 21,
     "filled_by": "student",
@@ -7029,7 +6968,7 @@
   ],
   "forms": [
    {
-    "label": "個人自傳與學習計畫",
+    "label": "個人自傳與學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 21,
     "filled_by": "student",
@@ -7062,7 +7001,7 @@
   ],
   "forms": [
    {
-    "label": "個人自傳與學習計畫",
+    "label": "個人自傳與學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 21,
     "filled_by": "student",
@@ -7095,7 +7034,7 @@
   ],
   "forms": [
    {
-    "label": "個人自傳與學習計畫",
+    "label": "個人自傳與學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附件一",
     "prospectus_page": 21,
     "filled_by": "student",
@@ -7148,11 +7087,11 @@
    {
     "label": "護理系二年制進修部考生書面資料審查表",
     "appendix_ref": "附表五",
-    "prospectus_page": 18,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://recruit.aeust.edu.tw/app/index.php?Action=downloadfile&file=YlhKcWFyK29CYU1ESzQrOHNKVDU2Q2tPbmNSMG92c0J4NnJhWGsvdlliUG43Z0lkc1VEQk85ZGVvMTRSN2RadExqNUVDZGN0NEd6ZUp0OWNCa0lPOFRMcHdWVnQxbTNyamZBbkNUZHhsMVk9&fname=Z3Q1cGZJZHJGRjZTbzFVVDJqcE44bG1XOU1wd0xTa05XVnhzVTY0T2FQRC9IVEwvbDNuL0w3NEtUajd6Z2NuRzVWbThWcXBmT0N1TVRWaFVTemFaZ1R3d25ZRGRzdDhJVlRjYUhzTjZ1TWVnYVYrSGoxS0FMQXM1RmJGYU9najJLVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=&cg=5284",
-    "note": "表上寫「非應屆生填寫」",
+    "note": "應屆畢業生用第 20 頁那張；第 19、21 頁是填表說明",
     "kind": "portfolio",
     "form_pages": "18-20"
    }
@@ -7276,7 +7215,7 @@
     "download_url": "https://adm-acad.ntunhs.edu.tw/var/file/66/1066/attach/36/pta_68785_2953504_20188.pdf",
     "note": "備有者才交；由主管或師長填寫並密封",
     "kind": "portfolio",
-    "form_pages": "25"
+    "form_pages": "25-26"
    }
   ]
  },
@@ -7343,7 +7282,7 @@
     "download_url": "https://adm-acad.ntunhs.edu.tw/var/file/66/1066/attach/36/pta_68785_2953504_20188.pdf",
     "note": "備有者才交；由主管或師長填寫並密封",
     "kind": "portfolio",
-    "form_pages": "25"
+    "form_pages": "25-26"
    }
   ]
  },
@@ -7410,7 +7349,7 @@
     "download_url": "https://adm-acad.ntunhs.edu.tw/var/file/66/1066/attach/36/pta_68785_2953504_20188.pdf",
     "note": "備有者才交；由主管或師長填寫並密封",
     "kind": "portfolio",
-    "form_pages": "25"
+    "form_pages": "25-26"
    }
   ]
  },
@@ -7733,7 +7672,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -7788,7 +7727,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -7843,7 +7782,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -7898,7 +7837,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -7953,7 +7892,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -8008,7 +7947,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -8063,7 +8002,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -8118,7 +8057,7 @@
   ],
   "forms": [
    {
-    "label": "學習計畫(範例)",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",
@@ -8360,12 +8299,12 @@
    {
     "label": "推薦證明書",
     "appendix_ref": "附表八",
-    "prospectus_page": 28,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://recruit.ctu.edu.tw/var/file/44/1044/img/1424/1150211.pdf",
     "note": null,
-    "kind": "portfolio",
+    "kind": "admin",
     "form_pages": "28"
    }
   ]
@@ -8393,12 +8332,12 @@
    {
     "label": "推薦證明書",
     "appendix_ref": "附表八",
-    "prospectus_page": 28,
+    "prospectus_page": 6,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://recruit.ctu.edu.tw/var/file/44/1044/img/1424/1150211.pdf",
     "note": null,
-    "kind": "portfolio",
+    "kind": "admin",
     "form_pages": "28"
    }
   ]
@@ -8422,19 +8361,7 @@
     "sort_order": 0
    }
   ],
-  "forms": [
-   {
-    "label": "推薦證明書",
-    "appendix_ref": "附表八",
-    "prospectus_page": 28,
-    "filled_by": "student",
-    "is_required": false,
-    "download_url": "https://recruit.ctu.edu.tw/var/file/44/1044/img/1424/1150211.pdf",
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": "28"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "NIT-T222213000128",
@@ -8455,19 +8382,7 @@
     "sort_order": 0
    }
   ],
-  "forms": [
-   {
-    "label": "推薦證明書",
-    "appendix_ref": "附表八",
-    "prospectus_page": 28,
-    "filled_by": "student",
-    "is_required": false,
-    "download_url": "https://recruit.ctu.edu.tw/var/file/44/1044/img/1424/1150211.pdf",
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": "28"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "NIT-T222417010244",
@@ -8502,30 +8417,7 @@
     "sort_order": 2
    }
   ],
-  "forms": [
-   {
-    "label": "自傳",
-    "appendix_ref": "附表三",
-    "prospectus_page": 9,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://recruit.dyhu.edu.tw/var/file/4/1004/img/1431/251679947.pdf",
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": "20"
-   },
-   {
-    "label": "學習計畫審查表",
-    "appendix_ref": "附表四",
-    "prospectus_page": 21,
-    "filled_by": "student",
-    "is_required": true,
-    "download_url": "https://recruit.dyhu.edu.tw/var/file/4/1004/img/1431/251679947.pdf",
-    "note": null,
-    "kind": "portfolio",
-    "form_pages": "21"
-   }
-  ]
+  "forms": []
  },
  {
   "program_code": "NIT-T222417020245",
@@ -8789,7 +8681,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_%E6%9C%80%E7%B5%82%E7%89%88_20260203083149_20260310210933.pdf",
@@ -8814,7 +8706,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_%E6%9C%80%E7%B5%82%E7%89%88_20260203083149_20260310210933.pdf",
@@ -8839,7 +8731,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_%E6%9C%80%E7%B5%82%E7%89%88_20260203083149_20260310210933.pdf",
@@ -8872,7 +8764,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_20260128170334.pdf",
@@ -8905,7 +8797,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_20260128170334.pdf",
@@ -8938,7 +8830,7 @@
    {
     "label": "個人自傳",
     "appendix_ref": "附表三",
-    "prospectus_page": 27,
+    "prospectus_page": 11,
     "filled_by": "student",
     "is_required": false,
     "download_url": "https://acade.must.edu.tw/files/115%E4%BA%8C%E6%8A%80%E7%B0%A1%E7%AB%A0_20260128170334.pdf",
@@ -9693,7 +9585,7 @@
    {
     "label": "林口校區幼兒保育系假日班學習計畫格式",
     "appendix_ref": "附件1",
-    "prospectus_page": 23,
+    "prospectus_page": 8,
     "filled_by": "student",
     "is_required": true,
     "download_url": "https://recruit.cgust.edu.tw/app/index.php?Action=downloadfile&file=RE1nVkFRc0d3anZhcEsyclNzSnVGL2x3RW5ZUDA3UGdaMVVJY2t3OW1XZFNXWkl6cG5IU0RncW9KQzRSY0V3emtydit2T1FJYVpPSktPUTJMbzVqRGpMcHdWVnQxbTNyamZBbkNUZHhsMVk9&fname=aW94bGMrbUE2ejZPN1U2aXU5aHgvV3ZtaEVpUCtQNmtqZnA0c2NnRWo1U3Z4Y3FPcEZZMFd4T0ovNGozckw0dW93T2VQKzJxQkJTYm4waEswWjhFWXVtK3RFUll6WEFBT0p5VEprSVdPT09mcjNOQkhKbmN3WTBtTWtORXMyajlUMVp4SW1yVDFLUWx3bTF0Nzk1c3dLd254RnJ5RXNlOUdIZmUwVldFZlhheHJyc1R3ZzBBSUUzRHJJbzhiaWNtVGgxazlySzUyQjVxWDM5WGZTT",
@@ -9777,7 +9669,7 @@
   "items": [],
   "forms": [
    {
-    "label": "學習計畫",
+    "label": "學習計畫（參考格式，可以自己排版）",
     "appendix_ref": "附表三",
     "prospectus_page": 7,
     "filled_by": "student",

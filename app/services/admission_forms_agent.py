@@ -12,6 +12,7 @@
 5. 找到的空白表原檔存進系統（school_form_store），學校網站之後連不上、換檔案都不影響。
 6. 另外列出「要繳哪些文件」（歷年成績單、學歷證明這類沒有指定格式的），給學生逐項準備。
 7. 全部存成「待核准」，管理員核對後學生才看得到。沒有表件、讀不到的學校列在結果裡，不補、不猜。
+8. 規定頁、頁數、參考格式、要親手寫，由 admission_form_rules 再對一次原文（2026-12-28 逐本核對後補的規則）。
 """
 import json
 import re
@@ -25,8 +26,9 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from flask import current_app
 
 from app.extensions import db
-from app.models import AdmissionProgram, AdmissionRequiredForm, AgentTask
+from app.models import AdmissionProgram, AdmissionRequiredForm, AgentTask, AuditLog
 from app.services import admission_agent_service as base
+from app.services import admission_form_rules as rules
 from app.services import agent_skills
 from app.services.transfer_exam import is_transfer
 from app.services.gemini_client import OUT_OF_CREDIT, AIUnavailable, search_web
@@ -320,7 +322,7 @@ def _missed_pages(raw_forms, pages):
 
 def check_form(raw, pages, programs):
     """把 AI 的一筆結果回原文核對；不能收就回傳 (None, 原因)。"""
-    name = unicodedata.normalize("NFKC", str(raw.get("name") or "")).strip()[:100]
+    name = rules.clean_name(raw.get("name"))[:100]
     core = _core_in(name, pages)
     if core is None:
         return None, f"「{name or '（空白）'}」在簡章原文找不到，沒有收"
@@ -334,6 +336,9 @@ def check_form(raw, pages, programs):
                               [_norm_department(p) for p in programs])
     if raw.get("title_seen"):     # admission_forms_reader 已經用程式看過標題頁，不用再猜
         printed = (raw["form_start_page"], raw["form_end_page"])
+    checked = {"core": core, "printed": printed, "appendix": str(raw.get("appendix") or "")}
+    if printed:
+        printed = checked["printed"] = (printed[0], rules.last_page(checked, pages, MAX_FORM_PAGES))
     if kind == PORTFOLIO and not printed and not re.search(r"[表單函]$", re.sub(r"[（(].*?[）)]", "", name).strip()):
         kind = DOCUMENT     # 沒印空白表、名稱也不是「…表」的（讀書計畫、專業證照），是要繳的文件，不是要填的表
     if len(core) < 3 and not printed and kind != DOCUMENT:
@@ -351,7 +356,9 @@ def check_form(raw, pages, programs):
         applies = _asked_by_department(core, mentioned, pages, programs, applies)
     if not applies:
         return None, f"「{name}」不是系統裡這幾個科系要交的"
-    return {"name": name, "core": core, "appendix": str(raw.get("appendix") or "").strip()[:50] or None,
+    if kind == PORTFOLIO:       # AI 常把目錄或空白表自己那一頁當成規定頁，改回原文找
+        rule = rules.rule_page(checked, pages, programs[applies[0] - 1]) or rule
+    return {"name": name, "core": core, "mark": rules.marks(checked, pages) if kind == PORTFOLIO else "", "appendix": str(raw.get("appendix") or "").strip()[:50] or None,
             "kind": kind, "applies_to": applies,
             "filled_by": raw.get("filled_by") if raw.get("filled_by") in ("student", "recommender", "school") else "student",
             "is_required": raw.get("is_required") is True and not name.startswith("其他"),     # 「其他有利資料」一定是選繳
@@ -437,23 +444,70 @@ def find_online(program, form, page_text, fetch, search=None):
 
 # ---------- 存檔與執行 ----------
 
+def _rejected(program):
+    """管理員退回過的表件：再查一次也不要又加回來。"""
+    if program.id is None:
+        return set()
+    with db.session.no_autoflush:       # 不要因為查這一筆就先鎖住資料庫，後面還要連學校網站
+        details = db.session.query(AuditLog.detail_json).filter_by(
+            action="program.required_forms.reject", target_id=program.id).all()
+    return {_core(label) for (detail,) in details for label in (detail or {}).get("labels", [])}
+
+
+def _refresh_pending(row, form, rule, printed):
+    """已經有、但還沒核准的那一筆：只更正規定頁、頁數和加註，不動名稱本身，也不動核准過的。"""
+    if row.status != "pending" or form["kind"] != PORTFOLIO:
+        return
+    if rule:
+        row.prospectus_page = rule
+    if printed and row.form_pages and row.form_pages.split("-")[0] == printed.split("-")[0]:
+        row.form_pages = printed
+    for mark in (rules.REFERENCE, rules.HANDWRITTEN):
+        if mark in form.get("mark", "") and mark not in row.label:
+            row.label = (row.label + mark)[:100]
+
+
 def _save(program, form, brochure, online):
     """存成待核准；同名的（不管核准了沒）不重複加。回傳有沒有新增。"""
+    rule = form["rule_page"]
+    if form["kind"] == PORTFOLIO and brochure.get("pages"):     # 各系的規定常在不同頁，每一系記自己那一頁
+        rule = rules.rule_page(form, brochure["pages"], program) or rule
     pages = form["printed"]
-    url, official_page = (brochure["url"], brochure["page"]) if pages else (online or (None, None))
+    url, official_page = (brochure["url"], brochure["page"]) if pages else (online or (None, None))[:2]
     printed = (f"{pages[0]}-{pages[1]}" if pages[0] != pages[1] else str(pages[0])) if pages else None
     for row in program.required_form_rows:   # 名稱一樣，或指的是簡章同一頁的表，都算已經有了
         if _core(row.label) == _core(form["name"]) or (printed and (row.form_pages, row.download_url) == (printed, url)):
+            _refresh_pending(row, form, rule, printed)
             return False
+    if _core(form["name"]) in _rejected(program):
+        return False
     program.required_form_rows.append(AdmissionRequiredForm(
-        label=form["name"], appendix_ref=form["appendix"], kind=form["kind"],
-        prospectus_page=form["rule_page"] or (pages[0] if pages else None),
+        label=(form["name"] + form.get("mark", "") + (online[2] if online and len(online) > 2 else ""))[:100], appendix_ref=form["appendix"], kind=form["kind"],
+        prospectus_page=rule or (pages[0] if pages else None),
         form_pages=printed,
         filled_by=form["filled_by"], is_required=form["is_required"],
         download_url=url, official_page_url=(official_page or "")[:500] or None, note=form["note"] or None,
         sort_order=max((row.sort_order for row in program.required_form_rows), default=-1) + 1,
         status="pending", data_origin="agent"))
     return True
+
+
+def _old_edition(url, year, fetch):
+    """學校網站上的檔案還是舊學年度的（12-28 實測：東華 115 的簡章，系網放的是 113 版），表名後面要提醒。看不出來就不寫。"""
+    try:
+        content = fetch(url)[0]
+        if content.startswith(b"PK"):
+            import io
+            import zipfile
+            text = re.sub(r"<[^>]+>", "", zipfile.ZipFile(io.BytesIO(content)).read("word/document.xml").decode("utf-8", "ignore"))
+        elif content.startswith(b"%PDF"):
+            text = "".join(_pdf_pages(content)[:2])
+        else:
+            return ""
+    except Exception:
+        return ""
+    years = {int(found) for found in re.findall(r"(?<!\d)(1[0-3]\d)學年度", rules.plain(text))}
+    return f"（目前下載到的是 {max(years)} 學年度版，請到系網換新的）" if years and max(years) < year else ""
 
 
 def _store_blank(form, brochure, online, year, fetch):
@@ -489,7 +543,8 @@ def collect_brochure(url, programs, year, fetch, generate, search=None, store=Fa
         raw_forms, missed = admission_forms_reader.read(programs, pages, generate), None
     else:
         raw_forms = (generate(_prompt(programs, pages), SCHEMA) or {}).get("forms") or []
-        missed = _missed_pages(raw_forms, pages)
+        # 內文只寫「附表 7」、沒寫表名的，用附表編號找得到，一起再問一次
+        missed = set(sorted(_missed_pages(raw_forms, pages) | rules.unnamed_pages(raw_forms, pages))[:20])
     seen = set()
     if missed:      # 第二次只給漏看的那幾頁；同一張表兩次都有的，下面會去掉重複的
         try:
@@ -511,6 +566,7 @@ def collect_brochure(url, programs, year, fetch, generate, search=None, store=Fa
         online = None
         if form["kind"] == PORTFOLIO and not form["printed"]:
             online = find_online(targets[0], form, pages[form["rule_page"] - 1] if form["rule_page"] else "", fetch, search)
+            online = online and (*online, _old_edition(online[0], year, fetch))
         result["added"] += sum(_save(program, form, brochure, online) for program in targets)
         result["forms"].append({
             "name": form["name"], "appendix": form["appendix"], "kind": form["kind"],
@@ -578,7 +634,7 @@ def collect(task, year, fetch=None, generate=None, search=None, only=None, chann
                 results.append(collect_brochure(url, programs, year, fetch, generate, search, store=real, local=local))
                 failure = None
                 break
-            except (AIUnavailable, ValueError, TypeError) as exc:
+            except (AIUnavailable, ValueError, TypeError, IndexError, KeyError, AttributeError) as exc:     # 一本出錯不要讓後面的學校都不跑
                 db.session.rollback()
                 failure = exc
                 if OUT_OF_CREDIT in str(exc):

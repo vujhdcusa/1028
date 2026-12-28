@@ -67,13 +67,9 @@ def _builtin_form(program, label):
     return next((form for form in NTUB_FORMS if form["label"].split(" ", 2)[-1] in (label or "")), {})
 
 
-def _from_table(program):
-    # 招生 Agent 擷取、還沒經管理員核准的（pending）不給學生看，也不進匯出
-    rows = [row for row in (getattr(program, "required_form_rows", None) or [])
-            if (row.status or "confirmed") == "confirmed" and (row.kind or "portfolio") == "portfolio"]
-    if not rows:
-        return None
-    items = [{
+def row_item(program, row):
+    """資料表的一筆表件 → 畫面、打包、直接看空白表共用的格式。"""
+    return {
         "label": row.label,
         "url": (_page_link(row.download_url, row.form_pages.split("-")[0]) if row.download_url and row.form_pages
                 else row.download_url or _builtin_form(program, row.label).get("url")),
@@ -86,7 +82,16 @@ def _from_table(program):
         "filled_by_label": FILLED_BY_LABELS.get(row.filled_by, row.filled_by),
         "is_required": bool(row.is_required),
         "note": row.note or "",
-    } for row in rows]
+    }
+
+
+def _from_table(program):
+    # 招生 Agent 擷取、還沒經管理員核准的（pending）不給學生看，也不進匯出
+    rows = [row for row in (getattr(program, "required_form_rows", None) or [])
+            if (row.status or "confirmed") == "confirmed" and (row.kind or "portfolio") == "portfolio"]
+    if not rows:
+        return None
+    items = [row_item(program, row) for row in rows]
     for item in items:
         item["page_label"] = page_label(_with_printed(program, item))
     first_page = next((row.prospectus_page for row in rows if row.prospectus_page), None)

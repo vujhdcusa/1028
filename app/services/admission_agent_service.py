@@ -103,6 +103,10 @@ def readable_error(exc):
         return f"官方網站暫時沒有回應（代碼 {exc.code}），請稍後再試。"
     if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError)):
         return "連不到官方網站，請檢查網路或稍後再試。"
+    if "database is locked" in text:       # 12-28：以前把整段英文的資料庫錯誤印在畫面上
+        return "同時有別的工作在存資料，這次沒有存成功，請再按一次。"
+    if "sqlalche" in text.lower() or "Traceback" in text:
+        return "系統存資料時出錯，這次沒有完成，請再按一次；一直失敗請告訴系統維護的人。"
     return text
 
 
@@ -571,14 +575,16 @@ def _save_required_forms(program, raw_forms, page_text=""):
     這個志願已經有同名的表件（不管核准了沒）就不再加，Agent 不覆蓋、不刪除任何既有資料。回傳新增幾筆。"""
     if not isinstance(raw_forms, list):
         return 0
-    known = {_normalize_name(row.label) for row in program.required_form_rows}
+    from app.services.admission_forms_agent import _core, _rejected
+    # 表名後面可能有加註（參考格式…），比核心字；管理員退回過的也不再加回來
+    known = {_core(row.label) for row in program.required_form_rows} | _rejected(program)
     order = max((row.sort_order for row in program.required_form_rows), default=-1)
     added = 0
     for raw in raw_forms[:MAX_REQUIRED_FORMS]:
         if not isinstance(raw, dict):
             continue
         label = str(raw.get("name") or "").strip()[:100]
-        if not label or _normalize_name(label) in known:
+        if not label or _core(label) in known:
             continue
         page = re.search(r"\d+", str(raw.get("source_page") or ""))
         page = int(page.group()) if page and 0 < int(page.group()) < 2000 else None
@@ -593,7 +599,7 @@ def _save_required_forms(program, raw_forms, page_text=""):
             note=str(raw.get("note") or "").strip()[:255] or None,
             sort_order=order, status="pending", data_origin="agent",
         ))
-        known.add(_normalize_name(label))
+        known.add(_core(label))
         added += 1
     return added
 
