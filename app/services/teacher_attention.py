@@ -7,20 +7,20 @@
 
 from datetime import datetime, timezone
 
-from app.models import AttendanceSummary, AuditLog, LearningProfileOutput, PackageReview, StudentTarget
+from app.models import AttendanceSummary, LearningProfileOutput, PackageReview, StudentTarget
 from app.services import graduation_check_service as check
 from app.services.journey_service import CATEGORY_LABELS, build_journey
 
 # 門檻是 Claude 的提議（2026-11-24），還沒有和科辦核對，畫面一律寫明門檻讓導師自己判斷。
 ABSENCE_ALERT = 30      # 單一學期缺曠合計（節）
-INACTIVE_DAYS = 14      # 幾天沒登入算久未登入
 # 12-02 使用者：原本只加 7 種，心理假、產假、婚假、疫苗假沒算；改用缺曠匯入的完整假別清單
 from app.services.attendance_import import ABSENCE_LABELS as ABSENCE_ITEMS, absence_sum
 CREDIT_ITEMS = ("required_credits", "elective_credits", "total_credits")
 CREDIT_LABELS = {"required_credits": "必修學分", "elective_credits": "選修學分", "total_credits": "總學分"}
+# 12-29 使用者決定：拿掉「久未登入」，不再列為關心原因
 FLAG_LABELS = {
     "missing": "缺件", "credit": "畢業門檻有缺口", "absence": "缺曠合計偏高",
-    "inactive": "久未登入", "returned_unchanged": "被退回未修改",
+    "returned_unchanged": "被退回未修改",
 }
 
 
@@ -89,17 +89,6 @@ def _absence(student):
     return f"{latest.school_year} 學年第 {latest.semester} 學期缺曠合計 {total} 節，達提醒門檻 {ABSENCE_ALERT} 節"
 
 
-def _inactive(student, now):
-    last = (AuditLog.query.filter_by(user_id=student.id, action="student.login")
-            .order_by(AuditLog.created_at.desc()).first())
-    if last is None:
-        return "尚未登入過系統"
-    days = (now - _aware(last.created_at)).days
-    if days >= INACTIVE_DAYS:
-        return f"距離上次登入已 {days} 天，達提醒門檻 {INACTIVE_DAYS} 天"
-    return None
-
-
 def _returned_unchanged(student, now):
     reviews = [r for r in _latest_reviews([student]) if r.status == "needs_revision"]
     worst = None
@@ -117,7 +106,7 @@ def _returned_unchanged(student, now):
     return f"導師退回後已 {worst} 天，學生還沒有存新版自傳"
 
 
-# 讀寫的資料表：缺曠學期合計、操作稽核紀錄、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
+# 讀寫的資料表：缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
 # 功能 T-02、T-04、T-12｜共用程式
 def build(students, today=None, now=None):
     """回傳 [{student, flags: [{key, label, basis}]}]，只列有預警的學生，預警多的在前。"""
@@ -126,7 +115,7 @@ def build(students, today=None, now=None):
     result = []
     for student in students:
         checks = (("missing", _missing(student)), ("credit", _credit(student, today)),
-                  ("absence", _absence(student)), ("inactive", _inactive(student, now)),
+                  ("absence", _absence(student)),
                   ("returned_unchanged", _returned_unchanged(student, now)))
         flags = [{"key": key, "label": FLAG_LABELS[key], "basis": basis} for key, basis in checks if basis]
         if flags:

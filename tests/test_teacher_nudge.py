@@ -51,12 +51,16 @@ def test_teacher_sends_nudge_with_template_and_extra_sentence(app):
 
 
 def test_duplicate_same_reason_is_blocked_but_other_reason_allowed(app):
+    from app.models import AttendanceSummary
     sid, _ = _ids(app)
+    with app.app_context():
+        db.session.add(AttendanceSummary(student_id=sid, school_year=115, semester=1, totals={"曠課": 40}))
+        db.session.commit()
     tea = as_user(app, "tea")
     assert _post(tea, sid, flag="missing", template="default").status_code == 302
     assert _post(tea, sid, flag="missing", template="default").status_code == 302
     assert len(_nudges(app, sid)) == 1  # 第二次不重複發
-    assert _post(tea, sid, flag="inactive", template="default").status_code == 302
+    assert _post(tea, sid, flag="absence", template="default").status_code == 302
     assert len(_nudges(app, sid)) == 2
 
 
@@ -99,6 +103,7 @@ def test_rejects_flag_student_does_not_have_and_long_note(app):
     tea = as_user(app, "tea")
     assert _post(tea, sid, flag="absence", template="default").status_code == 400  # 沒有缺曠預警
     assert _post(tea, sid, flag="nonsense", template="default").status_code == 400
+    assert _post(tea, sid, flag="inactive", template="default").status_code == 400  # 12-29 拿掉的原因
     assert _post(tea, sid, flag="missing", template="default", note="長" * 81).status_code == 400
     assert _post(tea, sid, flag="missing", template="no-such").status_code == 400
     assert _nudges(app, sid) == []
