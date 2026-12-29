@@ -68,7 +68,7 @@
   {# 11-30 使用者：報告當天切到 Gemini 後要能確認真的切過去，又不要浪費額度 → 只查模型資訊，不產生內容 #}
   <form method="post" action="{{ url_for('admin.ai_settings_check') }}" class="work-panel mt-1" data-ai-check>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h2>連線檢查</h2>
+    <h2 class="mb-1">連線檢查</h2>
     <p class="small">切換後按一下，確認「目前會用」的每一家連得上。Gemini 只查模型資訊、不產生內容，<b>不花額度</b>；查不出預付餘額，餘額請到 AI Studio 看。</p>
     {% if checks %}
     <ol class="small" data-ai-check-result>

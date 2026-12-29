@@ -88,7 +88,7 @@
   {% set n_waiting = s.reported - s.got_in - n_no_offer %}
   {% set n_undecided = s.got_in - s.enrolled %}
   <p class="ars-lead" data-ars-lead>應回報 <b>{{ s.total }}</b> 人，已報到 <b>{{ s.enrolled }}</b> 人，其中國立 <b>{{ s.national }}</b> 人。</p>
-  <section class="work-panel"><h2>從應回報到已報到</h2>
+  <section class="work-panel"><h2 class="mb-1">從應回報到已報到</h2>
     <div class="ars-flow">
       <div>
         <ol class="ars-ladder" data-ars-ladder>
@@ -123,14 +123,14 @@
       </div>
     </div>
   </section>
-  <section class="work-panel mt-1"><h2>各校錄取人數</h2>
+  <section class="work-panel mt-1"><h2 class="mb-1">各校錄取人數</h2>
     {% if s.schools %}<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">學校</th><th scope="col">科系</th><th scope="col">錄取</th><th scope="col">報到</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>
       {% for row in s.schools %}<tr><td>{{ row.school }}</td><td>{{ row.department }}</td><td>{{ row.got_in }}</td><td>{{ row.enrolled }}</td><td><span class="result-bar" aria-hidden="true"><span style="width: {{ row.got_in * 100 // s.schools[0].got_in }}%"></span></span></td></tr>{% endfor %}
     </tbody></table></div>{% else %}<p class="muted" data-no-tip>還沒有人回報錄取。有人回報正取或備取遞補之後，這裡會列出每一個校系幾人。</p>{% endif %}
   </section>
   {% set channels = s.channels|sort(attribute="1", reverse=true) %}
   {% set outcomes = s.outcomes|sort(attribute="1", reverse=true) %}
-  <section class="work-panel mt-1"><h2>報到的招生管道與畢業去向</h2>
+  <section class="work-panel mt-1"><h2 class="mb-1">報到的招生管道與畢業去向</h2>
     {% if channels or outcomes %}
     <p class="small muted">人數多的排前面。招生管道只算已報到的 {{ s.enrolled }} 人；畢業去向是學生自己填的。</p>
     <div class="table-wrap"><table class="data-table" data-ars-channels><thead><tr><th scope="col">項目</th><th scope="col">人數</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>
@@ -139,7 +139,7 @@
     </tbody></table></div>
     {% else %}<p class="muted" data-no-tip>還沒有人報到，也還沒有人填畢業去向。</p>{% endif %}
   </section>
-  <section class="work-panel mt-1" id="ars-list"><h2>學生名單</h2>
+  <section class="work-panel mt-1" id="ars-list"><h2 class="mb-1">學生名單</h2>
     {% for item in s.same_rank %}<p class="alert" role="note" data-same-rank>{{ item.school }} {{ item.department }}備取第 {{ item.rank }} 名有 {{ item.students|length }} 位學生都這樣填，一個名次只會有一個人，請核對：{% for sid, name in item.students %}<a href="{{ url_for(link, student_id=sid) }}">{{ name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endfor %}
     {% if s.no_offer %}<p class="alert" role="note" data-no-offer id="ars-no-offer">每一所都有結果、都沒錄取，要優先找來談：{% for row in s.no_offer %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
     {% if s.missing %}<p class="notice" role="note" id="ars-missing">還有 {{ s.missing|length }} 位沒回報：{% for row in s.missing[:12] %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}{% if s.missing|length > 12 %}…等{% endif %}</p>{% endif %}

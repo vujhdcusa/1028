@@ -25,7 +25,7 @@
 
   {# 12-01 使用者：要能調整小助手讀哪些資料。打勾＝開著；學生端、導師端分開。 #}
   <section class="work-panel mb-1" aria-labelledby="tools-title">
-    <h2 id="tools-title">小助手能做的事、能查哪些資料（{{ tools|length + 1 }} 項）</h2>
+    <h2 id="tools-title" class="mb-1">小助手能做的事、能查哪些資料（{{ tools|length + 1 }} 項）</h2>
     <p>取消打勾，小助手就不會讀那項資料；問到時會請使用者自己到頁面上看，不會亂猜。只是不讓小助手讀，資料本身不動。每次儲存都留操作紀錄。</p>
     <form method="post" data-assistant-switches>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -62,13 +62,13 @@
   </section>
 
   <section class="work-panel mb-1" data-assistant-modes>
-    <h2>「聊天」和「規劃待辦」有什麼不同</h2>
+    <h2 class="mb-1">「聊天」和「規劃待辦」有什麼不同</h2>
     <p><b>聊天</b>：學生或導師問問題，AI 會自己挑上表的工具去查資料再回答；只讀資料，不改任何東西，對話也不存。送出前姓名、學號已換成代號。</p>
     <p><b>規劃待辦</b>（只有學生）：訊息裡出現「{{ planning.words|join("」「") }}」這類詞，小助手會先提出一份計畫，列出將讀取哪些資料、會產生哪些待辦。<b>學生按「同意」才建立</b>，{{ planning.hours }} 小時沒決定就作廢；不會新增、修改或刪除學習歷程資料。</p>
   </section>
 
   <section class="work-panel mb-1" data-assistant-offline>
-    <h2>沒開 AI 時，小助手怎麼回答</h2>
+    <h2 class="mb-1">沒開 AI 時，小助手怎麼回答</h2>
     <p>「AI 設定」沒有啟用任何 AI、或 AI 連不上時，小助手改用<b>本機文件查詢</b>（程式裡的 <span class="mono">offline_answer</span>）：從科上文件找出最相關的 {{ passages }} 段，直接節錄原文給使用者，並附來源連結；找不到就請使用者換關鍵字或詢問導師、科辦。科辦與管理員的小助手一律是這種方式。</p>
     <p class="small"><a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>　<a href="{{ url_for('admin.ai_overview') }}">AI 總覽</a></p>
   </section>

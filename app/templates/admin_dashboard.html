@@ -158,6 +158,8 @@
   .ov-card__go { margin-left: auto; flex: none; font-weight: 700; white-space: nowrap; }
   /* 12-28：數字很大的卡多一句白話（這個數字在算什麼、為什麼這麼多、不處理會怎樣），獨立佔卡片最下面一整列，不和大數字搶寬度 */
   .ov-card__why { flex: 1 0 100%; padding-top: .5rem; border-top: 1px solid var(--ov-line); color: var(--muted); line-height: 1.6; font-size: .875rem; }
+  /* 有長說明的卡片自己占一整列，不然同一列的其他卡片會被撐高、留一大塊空白 */
+  .ov-card--todo:has(.ov-card__why) { grid-column: 1 / -1; }
   .ov-card--calm { color: var(--muted); }
   .ov-fold { margin-top: .75rem; border: 1px solid var(--ov-line); border-radius: var(--ov-r); background: var(--ov-glass); }
   .ov-fold__head { margin: 0; padding: .7rem 1rem .4rem; color: var(--muted); font-weight: 700; }

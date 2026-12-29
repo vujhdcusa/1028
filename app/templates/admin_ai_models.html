@@ -25,7 +25,7 @@
 
   <form method="post" class="work-panel mb-1" data-model-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <h2>各家 AI 用的模型</h2>
+    <h2 class="mb-1">各家 AI 用的模型</h2>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>AI</th><th>目前模型</th><th>適合做什麼</th></tr></thead>
@@ -44,13 +44,13 @@
   </form>
 
   <section class="work-panel mb-1" data-autobiography-model>
-    <h2>自傳用哪個 AI</h2>
+    <h2 class="mb-1">自傳用哪個 AI</h2>
     {% if not data.autobiography_model %}<p>自傳和其他功能一樣，照上面啟用的 AI 與模型。</p>
     {% else %}<p>自傳另外用本機模型 <b class="mono">{{ data.autobiography_model }}</b>。這個模型是伺服器 <span class="mono">.env</span> 的 <span class="mono">OLLAMA_MODEL</span>，不在這頁改；改完要重新啟動網站。它只管自傳的段落生成，不影響上面各家 AI。</p>{% endif %}
   </section>
 
   <section class="work-panel mb-1" data-ollama-installed>
-    <h2>本機已下載的 Ollama 模型</h2>
+    <h2 class="mb-1">本機已下載的 Ollama 模型</h2>
     {% if data.installed_error %}<p class="small muted">{{ data.installed_error }}</p>
     {% elif data.installed %}
     <div class="table-wrap"><table class="data-table">

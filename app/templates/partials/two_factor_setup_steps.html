@@ -8,7 +8,11 @@
 {# 雙重驗證設定步驟：登入時的設定頁與帳號選單的「雙重驗證」頁共用。需要 qr_svg、secret_text。 #}
 <ol class="two-factor-steps">
   <li>手機安裝 <b>Google Authenticator</b> 或 <b>Microsoft Authenticator</b>（免費）。</li>
-  <li>使用 <b>Microsoft Authenticator</b> 時，按「＋」→「其他帳戶（Google、Facebook 等）」→「掃描 QR 代碼」；不要選「公司或學校帳戶」。使用 Google Authenticator 時，按「＋」→「掃描 QR 代碼」。對準下面的圖：
+  <li>在 App 按「＋」，對準下面的圖：
+    <ul class="two-factor-apps">
+      <li><b>Google</b>：選「掃描 QR 代碼」。</li>
+      <li><b>Microsoft</b>：選「其他帳戶（Google、Facebook 等）」→「掃描 QR 代碼」，不要選「公司或學校帳戶」。</li>
+    </ul>
     <div class="two-factor-qr" role="img" aria-label="雙重驗證設定 QR code">{{ qr_svg|safe }}</div>
     <details class="small"><summary>掃不到？改成手動輸入金鑰</summary>
       <p>在 App 選「輸入設定金鑰」，帳戶名稱打你的帳號，金鑰輸入（空格可以不打）：</p>
@@ -19,7 +23,8 @@
 <style>
   .two-factor-steps { padding-left: 1.2em; }
   .two-factor-steps li { margin-bottom: .6em; }
-  .two-factor-qr { display: inline-block; max-width: 100%; background: #fff; padding: 8px; border-radius: 6px; margin: .4em 0; }
-  .two-factor-qr svg { display: block; width: min(400px, 100%); height: auto; }
+  .two-factor-apps { margin: .3em 0; padding-left: 1.1em; }
+  .two-factor-qr { width: min(260px, 100%); box-sizing: border-box; background: #fff; padding: 8px; border-radius: 6px; margin: .4em 0; }
+  .two-factor-qr svg { display: block; width: 100%; height: auto; }
   .two-factor-secret { font-size: 1.05rem; letter-spacing: .08em; overflow-wrap: anywhere; }
 </style>

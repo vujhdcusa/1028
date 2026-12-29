@@ -108,7 +108,8 @@ def provisioning_uri(user, secret):
 def qr_svg(uri):
     """QR code 的 SVG 原始碼（segno，純 Python），直接放進頁面。"""
     # 四格留白是掃描器辨識 QR 邊界所需；原先兩格加上 180px 縮圖容易掃不到。
-    return segno.make(uri, error="m").svg_inline(scale=8, border=4, dark="#000000", light="#ffffff")
+    return segno.make(uri, error="m").svg_inline(scale=8, border=4, dark="#000000", light="#ffffff",
+                                                omitsize=True)  # 只留 viewBox，手機縮小時才會等比例縮，不會被切掉
 
 
 # 功能 C-38、C-39｜共用程式

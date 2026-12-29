@@ -40,7 +40,7 @@
   </table></div>
 
   {% set schools = current.result.schools or [] %}
-  <h3 id="channel-schools">{{ current.label }}：各校結果</h3>
+  <h3 id="channel-schools" class="mt-1 mb-1">{{ current.label }}：各校結果</h3>
   <form method="post" action="{{ url_for('admin.agent_channel_start', channel=current.key) }}" class="agent-auto__form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}">
     <label>只查一所學校 <input type="text" name="school" maxlength="100" required placeholder="例如：致理科技大學" list="channel-school-names"></label>

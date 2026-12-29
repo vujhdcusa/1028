@@ -268,16 +268,24 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 .assistant__history-button { margin-left: auto; margin-right: .5rem; color: var(--accent); font-size: var(--fs-xs); font-weight: 700; }
 
 /* 管理員可見開發代理：只提供頁面元素與語音上下文，不偽裝、不直接寫檔。 */
-.developer-agent { margin: 0 12px 10px; padding: 12px; border: 2px solid #2f6672; border-radius: 12px; background: #eef7f8; color: #20363b; }
+.developer-agent { margin: 0 12px 10px; padding: 12px; border: 2px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, var(--sheet)); color: var(--ink); }
 .developer-agent[hidden] { display: none; }
 .developer-agent__head { display: flex; align-items: flex-start; gap: 8px; }
 .developer-agent__head > div { flex: 1; display: grid; gap: 3px; }
 .developer-agent__head small { font-size: var(--fs-xs, .8rem); line-height: 1.5; }
-.developer-agent__close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #d8ebed; color: #20363b; font-size: var(--fs-md, 1.1rem); cursor: pointer; }
+.developer-agent__close { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, var(--sheet)); color: var(--ink); font-size: var(--fs-md, 1.1rem); cursor: pointer; }
 .developer-agent__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .developer-agent__status { margin: 9px 0 0; font-size: var(--fs-sm, .9rem); line-height: 1.5; }
-.developer-agent__context { max-height: 150px; margin: 9px 0; padding: 9px; overflow: auto; border: 1px solid #b8d4d7; border-radius: 8px; background: #fff; white-space: pre-wrap; font: .8rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.developer-agent__context { max-height: 150px; margin: 9px 0; padding: 9px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: var(--ink); white-space: pre-wrap; font: .8rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .developer-agent__send { margin-top: 9px; }
+/* 勾選框、說明、色塊排同一列（全站的欄位樣式會把勾選框撐成大方塊、色塊拉滿整行） */
+.developer-agent__color { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
+.developer-agent__color label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.developer-agent .developer-agent__color input[type="checkbox"] { flex: none; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; padding: 0; }
+.developer-agent .developer-agent__color input[type="color"] { flex: none; width: 64px; height: 44px; min-height: 0; margin: 0; padding: 4px; }
+/* 手機上全站欄位樣式強制 height:auto，色塊會縮成一條線；由內層撐出高度 */
+.developer-agent__color input[type="color"]::-webkit-color-swatch-wrapper { min-height: 32px; padding: 0; }
+.developer-agent__color input[type="color"]::-webkit-color-swatch { min-height: 32px; }
 [data-dev-agent-hover="true"] { outline: 3px solid #d34b3f !important; outline-offset: 2px !important; cursor: crosshair !important; }
 .developer-agent__picker { position: fixed; z-index: 1201; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 10px; background: #20363b; color: white; border-radius: 8px; }
 .developer-agent__picker[hidden] { display: none; }
@@ -295,6 +303,7 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 .assistant.as-v2 .developer-agent__actions > * { max-width: 100%; white-space: normal; }
 @media (max-width: 720px) {
   .assistant.as-v2.is-developer-agent-open .developer-agent { margin: 8px; padding: 10px; }
+  .developer-agent__close { width: 44px; height: 44px; }
 }
 
 /* ---- 學生主選單「我的待辦」：數字徽章＋等你同意的小點（agent-hub.css 由小助手視窗載入，學生每頁都有） ---- */

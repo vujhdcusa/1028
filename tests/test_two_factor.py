@@ -20,8 +20,9 @@ def test_qr_has_four_module_quiet_zone_and_readable_size():
     uri = "otpauth://totp/Test:demo?secret=JBSWY3DPEHPK3PXP&issuer=Test"
     svg = two_factor.qr_svg(uri)
     modules = segno.make(uri, error="m").symbol_size(scale=1, border=4)[0]
-    assert f'width="{modules * 8}"' in svg
-    assert f'height="{modules * 8}"' in svg
+    # 12-29：要有 viewBox、不能寫死寬高，手機上縮小才不會把圖切掉（切掉就掃不到）
+    assert f'viewBox="0 0 {modules * 8} {modules * 8}"' in svg
+    assert 'width="' not in svg.split(">", 1)[0] and 'height="' not in svg.split(">", 1)[0]
     assert 'scale(8)' in svg
 
 

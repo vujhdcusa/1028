@@ -16,7 +16,7 @@
   {# 12-28 使用者：抓到的資料要看得清楚。直接列資料庫裡的表件（不是只列最近一次執行的結果），對照完一所就核准一所 #}
   {% if forms.by_school %}
   {% set waiting = forms.by_school|selectattr("pending")|list %}
-  <h3>{{ forms.shown_year }} 學年度找到的指定表件：{{ forms.by_school|length }} 組{% if waiting %}，{{ waiting|length }} 組還沒核准（學生看不到）{% endif %}</h3>
+  <h3 class="mt-1 mb-1">{{ forms.shown_year }} 學年度找到的指定表件：{{ forms.by_school|length }} 組{% if waiting %}，{{ waiting|length }} 組還沒核准（學生看不到）{% endif %}</h3>
   <div class="table-wrap"><table class="data-table" data-forms-by-school>
     <thead><tr><th scope="col" style="min-width:11rem">學校</th><th scope="col" style="min-width:20rem">要填的表、要繳的文件</th><th scope="col" style="min-width:9rem">核准</th></tr></thead>
     <tbody>
@@ -43,7 +43,7 @@
     {% else %}讀了 {{ result.total }} 本簡章：{{ forms.found|length }} 本有備審表件、{{ forms.none|length }} 本沒有指定表件、{{ forms.unreadable|length }} 本讀不到。{% if result.stopped %}<br><span class="warn-text">{{ result.stopped }}還有 {{ result.total - result.done }} 本沒讀，儲值後再按一次就好。</span>{% endif %}{% endif %}</p>
 
   {% if forms.changes %}
-  <h3>和 {{ forms.year - 1 }} 學年度的差異</h3>
+  <h3 class="mt-1 mb-1">和 {{ forms.year - 1 }} 學年度的差異</h3>
   <ul class="ap-list">
     {% for row in forms.changes %}
     <li><b>{{ row.program }}</b><br><span class="small">{% if row.added %}新增：{{ row.added|join("、") }}。{% endif %}{% if row.removed %}取消：{{ row.removed|join("、") }}。{% endif %}{% if row.moved %}頁碼或下載位置改了：{{ row.moved|join("、") }}。{% endif %}</span></li>
@@ -52,7 +52,7 @@
   {% endif %}
 
   {% if forms.none or forms.unreadable %}
-  <h3>沒有備審表件、或讀不到的學校</h3>
+  <h3 class="mt-1 mb-1">沒有備審表件、或讀不到的學校</h3>
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th scope="col">學校</th><th scope="col">管道</th><th scope="col">科系數</th><th scope="col">結果</th></tr></thead>
     <tbody>
