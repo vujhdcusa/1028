@@ -3128,7 +3128,7 @@ body:is([data-page="account-password"], [data-page="two-factor-account"], [data-
   body[data-page="two-factor-account"] .work-shell { padding-top: 1rem; }
   body[data-page="two-factor-account"] .two-factor-steps { margin-block: .5rem; }
   body[data-page="two-factor-account"] .two-factor-steps li { margin-bottom: .3em; }
-  body[data-page="two-factor-account"] .two-factor-qr svg { width: 112px; }
+  body[data-page="two-factor-account"] .two-factor-qr svg { width: min(360px, 100%); }
   body[data-page="two-factor-account"] .work-heading { margin-bottom: .75rem; }
 }
 /* ==========================================================================

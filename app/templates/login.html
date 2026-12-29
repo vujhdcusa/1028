@@ -19,7 +19,8 @@
   <div class="auth__side">
     {% with bg_panel = true %}{% include "partials/bg_squares.html" %}{% endwith %}
     <div>
-      <h1>歡迎回來。<br>上次整理到哪裡了？</h1>
+      <!-- [開發代理預覽] 需求：更新登入歡迎標題｜策略：只替換此處顯示文字 -->
+      <h1>歡迎來到展示</h1>
       {# 2026-11-25 使用者：Demo 快速登入放在左側深色區，不要右邊空一大塊 #}
       {% set quick_roles = ["student", "teacher", "staff"] + (["admin"] if admin_quick else []) %}
       {{ parts.demo_accounts(url_for('main.login'), quick_roles, next_path) }}

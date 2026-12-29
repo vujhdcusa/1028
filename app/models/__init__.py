@@ -64,6 +64,7 @@ from app.models.graduation_case import GraduationCase, GraduationCaseEvent, Noti
 from app.models.form_library import FormCategory, FormItem, FormItemVersion
 from app.models.curriculum import CurriculumCourse, CurriculumVersion
 from app.models.announcement import Announcement, AnnouncementRead
+from app.models.developer_override import DeveloperOverride
 
 __all__ = [
     "AutobiographyComment",
@@ -138,6 +139,7 @@ __all__ = [
     "TransferPlanSubject",
     "Announcement",
     "AnnouncementRead",
+    "DeveloperOverride",
 ]
 
 from app.models.transfer_review import TransferReviewCase, TransferReviewEvent

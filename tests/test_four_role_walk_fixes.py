@@ -131,6 +131,19 @@ def test_student_review_timeline_uses_taipei_date():
     assert "item.requested_at|taipei_time('%Y-%m-%d')" in text
 
 
+def test_large_package_downloads_have_preparing_hint():
+    base = (ROOT / "app/templates/base.html").read_text(encoding="utf-8")
+    gap = (ROOT / "app/templates/student_gap.html").read_text(encoding="utf-8")
+    assert "filename='js/download-hint.js') }}\" defer" in base
+    assert 'data-feature-id="student-gap-word" data-download-hint' in gap
+    assert 'data-feature-id="student-gap-zip" data-download-hint' in gap
+
+
+def test_teacher_graduation_rows_show_student_number():
+    text = (ROOT / "app/templates/teacher_graduation.html").read_text(encoding="utf-8")
+    assert "學號 {{ row.student.student_profile.student_no" in text
+
+
 def test_assistant_launcher_is_placed_again_after_mobile_tab_bar_exists():
     script = (ROOT / "app/static/js/assistant-window.js").read_text(encoding="utf-8")
     template = (ROOT / "app/templates/partials/assistant.html").read_text(encoding="utf-8")

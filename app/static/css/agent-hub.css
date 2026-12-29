@@ -281,6 +281,21 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 [data-dev-agent-hover="true"] { outline: 3px solid #d34b3f !important; outline-offset: 2px !important; cursor: crosshair !important; }
 .developer-agent__picker { position: fixed; z-index: 1201; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 10px; background: #20363b; color: white; border-radius: 8px; }
 .developer-agent__picker[hidden] { display: none; }
+.developer-agent__surface { position: fixed; inset: 0; z-index: 1201; cursor: crosshair; background: transparent; }
+.developer-agent__surface[hidden] { display: none; }
+.developer-agent__picker { z-index: 1202; }
+
+/* 選取畫面是獨立工作模式：不要同時擠出捷徑、對話與輸入框的多層捲軸。 */
+.assistant.as-v2.is-developer-agent-open :is(.assistant__context, .assistant__log, .assistant__form, .assistant__note, [data-assistant-closed]) { display: none; }
+.assistant.as-v2.is-developer-agent-open .developer-agent {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 12px; box-sizing: border-box;
+}
+.assistant.as-v2 .developer-agent__context { max-height: none; overflow-wrap: anywhere; }
+.assistant.as-v2 .developer-agent__actions > * { max-width: 100%; white-space: normal; }
+@media (max-width: 720px) {
+  .assistant.as-v2.is-developer-agent-open .developer-agent { margin: 8px; padding: 10px; }
+}
 
 /* ---- 學生主選單「我的待辦」：數字徽章＋等你同意的小點（agent-hub.css 由小助手視窗載入，學生每頁都有） ---- */
 .mainnav__todo { position: relative; display: inline-flex; align-items: center; gap: .35rem; }

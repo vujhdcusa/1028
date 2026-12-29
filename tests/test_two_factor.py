@@ -7,12 +7,32 @@ import time
 
 import pyotp
 import pytest
+import segno
 from sqlalchemy import inspect
 
 from app import create_app
 from app.extensions import db
 from app.models import AuditLog, SystemSetting, User, UserBackupCode
 from app.services import two_factor
+
+
+def test_qr_has_four_module_quiet_zone_and_readable_size():
+    uri = "otpauth://totp/Test:demo?secret=JBSWY3DPEHPK3PXP&issuer=Test"
+    svg = two_factor.qr_svg(uri)
+    modules = segno.make(uri, error="m").symbol_size(scale=1, border=4)[0]
+    assert f'width="{modules * 8}"' in svg
+    assert f'height="{modules * 8}"' in svg
+    assert 'scale(8)' in svg
+
+
+def test_provisioning_uri_uses_short_qr_issuer_to_reduce_density():
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
+                      "TWO_FACTOR_ISSUER": "資管科學習歷程", "TWO_FACTOR_QR_ISSUER": "IM Portfolio"})
+    user = User(username="admin_demo")
+    with app.app_context():
+        uri = two_factor.provisioning_uri(user, "JBSWY3DPEHPK3PXP")
+    assert "issuer=IM%20Portfolio" in uri
+    assert "%E8%B3%87" not in uri
 
 
 def make_app(required=True):

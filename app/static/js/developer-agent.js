@@ -14,15 +14,32 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
   const status = agent.querySelector("[data-dev-agent-status]");
   const contextBox = agent.querySelector("[data-dev-agent-context]");
   const picker = root.querySelector("[data-dev-agent-picker]");
+  const surface = root.querySelector("[data-dev-agent-surface]");
   const cancel = picker.querySelector("[data-dev-agent-cancel]");
   const preview = agent.querySelector("[data-dev-agent-local-preview]");
   const draft = agent.querySelector("[data-dev-agent-draft]");
   const output = agent.querySelector("[data-dev-agent-output]");
+  const color = agent.querySelector("[data-dev-agent-color]");
+  const changeColor = agent.querySelector("[data-dev-agent-change-color]");
+  const tryButton = agent.querySelector("[data-dev-agent-try]");
+  const undoButton = agent.querySelector("[data-dev-agent-undo]");
+  const saveButton = agent.querySelector("[data-dev-agent-save]");
+  const disableButton = agent.querySelector("[data-dev-agent-disable]");
   const input = root.querySelector("[data-assistant-form] textarea");
   let selecting = false;
   let selected = null;
   let recognition = null;
   let transcript = "";
+  let livePreview = null;
+  const undoPreview = () => {
+    if (!livePreview) return;
+    const { element, style, text } = livePreview;
+    element.setAttribute("style", style.value);
+    if (!style.present) element.removeAttribute("style");
+    if (text !== null) element.textContent = text;
+    livePreview = null;
+    undoButton.disabled = true;
+  };
 
   const setStatus = (message) => { status.textContent = message; };
   const clearOutline = () => {
@@ -46,6 +63,8 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
   const refresh = () => {
     const hasData = Boolean(selected || transcript.trim());
     if (send) send.disabled = !hasData;
+    if (saveButton) saveButton.disabled = !(selected && (draft.value.trim() || changeColor.checked));
+    if (disableButton) disableButton.disabled = !selected;
     preview.hidden = !selected;
     if (!hasData) { contextBox.hidden = true; contextBox.textContent = ""; return; }
     const lines = [
@@ -70,17 +89,20 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
   toggle?.addEventListener("click", () => {
     const open = agent.hidden;
     agent.hidden = !open;
+    root.classList.toggle("is-developer-agent-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     if (open && !selected) setStatus("請選取目前頁面的元素。");
   });
   close?.addEventListener("click", () => {
     stopRecognition();
     agent.hidden = true;
+    root.classList.remove("is-developer-agent-open");
     toggle?.setAttribute("aria-expanded", "false");
   });
   const endSelection = (message) => {
     selecting = false;
     picker.hidden = true;
+    surface.hidden = true;
     clearOutline();
     setStatus(message);
     root.dispatchEvent(new CustomEvent("assistant-set-open", { detail: true }));
@@ -90,6 +112,7 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     stopRecognition();
     selecting = true;
     picker.hidden = false;
+    surface.hidden = false;
     root.dispatchEvent(new CustomEvent("assistant-set-open", { detail: false }));
     cancel.focus();
   });
@@ -105,23 +128,96 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     else if (selecting) endSelection("已取消選取。");
   });
   draft.addEventListener("input", () => { output.textContent = draft.value; });
-  document.addEventListener("pointerover", (event) => {
-    if (!selecting || root.contains(event.target)) return;
+  tryButton.addEventListener("click", () => {
+    if (!selected?.element?.isConnected) return;
+    undoPreview();
+    const element = selected.element;
+    const replacement = draft.value.trim();
+    const canReplaceText = element.children.length === 0 && !element.matches("input, textarea, select, [contenteditable]");
+    if (!replacement && !changeColor.checked) {
+      setStatus("請先輸入新文字，或勾選修改文字顏色。");
+      return;
+    }
+    if (replacement && !canReplaceText) {
+      setStatus("這個區塊包含其他元素，為避免破壞畫面，請改選取單一文字標籤。");
+      return;
+    }
+    livePreview = { element, style: { present: element.hasAttribute("style"), value: element.getAttribute("style") || "" },
+      text: replacement ? element.textContent : null };
+    if (replacement) element.textContent = replacement;
+    if (changeColor.checked) element.style.color = color.value;
+    undoButton.disabled = false;
+    setStatus("已在畫面暫時預覽；重新整理或按還原即可撤銷，尚未修改程式。");
+    refresh();
+  });
+  undoButton.addEventListener("click", () => { undoPreview(); setStatus("已還原畫面預覽。"); });
+  saveButton?.addEventListener("click", async () => {
+    if (!selected || saveButton.disabled) return;
+    saveButton.disabled = true;
+    const csrf = root.querySelector('input[name="csrf_token"]')?.value || "";
+    const body = new URLSearchParams({
+      csrf_token: csrf,
+      path: window.location.pathname,
+      selector: selected.selector,
+      ...(draft.value.trim() ? { text: draft.value.trim() } : {}),
+      ...(changeColor.checked ? { color: color.value } : {}),
+    });
+    try {
+      const response = await fetch("/admin/developer-overrides", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "儲存失敗。");
+      setStatus("已儲存；重新整理後仍會套用。若要復原，請由管理員停用這項設定。");
+      livePreview = null;
+      undoButton.disabled = true;
+    } catch (error) {
+      setStatus(error.message || "儲存失敗，請稍後再試。");
+    } finally {
+      refresh();
+    }
+  });
+  disableButton?.addEventListener("click", async () => {
+    if (!selected || disableButton.disabled) return;
+    disableButton.disabled = true;
+    const csrf = root.querySelector('input[name="csrf_token"]')?.value || "";
+    const body = new URLSearchParams({ csrf_token: csrf, path: window.location.pathname,
+      selector: selected.selector, active: "false" });
+    try {
+      const response = await fetch("/admin/developer-overrides", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "停用失敗。");
+      undoPreview();
+      setStatus("已停用；重新整理後會恢復原本內容。");
+    } catch (error) {
+      setStatus(error.message || "停用失敗，請稍後再試。");
+    } finally {
+      refresh();
+    }
+  });
+  surface.addEventListener("pointermove", (event) => {
+    surface.style.pointerEvents = "none";
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    surface.style.pointerEvents = "";
     clearOutline();
-    event.target.setAttribute?.("data-dev-agent-hover", "true");
-  }, true);
-  document.addEventListener("click", (event) => {
-    if (!selecting || root.contains(event.target)) return;
+    if (target && !root.contains(target)) target.setAttribute("data-dev-agent-hover", "true");
+  });
+  surface.addEventListener("click", (event) => {
     event.preventDefault();
-    event.stopPropagation();
-    const element = event.target.closest?.("button, a, input, textarea, select, label, section, article, main, h1, h2, h3, p, li, div") || event.target;
-    selected = { selector: selectorFor(element), text: element.matches("input, textarea, select, [contenteditable]")
+    surface.style.pointerEvents = "none";
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    surface.style.pointerEvents = "";
+    if (!target || root.contains(target)) return;
+    const element = target.closest?.("button, a, input, textarea, select, label, section, article, main, h1, h2, h3, p, li, div") || target;
+    undoPreview();
+    selected = { element, selector: selectorFor(element), text: element.matches("input, textarea, select, [contenteditable]")
       ? "（表單內容不擷取）" : (element.innerText || "").trim().replace(/\s+/g, " ").slice(0, 240) || "（沒有可讀文字）" };
     select.textContent = "重新選取頁面元素";
     draft.value = output.textContent = "";
     refresh();
     endSelection(`已選取：${selected.selector}`);
-  }, true);
+  });
   speech?.addEventListener("click", () => {
     if (recognition) { stopRecognition(); setStatus("語音輸入已停止。 "); refresh(); return; }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -162,11 +258,14 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     }
   });
   clear?.addEventListener("click", () => {
+    undoPreview();
     stopRecognition();
     selected = null;
     transcript = "";
     draft.value = output.textContent = "";
     selecting = false;
+    picker.hidden = true;
+    surface.hidden = true;
     select.textContent = "選取頁面元素";
     select.setAttribute("aria-pressed", "false");
     clearOutline();
@@ -179,6 +278,7 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
       "請協助我分析這個頁面修改需求，只提供修改建議，不要直接修改檔案。",
       selected ? "已選取本頁元素，請參考我手動補充的說明。" : "",
       draft.value.trim(),
+      selected && changeColor.checked ? `要求文字顏色：${color.value}` : "",
       transcript.trim(),
       "請說明可能涉及的模板、路由或樣式檔，若無法從目前頁面判斷請明確說不知道。",
     ].join("\n\n");

@@ -151,7 +151,7 @@ def test_teacher_dashboard_shows_cards_and_names(tmp_path):
         assert text in dashboard
     # 畢業門檻頁：四個人數卡與完整優先名單；學生名單頁：學生名字
     graduation = client.get("/teacher/graduation").get_data(as_text=True)
-    for text in ("已達門檻", "有缺口", "資料待確認", "修課中", "需要優先關心的學生", "G-0000", "僅供提醒"):
+    for text in ("已達門檻", "有缺口", "資料待確認", "修課中", "需要優先關心的學生", "G-0000", "學號", "僅供提醒"):
         assert text in graduation
     assert "測試學生" in client.get("/teacher/roster").get_data(as_text=True)
 

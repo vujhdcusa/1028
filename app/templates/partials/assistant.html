@@ -67,6 +67,7 @@
   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>
+  <div class="developer-agent__surface" data-dev-agent-surface hidden aria-hidden="true"></div>
   <div class="developer-agent__picker" data-dev-agent-picker hidden>
     <span role="status">請點選這頁的元素。</span>
     <button type="button" class="button button--small" data-dev-agent-cancel>取消選取</button>
@@ -85,7 +86,7 @@
     </header>
     <section class="developer-agent" id="developer-agent-panel" data-developer-agent hidden aria-labelledby="developer-agent-title">
       <div class="developer-agent__head">
-        <div><b id="developer-agent-title">選取畫面</b><small>選取本頁元素並預覽文字建議，預覽不會變更正式頁面。</small></div>
+        <div><b id="developer-agent-title">選取畫面</b><small>{% if user.role == "admin" %}選取本頁元素，先預覽文字或顏色；確認後可儲存到這個頁面。{% else %}選取本頁元素並預覽文字建議，預覽不會變更正式頁面。{% endif %}</small></div>
         <button type="button" class="developer-agent__close" data-dev-agent-close aria-label="關閉開發代理">×</button>
       </div>
       <div class="developer-agent__actions">
@@ -100,8 +101,15 @@
       <p class="developer-agent__status" data-dev-agent-status role="status">尚未選取元素。</p>
       <pre class="developer-agent__context" data-dev-agent-context hidden></pre>
       <div data-dev-agent-local-preview hidden>
-        <label class="field">建議文字<input data-dev-agent-draft maxlength="80"></label>
-        <p>文字預覽：<output data-dev-agent-output></output></p>
+        <label class="field">想修改的文字<input data-dev-agent-draft maxlength="80" placeholder="輸入新文字，或在下方描述需求"></label>
+        <label class="field"><input data-dev-agent-change-color type="checkbox"> 同時修改文字顏色 <input data-dev-agent-color type="color" value="#2f6672" aria-label="預覽文字顏色"></label>
+        <div class="developer-agent__actions">
+          <button type="button" class="button button--small" data-dev-agent-try>在畫面暫時預覽</button>
+          <button type="button" class="button button--small button--quiet" data-dev-agent-undo disabled>還原預覽</button>
+          {% if user.role == "admin" %}<button type="button" class="button button--small" data-dev-agent-save disabled>確認並儲存</button><button type="button" class="button button--small button--quiet" data-dev-agent-disable disabled>停用已儲存設定</button>{% endif %}
+        </div>
+        <p>預覽文字：<output data-dev-agent-output></output></p>
+        <small>{% if user.role == "admin" %}管理員確認儲存後，設定會保存並套用到這個頁面；其他身分只能預覽。{% else %}只在目前瀏覽器暫時顯示；重新整理就會還原。{% endif %}</small>
       </div>
       {% if user.role == "admin" %}
       <button type="button" class="button button--small developer-agent__send" data-dev-agent-send disabled>帶入小助手對話</button>

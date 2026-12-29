@@ -7,7 +7,9 @@ from flask import render_template
 
 from scripts.preview_developer_patch import ORIGINAL, ROOT, TEMPLATE, preview_heading
 from scripts import preview_developer_patch as local_patch
+from app.models import AuditLog, DeveloperOverride
 from tests.test_four_role_walk_fixes import admin_client, walk_app
+from tests.mobile_browser import browser, open_page  # noqa: F401
 
 
 def test_preview_reads_project_template_without_changing_it():
@@ -178,9 +180,71 @@ def test_admin_dashboard_links_from_assistant_to_preview():
     client = admin_client(walk_app())
     page = client.get("/admin/dashboard")
     assert page.status_code == 200
+    assert 'data-dev-agent-save' in page.text
+    assert 'data-dev-agent-disable' in page.text
+    assert "確認後可儲存到這個頁面" in page.text
     preview_url = re.search(r'href="([^"]+)" data-dev-agent-preview', page.text)[1]
     assert preview_url == "/admin/developer-preview"
     assert client.get(preview_url).status_code == 200
+
+
+def test_non_admin_selection_panel_has_no_persistent_save_controls():
+    app = walk_app()
+    client = app.test_client()
+    client.post("/login", data={"username": "walk-staff", "password": "test-password"})
+    page = client.get("/staff/dashboard")
+    assert page.status_code == 200
+    assert 'data-dev-agent-save' not in page.text
+    assert 'data-dev-agent-disable' not in page.text
+    assert "預覽不會變更正式頁面" in page.text
+
+
+def test_admin_can_save_and_read_page_override_and_audit_it():
+    app = walk_app()
+    client = admin_client(app)
+    payload = {"path": "/admin/dashboard", "selector": "main#main-content > h1", "text": "測試總覽", "color": "#123456"}
+    response = client.post("/admin/developer-overrides", data=payload)
+    assert response.status_code == 200
+    assert response.json["ok"] is True
+    with app.app_context():
+        row = DeveloperOverride.query.one()
+        assert (row.path, row.selector, row.replacement_text, row.text_color, row.active) == (
+            "/admin/dashboard", "main#main-content > h1", "測試總覽", "#123456", True,
+        )
+        assert AuditLog.query.filter_by(action="admin.developer_override.save").count() == 1
+    read = client.get("/api/developer-overrides?path=/admin/dashboard")
+    assert read.status_code == 200
+    assert read.json["overrides"] == [{"selector": payload["selector"], "text": payload["text"], "color": payload["color"]}]
+
+
+def test_developer_override_save_is_admin_only_and_validates_color():
+    app = walk_app()
+    staff = app.test_client()
+    staff.post("/login", data={"username": "walk-staff", "password": "test-password"})
+    assert staff.post("/admin/developer-overrides", data={
+        "path": "/admin/dashboard", "selector": "h1", "text": "不應儲存",
+    }).status_code == 403
+    admin = admin_client(app)
+    response = admin.post("/admin/developer-overrides", data={
+        "path": "/admin/dashboard", "selector": "h1", "color": "red",
+    })
+    assert response.status_code == 400
+    assert "顏色" in response.json["error"]
+
+
+def test_admin_can_disable_saved_developer_override_and_audit_it():
+    app = walk_app()
+    client = admin_client(app)
+    client.post("/admin/developer-overrides", data={
+        "path": "/admin/dashboard", "selector": "main > h1", "text": "暫時標題",
+    })
+    response = client.post("/admin/developer-overrides", data={
+        "path": "/admin/dashboard", "selector": "main > h1", "active": "false",
+    })
+    assert response.status_code == 200
+    with app.app_context():
+        assert DeveloperOverride.query.filter_by(path="/admin/dashboard", active=True).count() == 0
+        assert AuditLog.query.filter_by(action="admin.developer_override.disable").count() == 1
 
 
 @pytest.mark.parametrize(("role", "job_title"), [
@@ -194,10 +258,38 @@ def test_other_roles_get_local_selection_but_not_admin_tools(role, job_title):
         assert "data-dev-agent-select" in html
         assert "data-dev-agent-cancel" in html
         assert "data-dev-agent-local-preview" in html
+        assert "data-dev-agent-try" in html
+        assert "data-dev-agent-undo" in html
+        assert "data-dev-agent-change-color" in html
         assert "developer-agent.js" in html
         assert "data-dev-agent-speech" not in html
         assert "data-dev-agent-preview" not in html
         assert "data-dev-agent-workbench" not in html
+
+
+@pytest.mark.parametrize("path", ["/admin/dashboard", "/admin/ai-overview", "/admin/programs"])
+def test_admin_can_preview_text_and_color_then_undo(browser, path):
+    client = admin_client(walk_app())
+    with open_page(browser, client, path, width=1280, height=800) as page:
+        page.locator("[data-assistant-toggle]").first.click()
+        page.locator("[data-dev-agent-toggle]").click()
+        assert page.locator("[data-assistant]").evaluate("el => el.classList.contains('is-developer-agent-open')")
+        page.locator("[data-dev-agent-select]").click()
+        target = (page.locator(".ov-guide h3").nth(1) if path.endswith("dashboard")
+                  else page.locator('[data-brick="ai-on"] h2') if path.endswith("ai-overview")
+                  else page.locator("[data-program-count]"))
+        original = target.text_content()
+        box = target.bounding_box()
+        page.mouse.click(box["x"] + 8, box["y"] + 8)
+        assert page.locator("[data-dev-agent-picker]").is_hidden()
+        page.locator("[data-dev-agent-draft]").fill("僅為測試資料")
+        page.locator("[data-dev-agent-change-color]").check()
+        page.locator("[data-dev-agent-try]").click()
+        assert target.text_content() == "僅為測試資料"
+        assert target.evaluate("el => el.style.color") == "rgb(47, 102, 114)"
+        page.locator("[data-dev-agent-undo]").click()
+        assert target.text_content() == original
+        assert target.evaluate("el => el.style.color") == ""
 
 
 def test_role_workbench_has_four_examples_and_requires_admin():

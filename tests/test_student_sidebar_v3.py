@@ -527,12 +527,28 @@ def test_transcript_grouped_by_grade_with_card_and_list(tmp_path):
 
 def test_a4_fullscreen_on_three_sizes(browser, tmp_path):
     """11-29：自傳 A4 編輯區「全景」：電腦、平板、手機都鋪滿畫面、整頁不捲、Esc 退出。"""
-    client = login(_app(tmp_path, grade=5))
+    from app.models import AdmissionProgram, StudentTarget
+
+    app = _app(tmp_path, grade=5)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        program = AdmissionProgram(program_code="SYN-A4", admission_year=116,
+                                   school_name="合成測試學校", department_name="測試科系",
+                                   admission_category="管理類")
+        db.session.add(program)
+        db.session.flush()
+        program_id = program.id
+        db.session.add(StudentTarget(student_id=student.id, rule_version_id=program_id))
+        db.session.commit()
+    client = login(app)
+    result = client.post("/student/autobiography/manual", data={
+        "program_id": program_id, "proud": "僅為測試資料",
+    })
+    assert result.status_code == 302
     for width, height in ((1280, 800), (768, 1000), (375, 760)):
         with open_page(browser, client, "/student/autobiography", width=width, height=height) as page:
             page.wait_for_timeout(400)
-            if not page.locator("[data-a4-full]").count():
-                pytest.skip("測試帳號沒有目標校系，自傳頁沒有 A4 編輯區；全景功能已在 5081 實測電腦、平板、手機")
+            assert page.locator("[data-a4-full]").count() == 1
             page.locator("[data-a4-full]").click()
             page.wait_for_timeout(300)
             box = page.evaluate("(() => { const r = document.querySelector('.bio-paper-workspace').getBoundingClientRect(); return [r.top, r.left, r.width, r.height, innerWidth, innerHeight]; })()")

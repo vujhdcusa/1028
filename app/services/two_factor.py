@@ -100,13 +100,15 @@ def new_secret():
 # 產生給驗證器 App 掃描的設定網址
 # 功能 C-38、C-39｜共用程式
 def provisioning_uri(user, secret):
-    return pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name=current_app.config["TWO_FACTOR_ISSUER"])
+    issuer = current_app.config.get("TWO_FACTOR_QR_ISSUER", "IM Portfolio").strip() or "IM Portfolio"
+    return pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name=issuer)
 
 
 # 功能 C-38、C-39｜共用程式
 def qr_svg(uri):
     """QR code 的 SVG 原始碼（segno，純 Python），直接放進頁面。"""
-    return segno.make(uri, error="m").svg_inline(scale=5, border=2, dark="#1c2230", light="#ffffff")
+    # 四格留白是掃描器辨識 QR 邊界所需；原先兩格加上 180px 縮圖容易掃不到。
+    return segno.make(uri, error="m").svg_inline(scale=8, border=4, dark="#000000", light="#ffffff")
 
 
 # 功能 C-38、C-39｜共用程式

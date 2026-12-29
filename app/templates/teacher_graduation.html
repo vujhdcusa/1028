@@ -48,7 +48,7 @@
         <tbody>
           {% for row in grad.priority %}
           <tr class="row-link">
-            <td><b>{{ row.student.display_name }}</b> <span class="muted small mono">{{ row.case.number if row.case else "" }}</span></td>
+            <td><b>{{ row.student.display_name }}</b><br><span class="muted small mono">學號 {{ row.student.student_profile.student_no if row.student.student_profile else "未填" }}{% if row.case %} · 案件 {{ row.case.number }}{% endif %}</span></td>
             <td>{{ row.label }}</td>
             <td>{{ row.hint }}</td>
             <td class="row-link__action"><a class="button button--small row-link__target" href="{{ url_for('graduation.case_detail', case_id=row.case.id) if row.case else url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></td>

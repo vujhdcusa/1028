@@ -43,6 +43,7 @@ from app.models import (
     RequirementTemplate,
     StudentProfile,
     User,
+    DeveloperOverride,
 )
 from app.services import class_assignment_service
 from app.services import admission_agent_service as agent
@@ -64,6 +65,76 @@ from app.routes.main import get_current_user, role_required
 
 
 admin_bp = Blueprint("admin", __name__)
+
+
+def _developer_target(path, selector):
+    if not isinstance(path, str) or not path.startswith("/") or len(path) > 255 or "?" in path or "#" in path:
+        raise ValueError("頁面路徑格式不正確。")
+    if not isinstance(selector, str) or not selector.strip() or len(selector) > 500:
+        raise ValueError("頁面元素選取器格式不正確。")
+    if any(ch in selector for ch in "{};"):
+        raise ValueError("頁面元素選取器含有不允許的字元。")
+    return path, selector.strip()
+
+
+@admin_bp.get("/api/developer-overrides")
+def developer_overrides():
+    """回傳目前頁面的已確認文字／顏色設定；不回傳個資或管理員資料。"""
+    path = request.args.get("path", "")
+    try:
+        path, _ = _developer_target(path, "placeholder")
+    except ValueError:
+        return jsonify(error="頁面路徑格式不正確。"), 400
+    rows = DeveloperOverride.query.filter_by(path=path, active=True).all()
+    return jsonify(overrides=[{"selector": row.selector, "text": row.replacement_text,
+                               "color": row.text_color} for row in rows])
+
+
+@admin_bp.post("/admin/developer-overrides")
+@role_required("admin")
+def save_developer_override():
+    data = request.get_json(silent=True) or request.form
+    disabling = str(data.get("active", "1")).strip().lower() in {"0", "false", "no", "off"}
+    try:
+        path, selector = _developer_target(data.get("path"), data.get("selector"))
+        if disabling:
+            row = DeveloperOverride.query.filter_by(path=path, selector=selector).first()
+            if row is None:
+                return jsonify(error="找不到這個頁面的已儲存設定。"), 404
+            row.active = False
+            db.session.add(AuditLog(user_id=get_current_user().id, action="admin.developer_override.disable",
+                                    target_type="developer_override", target_id=row.id,
+                                    detail_json={"path": path, "selector": selector}))
+            db.session.commit()
+            return jsonify(ok=True, message="已停用；重新整理後會恢復原本內容。", selector=selector)
+        text = data.get("text")
+        color = data.get("color")
+        if text is not None:
+            text = str(text).strip()
+            if not text or len(text) > 80:
+                raise ValueError("修改文字不可為空白，且最多 80 字。")
+        if color is not None:
+            color = str(color).strip().lower()
+            if not re.fullmatch(r"#[0-9a-f]{6}", color):
+                raise ValueError("文字顏色格式不正確。")
+        if text is None and color is None:
+            raise ValueError("請輸入文字或選擇文字顏色。")
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+
+    row = DeveloperOverride.query.filter_by(path=path, selector=selector).first()
+    if row is None:
+        row = DeveloperOverride(path=path, selector=selector, created_by_id=get_current_user().id)
+        db.session.add(row)
+    row.replacement_text = text
+    row.text_color = color
+    row.active = True
+    db.session.add(AuditLog(user_id=get_current_user().id, action="admin.developer_override.save",
+                            target_type="developer_override", target_id=row.id,
+                            detail_json={"path": path, "selector": selector, "has_text": text is not None,
+                                         "has_color": color is not None}))
+    db.session.commit()
+    return jsonify(ok=True, message="已儲存；重新整理後會套用。", selector=selector)
 
 
 @admin_bp.route("/admin/developer-preview", methods=["GET", "POST"])
