@@ -701,6 +701,7 @@ var F5 = (function () {
   function fit() {
     if (busy) return;
     busy = true;
+    var wasOpen = more.open;
     collect();
     items.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
     lasts.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
@@ -726,12 +727,18 @@ var F5 = (function () {
     }
     // 「⋯」很靠左時（窄手機），選單改成從按鈕左邊往右開，不然會超出畫面左邊
     more.classList.toggle("f5-more--open-right", !more.hidden && more.getBoundingClientRect().right < 200);
+    // 12-29：這裡搬動按鈕也會被下面的監看器記到，不清掉就會每一格畫面重排一次，「⋯」一打開就被關掉
+    watcher.takeRecords();
+    more.open = wasOpen && !more.hidden;  // 重排不關掉使用者正在看的選單
     busy = false;
   }
   // 12-22：手機 375px 縮到 short-btn 還超出 26px，「退出」被切掉 → 再加最後一步，把間距和按鈕左右留白收到最小（按鈕仍 44px 高）
   var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn", "f5-top--tightest", "f5-top--narrow-icons"];   // narrow-icons：360px 寬才會用到，圖示鈕寬 44 → 40（高仍 44）
   // 「全景」鈕等是別的程式後來插進工具列的：工具列內容變了也要重算
-  new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
+  var watcher = new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); });
+  // 「段落工具」是後來才拿掉 hidden、版本文字也會變長，所以連裡面的增減與顯示隱藏都要看
+  watcher.observe(bar, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"]});
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);  // 字型載入後字寬會變
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
   window.addEventListener("resize", fit);
   if (phone.addEventListener) phone.addEventListener("change", fit);

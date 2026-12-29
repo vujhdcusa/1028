@@ -549,6 +549,16 @@ def test_a4_fullscreen_on_three_sizes(browser, tmp_path):
         with open_page(browser, client, "/student/autobiography", width=width, height=height) as page:
             page.wait_for_timeout(400)
             assert page.locator("[data-a4-full]").count() == 1
+            # 12-29：工具列曾每一格畫面都重排，「⋯ 更多」一打開就被關掉；修好後也不能超出畫面
+            assert page.evaluate("""() => new Promise((done) => {
+                let moves = 0;
+                const watch = new MutationObserver(() => { moves += 1; });
+                watch.observe(document.querySelector(".f5-top"), { childList: true });
+                setTimeout(() => { watch.disconnect(); done(moves); }, 500);
+            })""") == 0, width
+            assert page.evaluate("(() => { const b = document.querySelector('.f5-top'); return b.scrollWidth - b.clientWidth; })()") <= 1, width
+            if not page.locator("[data-a4-full]").is_visible():  # 工具列太擠時收在「⋯ 更多」裡
+                page.locator("[data-f5-more] > summary").click()
             page.locator("[data-a4-full]").click()
             page.wait_for_timeout(300)
             box = page.evaluate("(() => { const r = document.querySelector('.bio-paper-workspace').getBoundingClientRect(); return [r.top, r.left, r.width, r.height, innerWidth, innerHeight]; })()")

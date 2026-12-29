@@ -41,13 +41,6 @@ TEMPLATES = {
             "soft": "有空來辦公室坐坐，我想聽聽你最近的狀況。",
         },
     },
-    "inactive": {
-        "endpoint": "main.student_dashboard",
-        "choices": {
-            "default": "好一陣子沒看到你登入了，回來看看你的學習歷程進度吧。",
-            "soft": "好一陣子沒看到你更新了，有空回來整理一下學習歷程，卡住的地方可以問我。",
-        },
-    },
     "returned_unchanged": {
         "endpoint": "student.autobiography",
         "choices": {

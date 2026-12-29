@@ -87,24 +87,16 @@ def test_absence_below_threshold_not_flagged(app):
     assert "absence" not in _flags(app)
 
 
-def test_inactive_flag_when_last_login_old(app):
+def test_long_absent_login_is_not_a_reason(app):
+    """12-29 使用者決定拿掉「久未登入」：從沒登入、很久沒登入都不列，首頁也看不到這個標籤。"""
+    assert "inactive" not in _flags(app)
     with app.app_context():
         db.session.add(AuditLog(user_id=_stu(app).id, action="student.login",
                                 created_at=NOW - timedelta(days=30)))
         db.session.commit()
-    flag = _flags(app)["inactive"]
-    assert "30" in flag["basis"]
-
-
-def test_inactive_flag_never_logged_in(app):
-    assert "尚未登入" in _flags(app)["inactive"]["basis"]
-
-
-def test_recent_login_not_flagged(app):
-    with app.app_context():
-        db.session.add(AuditLog(user_id=_stu(app).id, action="student.login", created_at=NOW - timedelta(days=2)))
-        db.session.commit()
     assert "inactive" not in _flags(app)
+    page = as_user(app, "tea").get("/teacher/dashboard").get_data(as_text=True)
+    assert "data-nudge-form" in page and "久未登入" not in page
 
 
 def test_returned_unchanged_flag(app):

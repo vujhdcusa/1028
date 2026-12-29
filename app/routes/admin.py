@@ -93,7 +93,9 @@ def developer_overrides():
 @admin_bp.post("/admin/developer-overrides")
 @role_required("admin")
 def save_developer_override():
-    data = request.get_json(silent=True) or request.form
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = request.form
     disabling = str(data.get("active", "1")).strip().lower() in {"0", "false", "no", "off"}
     try:
         path, selector = _developer_target(data.get("path"), data.get("selector"))
@@ -126,8 +128,10 @@ def save_developer_override():
     if row is None:
         row = DeveloperOverride(path=path, selector=selector, created_by_id=get_current_user().id)
         db.session.add(row)
-    row.replacement_text = text
-    row.text_color = color
+    # 只改文字或只改顏色時，保留另一項已儲存的設定；已停用的設定重新儲存時從頭算
+    keep = bool(row.active)
+    row.replacement_text = text if text is not None or not keep else row.replacement_text
+    row.text_color = color if color is not None or not keep else row.text_color
     row.active = True
     db.session.add(AuditLog(user_id=get_current_user().id, action="admin.developer_override.save",
                             target_type="developer_override", target_id=row.id,

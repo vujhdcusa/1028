@@ -275,7 +275,7 @@ def test_admin_can_preview_text_and_color_then_undo(browser, path):
         page.locator("[data-dev-agent-toggle]").click()
         assert page.locator("[data-assistant]").evaluate("el => el.classList.contains('is-developer-agent-open')")
         page.locator("[data-dev-agent-select]").click()
-        target = (page.locator(".ov-guide h3").nth(1) if path.endswith("dashboard")
+        target = (page.locator(".ov-title").first if path.endswith("dashboard")
                   else page.locator('[data-brick="ai-on"] h2') if path.endswith("ai-overview")
                   else page.locator("[data-program-count]"))
         original = target.text_content()
@@ -306,3 +306,81 @@ def test_role_workbench_has_four_examples_and_requires_admin():
     staff = app.test_client()
     staff.post("/login", data={"username": "walk-staff", "password": "test-password"})
     assert staff.get("/admin/developer-workbench").status_code == 403
+
+
+def test_new_override_audit_log_points_to_the_saved_row():
+    """2026-12-29：第一次儲存時還沒有編號就寫操作紀錄，target_id 會是空的，事後查不到改了哪一筆。"""
+    app = walk_app()
+    admin_client(app).post("/admin/developer-overrides", data={
+        "path": "/admin/dashboard", "selector": "main > h1", "text": "僅為測試資料"})
+    with app.app_context():
+        log = AuditLog.query.filter_by(action="admin.developer_override.save").one()
+        assert log.target_id == DeveloperOverride.query.one().id
+
+
+def test_saving_only_color_keeps_saved_text():
+    """2026-12-29：先存文字、之後只改顏色，原本存好的文字不能被清掉（反過來也一樣）。"""
+    app = walk_app()
+    client = admin_client(app)
+    target = {"path": "/admin/dashboard", "selector": "main > h1"}
+    client.post("/admin/developer-overrides", data={**target, "text": "僅為測試資料"})
+    client.post("/admin/developer-overrides", data={**target, "color": "#123456"})
+    with app.app_context():
+        row = DeveloperOverride.query.one()
+        assert (row.replacement_text, row.text_color) == ("僅為測試資料", "#123456")
+
+
+def test_reenabled_override_does_not_bring_back_disabled_text():
+    """停用後重新儲存顏色，停用前的舊文字不能跟著回來。"""
+    app = walk_app()
+    client = admin_client(app)
+    target = {"path": "/admin/dashboard", "selector": "main > h1"}
+    client.post("/admin/developer-overrides", data={**target, "text": "舊文字"})
+    client.post("/admin/developer-overrides", data={**target, "active": "false"})
+    client.post("/admin/developer-overrides", data={**target, "color": "#123456"})
+    with app.app_context():
+        row = DeveloperOverride.query.one()
+        assert (row.active, row.replacement_text, row.text_color) == (True, None, "#123456")
+
+
+@pytest.mark.parametrize("payload", [[1], "文字", 5])
+def test_override_rejects_json_that_is_not_an_object(payload):
+    response = admin_client(walk_app()).post("/admin/developer-overrides", json=payload)
+    assert response.status_code == 400
+
+
+def test_selected_element_selector_finds_that_same_element(browser):
+    """2026-12-29：選第二個標題，存下來的選取器卻指到第一個，重新整理後會改錯地方。"""
+    client = admin_client(walk_app())
+    with open_page(browser, client, "/admin/dashboard", width=1280, height=800) as page:
+        page.locator("[data-assistant-toggle]").first.click()
+        page.locator("[data-dev-agent-toggle]").click()
+        page.locator(".ov-title").first.evaluate(
+            "el => el.insertAdjacentHTML('beforebegin', '<div><p>測試第一段</p><p>測試第二段</p></div>')")
+        page.locator("[data-dev-agent-select]").click()
+        target = page.get_by_text("測試第二段", exact=True)
+        box = target.bounding_box()
+        page.mouse.click(box["x"] + 8, box["y"] + 8)
+        context = page.locator("[data-dev-agent-context]").text_content()
+        selector = re.search(r"^元素：(.+)$", context, re.M)[1]
+        assert target.evaluate("(el, value) => document.querySelector(value) === el", selector), selector
+        assert len(selector) <= 500
+
+
+def test_save_button_follows_typed_text_and_color(browser):
+    """2026-12-29：打了文字或勾了顏色，「確認並儲存」要能按；清空後要關掉。"""
+    client = admin_client(walk_app())
+    with open_page(browser, client, "/admin/dashboard", width=1280, height=800) as page:
+        page.locator("[data-assistant-toggle]").first.click()
+        page.locator("[data-dev-agent-toggle]").click()
+        page.locator("[data-dev-agent-select]").click()
+        box = page.locator(".ov-title").first.bounding_box()
+        page.mouse.click(box["x"] + 8, box["y"] + 8)
+        save = page.locator("[data-dev-agent-save]")
+        assert save.is_disabled()
+        page.locator("[data-dev-agent-draft]").fill("僅為測試資料")
+        assert save.is_enabled()
+        page.locator("[data-dev-agent-draft]").fill("")
+        assert save.is_disabled()
+        page.locator("[data-dev-agent-change-color]").check()
+        assert save.is_enabled()

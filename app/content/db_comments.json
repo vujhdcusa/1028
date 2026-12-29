@@ -1235,5 +1235,19 @@
    "updated_by": "最後修改者的使用者識別碼",
    "updated_at": "最後修改時間"
   }
+ },
+ "developer_overrides": {
+  "name": "頁面文字與顏色設定",
+  "description": "存放管理員確認後套用到頁面的文字與顏色，可停用還原",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "path": "套用的頁面路徑",
+   "selector": "頁面元素選取器",
+   "replacement_text": "替換後的文字",
+   "text_color": "文字顏色色碼",
+   "active": "是否啟用",
+   "created_by_id": "建立者使用者識別碼",
+   "updated_at": "更新時間"
+  }
  }
 }

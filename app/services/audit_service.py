@@ -26,6 +26,8 @@ ACTION_LABELS = {
     "account.locked": "帳號因錯誤太多次被鎖定",
     "account.unlocked": "管理員解除帳號鎖定",
     "admin.login_security": "設定管理員登入網段",
+    "admin.developer_override.save": "儲存頁面文字或顏色設定",
+    "admin.developer_override.disable": "停用頁面文字或顏色設定",
     "year_data.confirm": "年度資料記為今年核對過",
     "year_data.undo": "年度資料取消核對",
     "upkeep.value": "修改年度日期、門檻或來源網址",

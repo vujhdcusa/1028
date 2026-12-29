@@ -46,16 +46,21 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     document.querySelectorAll("[data-dev-agent-hover]").forEach((el) => el.removeAttribute("data-dev-agent-hover"));
   };
   const selectorFor = (element) => {
+    // 一路往上加到「整頁只找得到這一個元素」為止，儲存後才不會套到長得一樣的別處
     const parts = [];
     let current = element;
-    while (current && current.nodeType === 1 && current !== document.body && parts.length < 5) {
+    while (current && current.nodeType === 1 && current !== document.body) {
       let part = current.tagName.toLowerCase();
       if (current.id) part += `#${CSS.escape(current.id)}`;
       else {
-        const classes = [...current.classList].filter((name) => !name.startsWith("data-"));
-        if (classes.length) part += `.${classes.slice(0, 2).map(CSS.escape).join(".")}`;
+        const classes = [...current.classList].filter((name) => !/^(is|has)-/.test(name));
+        if (classes.length) part += `.${classes.slice(0, 2).map((name) => CSS.escape(name)).join(".")}`;
+        const same = [...current.parentElement.children].filter((item) => item.tagName === current.tagName);
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(current) + 1})`;
       }
       parts.unshift(part);
+      const matches = document.querySelectorAll(parts.join(" > "));
+      if (matches.length === 1 && matches[0] === element) break;
       current = current.parentElement;
     }
     return parts.join(" > ");
@@ -127,7 +132,8 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     if (!event.detail) stopRecognition();
     else if (selecting) endSelection("已取消選取。");
   });
-  draft.addEventListener("input", () => { output.textContent = draft.value; });
+  draft.addEventListener("input", () => { output.textContent = draft.value; refresh(); });
+  changeColor.addEventListener("change", refresh);
   tryButton.addEventListener("click", () => {
     if (!selected?.element?.isConnected) return;
     undoPreview();
@@ -215,6 +221,7 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
       ? "（表單內容不擷取）" : (element.innerText || "").trim().replace(/\s+/g, " ").slice(0, 240) || "（沒有可讀文字）" };
     select.textContent = "重新選取頁面元素";
     draft.value = output.textContent = "";
+    changeColor.checked = false;
     refresh();
     endSelection(`已選取：${selected.selector}`);
   });
@@ -263,6 +270,7 @@ document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
     selected = null;
     transcript = "";
     draft.value = output.textContent = "";
+    changeColor.checked = false;
     selecting = false;
     picker.hidden = true;
     surface.hidden = true;

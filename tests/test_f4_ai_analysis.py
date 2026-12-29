@@ -78,6 +78,16 @@ def test_page_has_dialog_hooks_and_assets(app):
     assert "data-ai-analysis" in form
 
 
+def test_ai_analysis_dialog_is_on_the_page_once(app):
+    """2026-12-29：合併後同一個視窗被載入兩次，編號重複會讓程式抓錯元件。"""
+    _seed(app)
+    client = login(app)
+    choose_target(app, client)
+    html = client.get("/student/autobiography").get_data(as_text=True)
+    assert html.count('id="ai-analysis-data"') == 1
+    assert html.count('id="ai-dialog-title"') == 1
+
+
 def test_generated_page_lists_used_data_collapsed(app):
     _seed(app)
     client = login(app)

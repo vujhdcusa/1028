@@ -262,9 +262,9 @@
         <h2 id="gap-take-title">帶走備審</h2>
         {% if my_drive.message %}<p class="{{ 'notice' if my_drive.message[0] == 'ok' else 'notice notice--warn' }}" role="status">{{ my_drive.message[1] }}</p>{% endif %}
         <div class="gap-finish-links">
-          <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a>
+          <a data-feature-id="student-gap-word" data-download-hint class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a>
           {# 12-01 深度實測第 10 項、12-02 走查 S2-16：打包 ZIP 只留這一個入口，不放進折疊 #}
-          <a data-feature-id="student-gap-zip" data-package-zip class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a>
+          <a data-feature-id="student-gap-zip" data-download-hint data-package-zip class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a>
           <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽 A4</a>
           <div class="gap-drive" id="package-to-my-drive" data-package-to-my-drive data-no-tip>
             <form method="post" action="{{ url_for('google_docs.save_package', program_id=program.id) }}">
