@@ -1,3 +1,10 @@
+{# 功能 S-07、S-15、S-23、S-31、S-36、S-37、S-38、T-10｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：award_review.html、learning_profile_review.html、learning_profile_upload.html、partials/files.html、partials/record_fields.html、student_portfolio_form.html、teacher_student.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% from "partials/link_preview.html" import link_preview %}
 {# 上傳與預覽的共用元件。改上傳框或縮圖的樣子，只要改這一個檔案。
    用法：
@@ -19,6 +26,9 @@
   <div class="dropzone__tools" hidden>
     <button class="button button--small button--line" type="button" data-rotate="-90">↺ 向左轉</button>
     <button class="button button--small button--line" type="button" data-rotate="90">↻ 向右轉</button>
+    {# 12-01 使用者：還要能翻面 #}
+    <button class="button button--small button--line" type="button" data-flip="x">⇋ 左右翻轉</button>
+    <button class="button button--small button--line" type="button" data-flip="y">⇅ 上下翻轉</button>
     <button class="button button--small button--line" type="button" data-crop-open>✂ 裁切</button>
     <span class="muted small">照片歪了就轉正；拍到太多背景就裁切</span>
   </div>
@@ -43,7 +53,7 @@
 
 {# 縮圖格子：圖片點了放大、PDF 開新分頁、其他檔案下載。有 delete_endpoint 才顯示「刪除」。
    原始文件的網址參數叫 document_id，所以用 id_arg="document_id"。 #}
-{% macro evidence_grid(items, view_endpoint, download_endpoint=None, delete_endpoint=None, id_arg="evidence_id") %}
+{% macro evidence_grid(items, view_endpoint, download_endpoint=None, delete_endpoint=None, id_arg="evidence_id", name_check_of=None, verify_endpoint=None) %}
 <ul class="evidence-grid">
   {% for evidence in items %}
   {% set view_url = url_for(view_endpoint, **{id_arg: evidence.id}) %}
@@ -52,8 +62,8 @@
     {# 作品連結不是檔案：能嵌入的雲端網域直接預覽，其餘只給開啟按鈕 #}
     {{ link_preview(evidence) }}
     {% elif evidence.preview_kind == "image" %}
-    <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ evidence.display_name }}">
-      <img src="{{ view_url }}" alt="{{ evidence.display_name }}" loading="lazy">
+    <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ evidence.display_name|short_name }}">
+      <img src="{{ view_url }}" alt="{{ evidence.display_name|short_name }}" loading="lazy">
     </button>
     {% elif evidence.preview_kind == "pdf" %}
     <a class="evidence-tile__thumb evidence-tile__file" href="{{ view_url }}" target="_blank" rel="noopener">PDF<small>點我開啟</small></a>
@@ -63,14 +73,20 @@
     <span class="evidence-tile__thumb evidence-tile__file">{{ evidence.extension|upper or "檔案" }}<small>無法預覽</small></span>
     {% endif %}
     <div class="evidence-tile__bar">
-      <span class="small" title="{{ evidence.display_name }}">{{ evidence.display_name }}</span>
+      <span class="small" title="{{ evidence.display_name }}">{{ evidence.display_name|short_name }}</span>
       {% if delete_endpoint %}
-      <form method="post" action="{{ url_for(delete_endpoint, **{id_arg: evidence.id}) }}" data-confirm="確定要刪除「{{ evidence.display_name }}」嗎？">
+      <form method="post" action="{{ url_for(delete_endpoint, **{id_arg: evidence.id}) }}" data-confirm="確定要刪除「{{ evidence.display_name|short_name }}」嗎？">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="link-button" type="submit">刪除</button>
       </form>
       {% endif %}
     </div>
+    {% set name_check = name_check_of(evidence) if name_check_of else none %}
+    {% if name_check %}<p class="small" style="margin:.35rem .6rem .6rem"><span class="tag{% if name_check.tone != 'muted' %} tag--{{ name_check.tone }}{% endif %}" data-name-check="{{ name_check.status }}" title="{{ name_check.message }}">{{ name_check.label }}</span></p>
+    {% if verify_endpoint and name_check.waiting %}<form method="post" action="{{ url_for(verify_endpoint, **{id_arg: evidence.id}) }}" style="margin:0 .6rem .6rem" data-confirm="看過原圖了，確定這份是本人的嗎？確定後會算進準備度和畢業門檻；成績單上同一學期的同一門課，會換成這一份的分數。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button--small button--line" type="submit">是本人的，確認採計</button>
+    </form>{% endif %}{% endif %}
   </li>
   {% endfor %}
 </ul>

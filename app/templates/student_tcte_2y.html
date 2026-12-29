@@ -1,0 +1,66 @@
+{# 功能 S-73 二技統一入學測驗（統測）重點（12-02 使用者｜畫面
+   誰會看到：學生
+   網址：/student/tcte-2y
+   程式在：app/routes/technical_bonus.py 的 tcte_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 二技統一入學測驗（統測）重點（2026-12-02 使用者要求）。資料：app/content/tcte_2y_116.json（逐字對照簡章 PDF）；
+   路由：app/routes/technical_bonus.py::tcte_page。和「證照競賽加分」頁互相連結。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, page_band with context %}
+{% set page_name = "student-tcte-2y" %}
+{% block title %}二技統測重點｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/technical-bonus.css') }}">
+{{ page_band("二技統一入學測驗（統測）重點") }}
+<div class="page page--banded tbonus" data-tcte-page>
+  <section class="tbonus__intro" aria-label="統測是什麼">
+    <p>統測成績是給<strong>二技申請入學</strong>（各校日間部、進修部）用的，但<strong>{{ school_note }}</strong>（第 III 頁）</p>
+    <p><strong>技優保送及甄審不採計統測</strong>（技優簡章重要注意事項第二點），技優加分看 <a href="{{ bonus_url }}">證照競賽加分</a>；三份簡章的關係看 <a href="{{ url_for('technical_bonus.guide_page') }}">二技簡章怎麼看</a>。</p>
+  </section>
+
+  <section aria-labelledby="tcte-dates-title">
+    <h2 id="tcte-dates-title">重要日期（簡章第 I 頁）</h2>
+    <table class="tbonus__table tcte__dates">
+      <thead><tr><th scope="col">項目</th><th scope="col">日期</th></tr></thead>
+      <tbody>
+        {% for d in data.dates %}
+        <tr data-tcte-date="{{ d.key or '' }}"{% if d.key %} class="is-mine"{% endif %}><th scope="row">{{ d.item }}</th><td>{{ d.date_text }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="tbonus__cards">
+      {% for d in data.dates %}
+      <article class="tbonus__card"><dl><div{% if d.key %} class="is-mine"{% endif %}><dt>{{ d.item }}</dt><dd>{{ d.date_text }}</dd></div></dl></article>
+      {% endfor %}
+    </div>
+    <p class="small muted">{{ data.dates_note }}一律網路報名（第 2 頁）。</p>
+  </section>
+
+  <section aria-labelledby="tcte-cat-title">
+    <h2 id="tcte-cat-title">考試類別與科目（第 1 頁）</h2>
+    <div class="tcte__cats">
+      {% for c in data.categories %}
+      <article class="tbonus__card tcte__cat" data-tcte-category="{{ c.code }}">
+        <h3>{{ c.code }} {{ c.name }}（{{ c.subjects|length }} 科）</h3>
+        <p>{{ c.subjects|join("、") }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="small">考生限擇一類別報考；各科目均為選擇題型（單一選擇題），答錯不倒扣，每科 100 分，均不得使用計算器。</p>
+  </section>
+
+  <details class="tbonus__notes">
+    <summary>「二技招生重要提醒」原文（第 III 頁）</summary>
+    <p>{{ reminder.text }}</p>
+  </details>
+
+  <p class="small" data-no-tip>來源：<a href="{{ pdf_link(3) }}" target="_blank" rel="noopener" data-tcte-source>{{ source_label }} 第 I 頁（重要日期）</a>、
+    <a href="{{ pdf_link(5) }}" target="_blank" rel="noopener">第 III 頁（二技招生重要提醒）</a>、
+    <a href="{{ pdf_link(7) }}" target="_blank" rel="noopener">第 1 頁（考試類別、科目）</a>；技專校院入學測驗中心發行。</p>
+</div>
+{% endblock %}

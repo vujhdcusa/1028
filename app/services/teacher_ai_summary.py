@@ -3,18 +3,22 @@ from app.models import LearningCourseRecord, CredentialRecord, Portfolio
 from app.services import gemini_client
 
 
-def summarize(students):
+# 整理班上學生的資料完成情況給導師看
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果、系統設定
+# 功能 T-02、T-12｜共用程式
+def summarize(students, stats=None):
+    """stats：直接給人數就不查資料庫（組織圖試做用）。"""
     ids = {s.id for s in students}
     def count(model, extra):
         return len({row[0] for row in model.query.with_entities(model.student_id).filter(model.student_id.in_(ids), *extra).distinct().all()})
-    stats = {
+    stats = stats or {
         "人數": len(ids),
         "有已確認成績的人數": count(LearningCourseRecord, [LearningCourseRecord.confirmation_status == "confirmed"]),
         "有已確認證照的人數": count(CredentialRecord, [CredentialRecord.confirmation_status == "confirmed"]),
         "有已確認經歷的人數": count(Portfolio, [Portfolio.status == "confirmed", Portfolio.deleted_at.is_(None)]),
     }
     local = "；".join(f"{k}：{v}" for k, v in stats.items()) + "。請老師依實際資料核對。"
-    if len(ids) < 5:
+    if stats["人數"] < 5:
         return {"mode": "local", "text": local + " 人數較少，僅顯示本機統計。"}
     prompt = "請依下列匿名班級總數提供簡短資料整理建議，不推測個人身分或作出正式判斷：" + local
     try:

@@ -23,4 +23,9 @@ html[data-perf="lite"] * { -webkit-backdrop-filter: none !important; backdrop-fi
 }
 .perf-toast button { font: inherit; padding: .25rem .7rem; border: 1px solid var(--line, #d8d0c4); border-radius: .5rem; background: transparent; color: inherit; cursor: pointer; }
 .perf-toast button:hover { background: var(--accent-soft, #eee); }
+/* 12-28 大測試 T-18：教職員頁左邊有側欄，提示收在側欄寬度內，不要蓋到內容區的勾選框和按鈕 */
+@media (min-width: 901px) {
+  html[data-staff-ui]:not([data-sidebar="collapsed"]) body:has(#staff-sidebar) .perf-toast { box-sizing: border-box; left: calc(var(--sb-gap) + .5rem); max-width: calc(var(--sb-w) - 1rem); }
+  html[data-staff-ui][data-sidebar-side="right"]:not([data-sidebar="collapsed"]) body:has(#staff-sidebar) .perf-toast { left: auto; right: calc(var(--sb-gap) + .5rem); }
+}
 @media print { .perf-toast { display: none; } }

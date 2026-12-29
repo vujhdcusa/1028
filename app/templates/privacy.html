@@ -1,3 +1,12 @@
+{# 功能 C-24 個人資料蒐集告知｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）
+   網址：/privacy
+   程式在：app/routes/main.py 的 privacy()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 個人資料蒐集告知（個資法第 8 條）。公開頁，不用登入。學校上線前請依實際情況修改【】中的內容。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
@@ -5,9 +14,12 @@
 
 {% block title %}個人資料蒐集告知｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(None) }}{% endblock %}
+{# 12-01 走查 X15：登入後用登入後的版面（頂端列、側欄和其他頁一樣），沒登入維持公開版 #}
+{% block navigation %}{{ masthead(user if user else None, "") }}{% endblock %}
 
 {% block content %}
+{# 12-28 大測試 E-08：淺色底的輔助字、頁尾原本對比 4.40，這一頁加深到 5.3（深色模式不動） #}
+<style>html:not([data-theme="dark"]) body[data-page="privacy"] { --muted: #5b6270; }</style>
 <div class="page narrow">
   <section class="sheet privacy-notice">
     <h1 class="h2">個人資料蒐集告知</h1>
@@ -21,6 +33,7 @@
       <li>帳號資料：學號、姓名、班級、入學年度、學校信箱（使用 Google 登入時取自學校帳號）。</li>
       <li>學習資料：成績、證照、競賽、幹部、服務與活動經歷、自傳與備審資料、你上傳的檔案。</li>
       <li>缺曠：只存各學期合計，不存逐日紀錄。</li>
+      <li>升學結果：各校放榜結果（正取、備取、未錄取）、報到的學校與畢業後的去向。由你自己回報，導師或科主任可以核對更正；用在輔導與全科的升學統計。</li>
       <li>操作紀錄：登入時間、修改與送審紀錄（為保護你的資料與釐清責任，依規定保留）。</li>
     </ul>
 

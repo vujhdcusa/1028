@@ -1,0 +1,33 @@
+{# 功能 A-06 二技升學校系｜畫面（核對 Word 範本的標記）
+   誰會看到：系統管理員
+   網址：/admin/programs/<int:program_id>/word-templates/<int:number>/<int:version>
+   程式在：app/routes/word_template.py 的 word_template_review() -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% from "partials/word_template_paper.html" import paper %}
+{% set page_name = "admin-word-templates" %}
+{% block title %}核對範本｜{{ item.label }}{% endblock %}
+{% block navigation %}{{ masthead(user, "二技升學校系") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/word-template.css') }}">
+<section class="work-shell" data-work-role="admin" data-word-template-review>
+  <header class="work-heading"><div><h1>核對範本：{{ item.label }}</h1>
+    <p>{{ program.school_name }}　第 {{ version.number }} 版，找到 {{ version.fields|length }} 格{% if in_use %}　<span class="tag tag--ok">使用中</span>{% endif %}</p></div>
+    <a class="button button--line" href="{{ url_for('admin.word_templates', program_id=program.id) }}">回範本清單</a></header>
+  <section class="work-panel">
+    <p data-no-tip>黃色是學生要打字的地方，綠色是勾選，藍色是照片。簽名、日期、身分證字號、電話、地址不會放標記，由學生印出來自己寫。</p>
+    <p data-no-tip>放錯或漏掉：下載有標記的 Word，在要填的地方打上像 <code>{{ "{{ 姓名 }}" }}</code> 的標記（勾選用 <code>{{ "{{ 勾選_同意 }}" }}</code>，照片用 <code>{{ "{{ 照片 }}" }}</code>），存檔後回範本清單再上傳。</p>
+    {% if own_page and not in_use %}<p class="notice" data-no-tip>這張表已經有做好的填寫頁。核准後學生會改用這份範本，原本填的內容會留著但不會帶過來。</p>{% endif %}
+    <div class="admin-action">
+      {% set place = {"program_id": program.id, "number": number, "version": version.number} %}
+      <form method="post" action="{{ url_for('admin.word_template_decide', action='stop' if in_use else 'approve', **place) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button{% if in_use %} button--line{% endif %}" type="submit">{{ "停用範本" if in_use else "核准，給學生用" }}</button>
+      </form>
+      <a class="button button--line" href="{{ url_for('admin.word_template_file', which='marked', **place) }}">下載有標記的 Word</a>
+      <a class="button button--line" href="{{ url_for('admin.word_template_file', which='sample', **place) }}">下載試填的 Word</a>
+    </div>
+  </section>
+  <div class="wt-paper">{{ paper(blocks, version.fields, edit=False) }}</div>
+</section>
+{% endblock %}

@@ -113,7 +113,7 @@ def test_project_analysis_requires_owner_and_redacts_before_ai(tmp_path, monkeyp
     assert r.status_code == 200
     assert "無法核對模型提供的原文" in r.get_data(as_text=True)
     client.post("/logout"); login(client, "other")
-    assert client.get(f"/student/portfolio/{pid}/analyze").status_code == 403
+    assert client.get(f"/student/portfolio/{pid}/analyze").status_code == 404  # 12-28 大測試 S-14：別人的改回 404
 
 
 def test_project_readiness_counts_only_confirmed(tmp_path):
@@ -282,7 +282,7 @@ def test_env_can_turn_on_local_ollama_with_chosen_model(tmp_path, monkeypatch):
         assert ai_gateway.order() == ["ollama"]
         assert ai_gateway.model("ollama") == "qwen2.5-coder:7b"
         app.config.update(AI_OLLAMA_MODEL="")
-        assert ai_gateway.model("ollama") == "qwen2.5:14b"
+        assert ai_gateway.model("ollama") == "qwen3.5:9b"
 
 
 def test_github_reader_collects_description_language_files_and_extra_docs(monkeypatch):
@@ -337,3 +337,72 @@ def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
         "uncertain": "不確定速度。"}, "fake"))
     text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
     assert "用途：找相同照片。\n使用技術：Python\n主要功能：分組顯示。\n目前進度：主程式未完成。</p>" in text
+    assert "無法確認的部分" not in text and "不確定速度" not in text  # 12-02 使用者：這一段不顯示
+
+
+def test_analysis_fills_empty_fields_directly_but_keeps_student_text(tmp_path, monkeypatch):
+    """12-02 使用者「直接貼連結，由 AI 填寫表格，不要讓人填寫」：讀完直接填空著的欄位，學生寫過的不蓋掉、「無法確認」不寫入。僅為測試資料。"""
+    from app.extensions import db
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    with app.app_context():
+        record = db.session.get(Portfolio, pid); record.description = "我自己寫的簡介"; db.session.commit()
+    monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini"])
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "這個系統會找出相同的照片。", "summary": "用途：找相同照片。", "uncertain": "",
+        "title": "相同照片整理工具", "description": "小助手的簡介", "role": "無法確認",
+        "achievement": "看不出具體數字", "domain_tags": "影像處理、無法確認、Python", "learned": "AI 不該代寫"}, "fake"))
+    page = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "已幫你填進作品：相關領域" in page
+    with app.app_context():
+        record = db.session.get(Portfolio, pid)
+        assert record.title == "相同照片檢查"  # 學生取的名稱不蓋掉
+        assert record.description == "我自己寫的簡介"
+        assert not record.role and not record.achievement and not record.learned
+        assert record.domain_tags == "影像處理、Python" and record.status == "draft"
+
+
+def test_project_link_is_read_and_filled_right_away(tmp_path, monkeypatch):
+    """12-02：作品連結放在表單上面、不再問連結名稱；新增網址後小助手直接讀、把空欄位填好，回編輯頁。"""
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
+    from app.models import PortfolioEvidence
+    from app.services import ai_gateway, project_link_reader
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "photo sorter")
+    monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini"])
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "photo sorter", "summary": "用途：整理照片", "uncertain": "",
+        "title": "照片整理工具", "description": "把重複照片分組。"}, "fake"))
+    app = portfolio_app(tmp_path)
+    client = app.test_client(); login(client)
+    # 新增頁只貼網址、名稱空著也能存，名稱先用網址推
+    assert client.post("/student/portfolio", data={"category": "project", "title": "", "external_url": "https://github.com/example/photo-sorter"}).status_code == 302
+    with app.app_context():
+        pid = Portfolio.query.filter_by(title="photo-sorter").one().id
+    page = client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
+    assert 'name="link_name"' not in page
+    assert page.index('id="project-links-title"') < page.index('id="record-form"')
+    response = client.post(f"/student/portfolio/{pid}/evidence", data={"external_url": "https://www.canva.com/design/example"})
+    assert response.headers["Location"].endswith(f"/student/portfolio/{pid}/edit")
+    with app.app_context():
+        link = PortfolioEvidence.query.filter_by(portfolio_id=pid, external_url="https://www.canva.com/design/example").one()
+        assert link.display_name == "https://www.canva.com/design/example"
+        record = db.session.get(Portfolio, pid)
+        assert record.title == "照片整理工具"  # 網址推出來的暫時名稱換成小助手讀到的
+        assert record.description == "把重複照片分組。" and record.status == "draft"
+
+
+def test_uploaded_transcript_name_opens_original_file(tmp_path):
+    """12-02 使用者「為甚麼沒辦法預覽內容」：成績單頁「我上傳的文件」的檔名要能點開原檔。僅為測試資料。"""
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
+    from app.models import SourceDocument, User
+    app = portfolio_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student").one()
+        doc = SourceDocument(owner_id=student.id, document_type="transcript", display_name="測試成績單.pdf",
+                             file_path="x", sha256="a" * 64, status="extracted")
+        db.session.add(doc); db.session.commit(); doc_id = doc.id
+    client = app.test_client(); login(client)
+    page = client.get("/student/learning-profile").get_data(as_text=True)
+    assert f'href="/student/learning-profile/documents/{doc_id}/view" target="_blank" rel="noopener" title="在新分頁看上傳的原檔">測試成績單.pdf</a>' in page

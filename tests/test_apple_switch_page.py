@@ -36,7 +36,7 @@ def test_every_switch_means_on_equals_working(tmp_path):
 def test_switches_are_grouped_and_say_both_states_briefly(tmp_path):
     _, client = admin_client(tmp_path)
     html = client.get("/admin/feature-switches").get_data(as_text=True)
-    assert html.index(">功能</h2>") < html.index('id="switch-e_certificate"') < html.index('id="switch-my_data_overview"') \
+    assert html.index(">功能</h2>") < html.index('id="switch-two_factor"') < html.index('id="switch-my_data_overview"') \
         < html.index(">畫面效果</h2>") < html.index('id="switch-perf_saver"')
     for name, spec in feature_switches.SWITCHES.items():
         block = switch_html(html, name)
@@ -53,5 +53,5 @@ def test_name_and_switch_share_a_row(browser, tmp_path, width):
           const t = card.querySelector('h3').getBoundingClientRect(), s = card.querySelector('.pill-switch').getBoundingClientRect();
           return {same: s.top < t.bottom && s.bottom > t.top, right: s.left >= t.right - 1};
         })""")
-        assert len(rows) == 4 and all(r == {"same": True, "right": True} for r in rows), rows
+        assert len(rows) == len(feature_switches.SWITCHES) and all(r == {"same": True, "right": True} for r in rows), rows
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0

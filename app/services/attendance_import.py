@@ -5,12 +5,24 @@ from datetime import date
 import re
 import unicodedata
 
+from app.services.pdf_lock import one_at_a_time
 import pypdfium2 as pdfium
 
 
 LABELS = ("曠課", "遲到", "事假", "病假", "生理假", "心理假", "公假", "喪假", "產假", "婚假",
           "疫苗假", "應上課 1/3 總時數", "至今缺課總時數")
-ABSENCE_LABELS = LABELS[:-2]
+ABSENCE_LABELS = LABELS[:-2]   # 12-02 使用者：全部假別都存、都顯示；導師預警、實習履歷都用這一份，不各自挑幾種
+
+
+def absence_sum(totals):
+    """一個學期所有假別（ABSENCE_LABELS 全部 11 種）加起來；讀不成數字的略過。"""
+    total = 0
+    for label in ABSENCE_LABELS:
+        try:
+            total += int((totals or {}).get(label) or 0)
+        except (TypeError, ValueError):
+            continue
+    return total
 HOURS_LABELS = LABELS[-2:]
 EXCEPTION_PREFIX = "exception_"
 EXCEPTION_TOTALS = "exception_totals"
@@ -32,10 +44,12 @@ _DAILY_LABELS = {*ABSENCE_LABELS, "朝會未到", "朝會請假"}
 _UNALIGNED_ROW = "[節次位置未確認]"
 
 
+# 功能 S-05、S-62｜共用程式
 class NoTotals(ValueError):
     """The source did not contain a recognizable summary."""
 
 
+# 功能 S-07｜共用程式
 def looks_like_school_attendance(text):
     """Recognize school attendance by its title, summary headers or daily rows."""
     text = unicodedata.normalize("NFKC", text)
@@ -51,6 +65,9 @@ def looks_like_school_attendance(text):
     return False
 
 
+# 從學校缺曠 PDF 讀出文字（只在本機讀，不送 AI）
+# 功能 S-05、S-62｜共用程式
+@one_at_a_time
 def pdf_text(content):
     if not content.startswith(b"%PDF-"):
         raise ValueError("請選擇有效的 PDF。")
@@ -68,13 +85,23 @@ def pdf_text(content):
         raise ValueError("PDF 無法讀取，請確認檔案完整且未加密。") from None
 
 
+_RADICALS = dict(zip("⺟⺠⻁⻄⻆⻑⻘⻝⻣⻤⻩", "母民虎西角長青食骨鬼黃"))
+
+
+# 功能 S-05、S-06｜共用程式
+def plain_char(char):
+    """瀏覽器存的 PDF 會把「日、一、二、目、長」換成長得一樣、編碼不同的部首字，轉回一般的字才比對得到（12-28）。
+    只轉部首字；標點和其他字照原文。"""
+    return unicodedata.normalize("NFKC", char) if "\u2f00" <= char <= "\u2fdf" else _RADICALS.get(char, char)
+
+
 def _page_rows(text_page, column_positions):
     """Recover visual rows even if the PDF stores text in column order."""
     chars = []
     if text_page.count_chars() > 25000:
         raise ValueError("PDF 單頁文字過多，請只上傳缺曠合計頁。")
     for index in range(text_page.count_chars()):
-        char = chr(pdfium.raw.FPDFText_GetUnicode(text_page.raw, index))
+        char = plain_char(chr(pdfium.raw.FPDFText_GetUnicode(text_page.raw, index)))
         if char.isspace() or not char.isprintable():
             continue
         left, bottom, right, top = text_page.get_charbox(index)
@@ -90,7 +117,9 @@ def _page_rows(text_page, column_positions):
         cells = []
         previous_right = None
         for left, right, char in sorted(band):
-            if previous_right is None or left - previous_right > 7:
+            gap = None if previous_right is None else left - previous_right
+            # 兩格靠很近（例如「朝會未到」佔滿整格）時，剛好從某一節的欄位開始就算下一格
+            if gap is None or gap > 7 or (gap > 2 and any(abs(left - x) <= 1.5 for x in column_positions)):
                 cells.append((left, char))
             else:
                 start, value = cells[-1]
@@ -98,6 +127,7 @@ def _page_rows(text_page, column_positions):
             previous_right = right
         if not cells:
             continue
+        cells = _split_glued_header(sorted(band)) or cells
         values = [value for _, value in cells]
         if _daily_header(values):
             column_positions[:] = [left for left, _ in cells]
@@ -116,6 +146,26 @@ def _page_rows(text_page, column_positions):
             column_positions.clear()
         rows.append("\t".join(values))
     return "\n".join(rows)
+
+
+def _split_glued_header(band):
+    """校方列印的 PDF，第九節以後欄位很窄，表頭的字會黏成「九十十一十二…」（12-28 使用者實際的 PDF）。
+    表頭固定是「日期、朝會、一～十五」照順序排，所以照順序拆回一節一格；不是這種表頭回傳 None。"""
+    text = "".join(char for _, _, char in band)
+    title = next((word for word in ("缺曠日期", "日期") if text.startswith(word)), None)
+    if not title:
+        return None
+    for first in (0, 1):   # 有的版面沒有朝會
+        for last in range(len(_PERIODS), first, -1):
+            names = (title, *_PERIODS[first:last])
+            if "".join(names) != text:
+                continue
+            cells, index = [], 0
+            for name in names:
+                cells.append((band[index][0], name))
+                index += len(name)
+            return cells
+    return None
 
 
 def _daily_header(cells):
@@ -137,6 +187,7 @@ def _calendar_date(value):
         return None
 
 
+# 功能 S-05｜共用程式
 def daily_table(text):
     """Read positional cells only when the school period header is available."""
     columns = []
@@ -188,6 +239,7 @@ def daily_table(text):
     }
 
 
+# 功能 S-05｜共用程式
 def term_of(day):
     """日期屬於哪個學年期（民國學年度, 學期）：8/1～1/31 上學期、2/1～7/31 下學期。"""
     if day.month >= 8:
@@ -195,6 +247,7 @@ def term_of(day):
     return day.year - 1912, (1 if day.month == 1 else 2)
 
 
+# 功能 S-05｜共用程式
 def totals_by_term(daily):
     """逐日明細依日期分學期，數每個節次格子裡的假別（11-29 使用者：要能一次匯入全部年級）。
 
@@ -217,6 +270,19 @@ def totals_by_term(daily):
     return rows if 1 <= len(rows) <= MAX_TERMS else []
 
 
+# 功能 S-05｜共用程式
+def printed_total_gaps(text, rows):
+    """逐日算出來的各學期加總，和原檔最下面「合計」比；回傳不一樣的 [(假別, 原檔合計, 加總)]。沒有合計表回傳 []。"""
+    try:
+        printed = _school_summary(text, allow_range_preview=True) or {}
+    except ValueError:
+        return []
+    return [(label, printed[label], total) for label in ABSENCE_LABELS if label in printed
+            and (total := sum(row.get(label, 0) for row in rows)) != printed[label]]
+
+
+# 從缺曠表文字找出它涵蓋的學年學期範圍
+# 功能 S-05、S-62｜共用程式
 def source_term_range(text):
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     match = re.search(r"學年期:?([0-9]{3}[12])(?![0-9])(?:(?:至|到|[-~])([0-9]{3}[12])(?![0-9]))?", compact)
@@ -233,6 +299,8 @@ def _number(value, low, high):
     raise ValueError("請檢查學年度、學期和各欄的合計數字。")
 
 
+# 檢查一列缺曠合計的學年、學期、節數是否合理
+# 功能 S-05、S-62｜共用程式
 def validated_row(values):
     year = _number(values.get(YEAR, ""), 1, 999)
     term = values.get(TERM, "").strip()
@@ -244,6 +312,7 @@ def validated_row(values):
     return {"school_year": year, "semester": semester, **totals}
 
 
+# 功能 S-05、S-62｜共用程式
 def parse_totals(text, *, allow_range_preview=False):
     """Read the school's summary first, then the existing term-based formats."""
     school_row = _school_summary(text, allow_range_preview=allow_range_preview)
@@ -330,6 +399,7 @@ def _school_summary(text, *, allow_range_preview=False):
     return row if groups else None
 
 
+# 功能 S-05｜共用程式
 def merged_totals(existing, row):
     """Keep both tables independent and preserve any section absent from this import."""
     totals = dict(existing or {})
@@ -346,6 +416,22 @@ def merged_totals(existing, row):
     return totals
 
 
+# 列出同一學期「原本存的」和「這次要存的」哪裡不同
+# 功能 S-05｜共用程式
+def totals_diff(old, new):
+    """回傳 [{label, old, new, fewer}]；值是 None 表示沒有那一格。0 和沒填視為相同。"""
+    def flat(totals):
+        totals = dict(totals or {})
+        extra = totals.pop(EXCEPTION_TOTALS, None) or {}
+        return {**totals, **{f"{EXCEPTION_HEADING}：{label}": value for label, value in extra.items()}}
+    before, after = flat(old), flat(new)
+    return [{"label": label, "old": before.get(label), "new": after.get(label),
+             "fewer": (after.get(label) or 0) < (before.get(label) or 0)}
+            for label in dict.fromkeys([*before, *after]) if (before.get(label) or 0) != (after.get(label) or 0)]
+
+
+# 檢查整批缺曠資料的學期數量與有無重複
+# 功能 S-05、S-62｜共用程式
 def check_terms(rows):
     if not 1 <= len(rows) <= MAX_TERMS:
         raise ValueError(f"每次請匯入 1 至 {MAX_TERMS} 個學期。")

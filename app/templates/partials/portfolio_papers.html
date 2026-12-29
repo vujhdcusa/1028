@@ -1,9 +1,16 @@
+{# 功能 S-63 備審 A4 預覽、S-66 自傳總覽、S-67 寫自傳、T-19 看學生備審 A4｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_autobiography.html、student_portfolio_view.html、teacher_portfolio_preview.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% from "partials/package_layout_style.html" import palette %}
 {% import "partials/autobiography_comments.html" as portfolio_comments with context %}
 
 {% macro page_advice(key, title, allow_new=true) %}
   {% set notes = data.page_feedback.get(key, []) %}
-  {% if (teacher_preview and allow_new) or ((teacher_preview or embedded) and notes) %}
+  {% if (teacher_preview and allow_new) or ((teacher_preview or embedded or readonly_view) and notes) %}
   <aside class="notice pv-page-advice" aria-label="{{ title }}的導師建議">
     <strong>{{ title }}的導師建議</strong>
     {% for note in notes %}<p><b>{{ note.author.display_name }}</b>：{{ note.text }}</p>{% endfor %}
@@ -20,6 +27,15 @@
     {% endif %}
   </aside>
   {% endif %}
+{% endmacro %}
+{% macro group_head(chapter) %}{% if chapter.group_text %}<p class="pv-group-head">{{ chapter.group_text }}</p>{% endif %}{% endmacro %}
+{% macro toc_row(chapter) %}
+        <li{% if not chapter.group %} class="pv-toc__loose"{% endif %}>
+          <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
+            <span class="pv-toc__number">{{ chapter.no ~ "　" if chapter.no }}</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if not chapter.group and chapter.code != "resume" %}<small>選放</small>{% endif %}</span>
+            <span class="pv-toc__leader" aria-hidden="true"></span>{% if chapter.page %}<span class="pv-toc__page">{{ chapter.page }}</span>{% endif %}
+          </a>
+        </li>
 {% endmacro %}
 {% macro chapter_materials(chapter) %}
   {% if embedded or data.materials.get(chapter.code) %}
@@ -111,7 +127,8 @@
         <label class="pv-inline-photo"><input type="checkbox" name="paper_hide_school_emblem" value="1"
           form="bio-draft-form" data-hide-cover-emblem{% if not data.cover.emblem %} checked{% endif %}> 隱藏{{ data.cover.emblem_label }}</label>
         {% endif %}
-        <label class="pv-inline-photo">上傳學校照片／Logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image-file></label>
+        {# 12-01 走查：教職員共用樣式會把檔案欄位強制顯示，A4 封面露出瀏覽器原生的「Choose File」→ 欄位藏起來，整個標籤當按鈕 #}
+        <label class="pv-inline-photo pv-inline-photo--file">上傳學校照片／Logo<input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-image-file></label>
         <span class="small" data-image-status role="status"></span>
         {% endif %}
       </div>
@@ -134,18 +151,26 @@
 
     <section class="pv-paper pv-toc" aria-labelledby="pv-toc-title">
       <h1 class="pv-paper__title" id="pv-toc-title">目錄</h1>
-      <ol class="pv-toc__list pv-toc-placement">
+      <ol class="pv-toc__list {{ 'pv-toc__list--grouped' if data.toc_groups else 'pv-toc-placement' }}">
+        {% if data.toc_groups %}
+        {% for group in data.toc_groups %}
+        {% if group.no %}<li class="pv-toc__group">{{ group.text }}{% if group.form %}<small>用學校的原始表格，放在最前面</small>{% endif %}</li>{% endif %}
+        {% for chapter in group.chapters %}{{ toc_row(chapter) }}{% endfor %}
+        {% endfor %}
+        {% else %}
         {% for chapter in data.toc %}
         <li>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
             <span class="pv-toc__number">{{ chapter.no }}　</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if chapter.weight > 0 %}<small>{% if chapter.weight_item %}{{ chapter.weight_item }} {% else %}佔 {% endif %}{{ chapter.weight }}%</small>{% endif %}</span>
-            <span class="pv-toc__leader" aria-hidden="true"></span>
+            <span class="pv-toc__leader" aria-hidden="true"></span>{% if chapter.page %}<span class="pv-toc__page">{{ chapter.page }}</span>{% endif %}
 
           </a>
         </li>
         {% endfor %}
+        {% endif %}
       </ol>
-      <p class="pv-toc__note">章節依本校系備審項目加權排序，佔分高的在前；後面標的是這章算在哪個審查項目（同一項目的章節共用同一個比例）</p>
+      <p class="pv-toc__note">{% if data.toc_groups %}照這個校系簡章的項目排，百分比是那一項的配分{% else %}{{ data.toc_suggested }}後面標的是這章算在哪個審查項目和配分（同一項目的章節共用同一個比例）{% endif %}</p>
+      {% for text, over in data.limits %}<p class="pv-toc__note"{% if over %} data-page-limit-over{% endif %}>{{ text }}{% if over %}<b>現在預估已經超過。</b>{% endif %}</p>{% endfor %}
       {{ paper_note("toc", "目錄") }}
       {{ page_advice(12, "目錄") }}
 
@@ -154,7 +179,7 @@
     {% for chapter in data.toc %}
       {% if chapter.code == "resume" %}
     <section class="pv-paper pv-chapter pv-resume-sheet" id="chapter-resume" aria-labelledby="pv-resume-title">
-      <h2 class="pv-paper__title" id="pv-resume-title">簡歷表</h2>
+      {{ group_head(chapter) }}<h2 class="pv-paper__title" id="pv-resume-title">{{ chapter.no ~ "　" if chapter.no }}簡歷表</h2>
       <table class="pv-resume-sheet__identity">
         <tbody>
           <tr><th scope="row">學生姓名</th><td><span data-paper-identity="name">{{ data.resume.name }}</span></td><td rowspan="2" class="pv-resume-sheet__photo">
@@ -180,7 +205,7 @@
     </section>
       {% elif chapter.code == "03" %}
     <section class="pv-paper pv-chapter pv-journey" id="chapter-03" aria-labelledby="pv-journey-title">
-      <h1 class="pv-paper__title" id="pv-journey-title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title" id="pv-journey-title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if data.years %}
       <div class="pv-journey__years">
       {% for year in data.years %}
@@ -218,6 +243,20 @@
       {% endfor %}
       </div>
       {% else %}<p class="pv-empty">尚未有已確認的求學歷程資料</p>{% endif %}
+      {# 12-03 使用者：上傳的成績單掃描圖要跟到備審裡。來源是「已確認課程」的上傳檔（app/services/package_service.py 的 transcript_scans），
+         下載的 Word 第 03 章也放同一批圖。不想顯示就把這一段整個刪掉。 #}
+      {% if data.transcript_scans %}
+      {# 一張圖一個區塊，journey-pagination.js 才能接在最後一個年級後面，放不下就換下一張紙（12-20） #}
+      {% for scan in data.transcript_scans %}
+      <section class="pv-transcript-scans" data-transcript-scans aria-label="成績單掃描檔">
+        {% if loop.first %}<h2 class="pv-journey__year">成績單掃描檔</h2>{% endif %}
+        <figure style="margin:0 0 1rem">
+          <img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=scan.image_id) }}" alt="成績單掃描檔：{{ scan.name }}" style="display:block;max-width:100%;max-height:760px;height:auto;border:1px solid #ccc">
+          <figcaption style="font-size:.85em">{{ scan.name }}</figcaption>
+        </figure>
+      </section>
+      {% endfor %}
+      {% endif %}
       {{ chapter_materials(chapter) }}
       {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title, not data.years) }}
     </section>
@@ -240,7 +279,7 @@
           {% set _ = writing_pages.groups.append(writing_pages.current) %}
           {% for page_paragraphs in writing_pages.groups %}
     <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="{{ 'chapter-' ~ chapter.code if loop.first else 'writing-' ~ chapter.code ~ '-' ~ loop.index }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
-      {% if loop.first %}<h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>{% endif %}
+      {% if loop.first %}{{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>{% endif %}
       {% if chapter.code == '04' %}
       <div class="pv-bio-frame">
         {{ bio_layout_sidebar() }}
@@ -289,27 +328,25 @@
           {% endfor %}
       {% else %}
     <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="chapter-{{ chapter.code }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
-      <h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if chapter.code == '04' %}<div class="pv-bio-frame">{{ bio_layout_sidebar() }}<div class="pv-bio-body">{% else %}<div class="pv-plan__paragraphs">{% endif %}
       <p class="pv-empty">
         {% if chapter.code == "04" %}尚未產生自傳，請先到「小助手寫自傳」
         {% else %}尚未產生讀書計畫，請先整理讀書計畫內容{% endif %}
-        {% if chapter.code == "04" and not teacher_preview %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
+        {% if chapter.code == "04" and not teacher_preview and not readonly_view %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
       </p>
       </div>{% if chapter.code == '04' %}</div>{% endif %}
       {{ chapter_materials(chapter) }}
       {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
-      {% elif chapter.code in ("02", "06", "07", "08", "09", "10") %}
-        {% set resume_key = {"06": "credentials", "07": "competitions", "08": "projects", "09": "leaderships"}.get(chapter.code) %}
-        {% set items = data.resume.get(resume_key, []) if resume_key else [] %}
-        {% if chapter.code == "09" %}{% set items = items + (data.resume.activities|default([])) %}{% endif %}
+      {% elif chapter.code in ("02", "06", "07", "08", "09", "10", "31", "32") %}
+        {% set items = data.resume.credentials if chapter.code == "06" else data.chapter_items.get(chapter.code, []) %}
     <section class="pv-paper pv-chapter pv-resume" id="chapter-{{ chapter.code }}">
-      <h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if chapter.code == "02" %}
       <p class="pv-guidance">請依當年度簡章附上報名資格證明</p>
-      {% elif chapter.code == "10" %}
+      {% elif chapter.code == "10" and not items %}
       {% if not embedded and not data.paper_notes.get('10') and not data.materials.get('10') %}
       <p class="pv-guidance">其他有利資料請補充</p>
       {% endif %}
@@ -324,7 +361,7 @@
           <div class="pv-credential-photos"{% if embedded %} data-credential-photo="{{ item.id }}" data-credential-title="{{ item.title }}"
             data-image-box data-note-field="{{ field }}_image" data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
             {% if item.document_id %}
-            <figure><img src="{{ url_for('teacher.document_view' if teacher_preview else 'student.learning_profile_document_view', document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
+            <figure><img src="{{ url_for(document_endpoint|default('teacher.document_view' if teacher_preview else 'student.learning_profile_document_view'), document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
             {% endif %}
             {% for image_id in item.images %}{{ attached_photo(field, item.title, image_id) }}{% endfor %}
             {% if embedded %}
@@ -345,8 +382,8 @@
           <button class="button button--line" type="button" data-choose-chapter-file="{{ chapter.code }}">從我的檔案選擇</button>
         </div>
       {% endif %}
-      {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
+      {% if chapter.code not in ("31", "32") %}{{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}{% endif %}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
     {% endfor %}

@@ -8,7 +8,7 @@ import pytest
 
 from app import create_app
 from app.extensions import db
-from app.models import AdmissionProgram, StudentProfile, User
+from app.models import AdmissionProgram, AdmissionRequiredForm, StudentProfile, User
 from app.services import school_directory, target_filters
 from app.services.admission_service import import_seed_programs
 from app.services.journey_service import academic_year_of
@@ -62,7 +62,8 @@ def attr(attrs, name):
 # ---------- 服務：選項從資料產生 ----------
 
 def _program(category, department="資訊管理系", items=True):
-    return SimpleNamespace(admission_category=category, department_name=department, items=[1] if items else [])
+    return SimpleNamespace(admission_category=category, department_name=department, items=[1] if items else [],
+                           admission_year=115, program_code="TEST", school_name="測試學校", required_form_rows=[])
 
 
 def test_options_come_from_data_and_single_value_menus_are_skipped():
@@ -73,9 +74,9 @@ def test_options_come_from_data_and_single_value_menus_are_skipped():
     options = {o["name"]: o for o in target_filters.build_options(facets)}
 
     assert facets[3]["session"] == "進修部" and facets[1]["session"] == "日間部"
-    assert facets[3]["group"] == ""  # 類別和管道同名就不算群類別
+    assert facets[3]["group"] == "不分群類別"  # 類別和管道同名：歸到「不分群類別」，各群類別加起來才等於全部（12-02）
     assert [c["value"] for c in options["channel"]["choices"]] == ["二技技優甄審", "進修部單獨招生"]
-    assert {c["value"]: c["count"] for c in options["group"]["choices"]} == {"管理類四": 1, "電機類": 1}
+    assert {c["value"]: c["count"] for c in options["group"]["choices"]} == {"管理類四": 1, "電機類": 1, "不分群類別": 1}
     assert {c["value"]: c["count"] for c in options["weights"]["choices"]} == {"有加權資料": 2, "還沒有加權資料": 1}
     assert "grade" not in options  # 沒有插入年級的資料，不顯示這個選單
 
@@ -139,3 +140,33 @@ def test_no_match_shows_hint_to_relax(app):
 
     assert not [r for r in rows(page) if not r[2]]
     assert re.search(r'data-filter-empty>這些條件下沒有校系', page)
+
+
+# ---------- 附錄表件（2026-12-28 使用者要求） ----------
+
+def _add_form(label, status, kind="portfolio"):
+    program = AdmissionProgram.query.filter_by(program_code="TEST-NOWEIGHT").one()
+    program.required_form_rows.append(AdmissionRequiredForm(label=label, status=status, kind=kind))
+    db.session.commit()
+
+
+def test_forms_filter_lists_only_programs_with_forms_to_fill(app):
+    with app.app_context():
+        _add_form("附錄一 自我推薦表（僅為測試資料）", "confirmed")
+    page = login(app).get("/student/targets?forms=有附錄要填").get_data(as_text=True)
+
+    listed = rows(page)
+    shown = [r for r in listed if not r[2]]
+    assert 'name="forms"' in page and '<option value="有附錄要填" data-label="有附錄要填" selected>' in page
+    assert shown and all(attr(a, "forms") == "有附錄要填" for _, a, _ in shown)
+    assert "國立臺中科技大學" in [school for school, _, _ in shown]
+    assert any(attr(a, "forms") == "還沒有附錄資料" and hidden for _, a, hidden in listed)
+
+
+@pytest.mark.parametrize("status,kind", [("pending", "portfolio"), ("confirmed", "document")])
+def test_forms_filter_skips_unapproved_forms_and_plain_documents(app, status, kind):
+    """還沒核准的表件、只是要繳的文件（例如歷年成績單）都不算「有附錄要填」。"""
+    with app.app_context():
+        _add_form("測試表件（僅為測試資料）", status, kind)
+        program = AdmissionProgram.query.filter_by(program_code="TEST-NOWEIGHT").one()
+        assert target_filters.forms_of(program) == "還沒有附錄資料"

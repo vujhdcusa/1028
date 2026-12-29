@@ -5,14 +5,48 @@
 
 [data-phone-only] { display: none !important; }
 
-/* ---------- 電腦版：右側資料欄不限高度，跟著頁面一起捲 ---------- */
+/* ---------- 電腦版：右側「我的資料」黏在畫面上，自己捲 ----------
+   2026-12-01 學弟妹實測：原本跟著頁面一起捲（約 3800px 高，履歷紙約 8800px），捲到履歷後半段時卡片和小助手都捲出畫面，
+   沒東西可拖、找不到 AI。改成黏住畫面，欄內自己捲；捲到履歷哪裡，卡片都在旁邊。 */
 @media screen and (min-width: 1100px) {
   body[data-page="student-internship-resume"] .rz-layout > .rz-side {
-    position: static;
-    max-height: none;
-    overflow: visible;
+    position: sticky;
+    top: 76px; /* 頂端列也黏在上方，約 64px 高，讓開 */
+    align-self: start;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
+
+/* ---------- 900～1099px：「我的資料」收成右上角小標籤，學弟妹找不到（2026-12-01 實測）→ 改成深色實心、加「卡片在這」 ---------- */
+@media screen and (min-width: 900px) and (max-width: 1099.98px) {
+  body[data-page="student-internship-resume"] .rz-side:not(.is-open) .rz-side__handle {
+    background: #2b2622;   /* 固定深色：var(--ink) 在深色模式是淺色，白字會看不到 */
+    color: #ffffff;
+    border: 1.5px solid #ffffff;
+    font-weight: 700;
+    padding: 0 16px;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+  }
+  body[data-page="student-internship-resume"] .rz-side:not(.is-open) .rz-side__handle::after {
+    content: "・卡片在這";
+    font-weight: 400;
+  }
+}
+
+/* 12-01 試填／唯讀打字提醒視窗（在放大編輯的 z-index 之上：dialog 用 showModal 在最上層） */
+dialog.rz-notsaved { width: min(480px, calc(100vw - 32px)); padding: 18px 20px; border: 0; border-radius: 14px;
+  background: var(--card, #fff); color: var(--ink, #2b2622); line-height: 1.7; text-align: left; }
+dialog.rz-notsaved::backdrop { background: rgb(20 16 12 / .5); }
+dialog.rz-notsaved h2 { margin: 0 0 8px; font-size: 1.15rem; }
+dialog.rz-notsaved p { margin: 0 0 8px; }
+dialog.rz-notsaved .button { min-height: 44px; }
+
+/* 12-01 上傳我改好的履歷 */
+body[data-page="student-internship-resume"] [data-resume-uploads] .button { min-height: 44px; display: inline-flex; align-items: center; }
+body[data-page="student-internship-resume"] .rz-uploads { margin: 8px 0 0; padding-left: 1.1rem; display: grid; gap: 4px; overflow-wrap: anywhere; }
 
 /* ---------- 手機、平板窄版 ---------- */
 @media (max-width: 899px) {
@@ -125,4 +159,14 @@
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper > :is(.rz-page, .rz-pagewrap) { zoom: .31; }
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-phone-dl { padding-left: 24px; padding-right: 88px; }
   .rz-phone-dl__button { max-width: 28rem; }
+}
+
+/* 12-24 回報：手機上整張履歷紙縮小顯示，紙上的按鈕跟著縮到約 19px 高、很難按 → 照縮小的倍數放大回 44px。
+   只放大獨立一列的按鈕；格子裡的「放選好的圖」放大會撐壞表格，請用右下角「＋」放大後再按。 */
+@media (max-width: 899px) {
+  html.rz-zoom-on body[data-page="student-internship-resume"] .rz-paper :is(.rz-addbar .button, .rz-mobile-save, .rz-bio-assist__button) {
+    min-height: calc(44px / var(--rz-scale, 1)) !important;
+    padding-inline: calc(12px / var(--rz-scale, 1)) !important;
+    font-size: calc(14px / var(--rz-scale, 1)) !important;
+  }
 }

@@ -24,7 +24,7 @@ from app.services.eligibility_service import normalize_course_name
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, GRADE_LABELS, MAP_FOLDER_OF
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "content" / "internship_resume_template.docx"
-OPEN_FROM_GRADE = 4
+OPEN_FROM_GRADE = 1  # 12-01 使用者決定全部開放給學生（原本專四上才開放、之前只能試填不存檔）
 
 # 學校格式「相關證照」的四欄
 COLUMNS = [("labor", "勞動部"), ("international", "國際證照"), ("domestic", "國內證照"), ("other", "其他證照")]
@@ -54,6 +54,7 @@ CORE_ROWS = range(5, 15)        # 格式檔表一第 6～15 列是核心科目�
 PASS_MARKS = ("抵免", "免修", "通過")
 
 
+# 功能 S-25、S-26｜共用程式
 def template_courses():
     """格式檔上印好的核心科目：[(列, 組, 科目名稱, 學分字樣)]。學分有斜線（3/3）的是上下學期各一次。"""
     document = Document(str(TEMPLATE))
@@ -68,6 +69,8 @@ def template_courses():
     return out
 
 
+# 讀寫的資料表：課程規劃版本
+# 功能 S-25、S-26｜共用程式
 def in_year_table(student, course_name):
     """這位學生入學學年度的修業科目表（管理員確認版）有沒有這一科；沒有確認版就一律當作有（學校格式本來就是五專通用）。"""
     try:
@@ -82,6 +85,8 @@ def in_year_table(student, course_name):
         return True
 
 
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄
+# 功能 S-25、S-26｜共用程式
 def core_course_status(student):
     """每門核心科目：pass（及格，填學分）、fail（不及格，整科刪掉）、unknown（系統沒有成績，學分留白請學生核對）。"""
     records = {}
@@ -105,17 +110,30 @@ def core_course_status(student):
     return result
 
 
+# 功能 S-25、S-26｜共用程式
 def is_open(grade):
     """專四上學期起才有這個按鈕。"""
     return bool(grade) and grade >= OPEN_FROM_GRADE
 
 
+HIDDEN_FROM_TEACHER_GRADE = 5  # 12-01 使用者：「專五也能改，只是不能送老師」
+
+
+# 功能 S-25、S-26｜共用程式
+def hidden_from_teacher(grade):
+    """這個年級存的實習履歷不給導師看（導師看到的是專四最後那一份）。和 is_closed（唯讀，可用設定打開）分開。"""
+    return bool(grade) and grade >= HIDDEN_FROM_TEACHER_GRADE
+
+
+# 功能 S-12、S-25、S-26｜共用程式
 def is_closed(grade):
-    """專五上學期起改成唯讀：不能再存新版（導師看到的就是專四最後存的那一版），仍可看、可下載。（11-26）"""
+    """到 INTERNSHIP_RESUME_CLOSE_GRADE 年級起改成唯讀：不能再存新版，仍可看、可下載。
+    11-26 原本專五起唯讀；12-01 使用者改成專五也能存（預設 6，五年內不會唯讀）。"""
     from flask import current_app
-    return bool(grade) and grade >= current_app.config.get("INTERNSHIP_RESUME_CLOSE_GRADE", 5)
+    return bool(grade) and grade >= current_app.config.get("INTERNSHIP_RESUME_CLOSE_GRADE", 6)
 
 
+# 功能 S-25、S-26｜共用程式
 def guess_column(credential):
     """猜這張證照該填在哪一欄；只是先幫學生分好，頁面上可以改。"""
     text = " ".join(part for part in (credential.credential_name, credential.level, credential.issuing_organization,
@@ -130,11 +148,15 @@ def guess_column(credential):
     return "other"
 
 
+# 證照在實習履歷上顯示的名稱（含級別）
+# 功能 F-20、S-25、S-26、T-12｜共用程式
 def credential_label(credential):
     level = credential.level or ""
     return credential.credential_name if not level or level in credential.credential_name else f"{credential.credential_name} {level}"
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-25、S-26｜共用程式
 def latest_autobiography(student):
     """學生在系統裡最新一版自傳（任何校系）；沒有就回傳 None。"""
     from app.services.autobiography_service import OUTPUT_TYPE, version_of
@@ -152,6 +174,7 @@ _SECTION_WORDS = (("future", ("未來", "規劃", "目標", "期許")),
                   ("study", ("學習", "求學", "經驗", "課程", "活動", "社團", "動機", "興趣", "困難")))
 
 
+# 功能 S-25、S-26｜共用程式
 def section_for_title(title):
     """系統自傳的段落標題對到學校四項裡的哪一項；對不上的放「求學經過、社團活動」。"""
     for key, words in _SECTION_WORDS:
@@ -160,6 +183,8 @@ def section_for_title(title):
     return "study"
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-25、S-26｜共用程式
 def autobiography_paragraphs(student):
     """學生在系統裡最新一版自傳的每一段（標題、文字、建議放哪一項），給頁面當可拖的卡片。"""
     from app.services.autobiography_service import OUTPUT_TYPE
@@ -175,16 +200,22 @@ DOC_KINDS = {"transcript": "成績單", "credential": "證照"}
 IMPORTABLE = ("png", "jpg", "jpeg", "pdf")
 
 
+# 讀寫的資料表：原始文件
+# 功能 S-25、S-26｜共用程式
 def importable_documents(student):
     """學生自己上傳、已確認、能轉成圖片的原始檔（成績單、證照照片）：履歷頁可以一鍵加到圖片收納匣。"""
     from app.models import SourceDocument
+    from app.services.certificate_name_check import waiting_document_ids
     from app.services.file_preview import extension
+    waiting = waiting_document_ids(student.id)
     rows = (SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")
             .order_by(SourceDocument.id).all())
     return [{"id": row.id, "name": row.display_name, "kind": DOC_KINDS.get(row.document_type, "檔案")}
-            for row in rows if extension(row.display_name) in IMPORTABLE]
+            for row in rows if extension(row.display_name) in IMPORTABLE and row.id not in waiting]
 
 
+# 讀寫的資料表：學習歷程成果、成果佐證
+# 功能 S-25、S-26｜共用程式
 def importable_evidence(student):
     """學生經歷底下的圖片佐證（含科辦核准的證明書圖片，2026-11-30）：履歷頁可以一鍵加到圖片收納匣再拖進格子。"""
     from app.models import PortfolioEvidence
@@ -200,6 +231,8 @@ def importable_evidence(student):
             for item, title in rows if extension(item.display_name) in IMPORTABLE]
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、成果佐證、原始文件
+# 功能 S-25、S-26｜共用程式
 def build_options(student, journey):
     """實習履歷頁要給學生勾選的東西：證照（含建議的欄位）、經歷、自傳四段的預填文字。"""
     profile = student.student_profile
@@ -251,6 +284,7 @@ def build_options(student, journey):
     }
 
 
+# 功能 S-25、S-26｜共用程式
 def read_choices(form, options):
     """把表單送來的勾選整理成乾淨的選擇；只接受這位學生自己的資料編號。"""
     picked_credentials = set(form.getlist("cred"))
@@ -268,13 +302,25 @@ def read_choices(form, options):
     texts = {key: (form.get(f"text_{key}") or "").strip()[:TEXT_LIMIT] for key, _ in SECTIONS}
     bio_mode = "free" if form.get("bio_mode") == "free" else "guided"
     texts["free"] = (form.get("text_free") or "").strip()[:TEXT_LIMIT]
-    return {"credentials": credentials, "experiences": experiences, "texts": texts, "bio_mode": bio_mode}
+    # 12-01 使用者：「改成可以讓學生自由填寫或者增加段落」——四段之外自己加的段落（標題＋內容），最多 EXTRA_LIMIT 段
+    extras = []
+    for title, text in zip(form.getlist("extra_title"), form.getlist("extra_text")):
+        title, text = (title or "").strip()[:EXTRA_TITLE_LIMIT], (text or "").strip()[:TEXT_LIMIT]
+        if title or text:
+            extras.append({"title": title, "text": text})
+    return {"credentials": credentials, "experiences": experiences, "texts": texts, "bio_mode": bio_mode,
+            "extras": extras[:EXTRA_LIMIT]}
+
+
+EXTRA_LIMIT = 6
+EXTRA_TITLE_LIMIT = 40
 
 
 GUIDE_LINES = ("自傳下列各項內容請參酌使用，亦可自行書寫。", "家庭生活", "求學經過、社團活動。",
                "個人專長、簡要經歷。", "未來生涯規劃。")
 
 
+# 功能 S-25｜共用程式
 def autobiography_blocks(choices):
     """自傳四段：每段是（標題, 學生寫的文字, 選進來的資料一行一筆）。"""
     if choices.get("bio_mode") == "free":
@@ -285,6 +331,8 @@ def autobiography_blocks(choices):
         if key == "skill":
             lines = [f"證照：{item['name']}" for item in choices["credentials"]] + lines
         blocks.append((title, choices["texts"].get(key, ""), lines))
+    for extra in choices.get("extras") or []:   # 學生自己加的段落接在四段後面
+        blocks.append((extra.get("title", ""), extra.get("text", ""), []))
     return blocks
 
 
@@ -374,6 +422,7 @@ def _compact_cert_rows(sheet, header, wanted, total):
                     run.insert(0, run_props)
 
 
+# 功能 S-25｜共用程式
 def build_docx(options, choices):
     """照學校格式檔填好，回傳 Word 的位元組串流。"""
     document = Document(str(TEMPLATE))

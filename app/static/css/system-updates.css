@@ -1,0 +1,22 @@
+/* 系統更新公告（2026-12-24）：/updates 與 /admin/updates。按鈕至少 44px；手機一欄。 */
+.updates-howto { margin: 0 0 8px; max-width: 46em; }
+.updates-entry { margin-bottom: 16px; scroll-margin-top: 90px; }
+.updates-entry h2 { margin: 0; }
+.updates-note { margin: 8px 0 0; white-space: pre-wrap; }
+.updates-items { margin: 12px 0 0; padding-left: 1.8em; }
+.updates-items > li { padding: 14px 0; border-top: 1px solid var(--line, #d5dbe3); overflow-wrap: anywhere; }
+.updates-items h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.updates-items p { margin: 0 0 6px; max-width: 46em; }
+.updates-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.updates-actions .button { min-height: 44px; }
+.updates-actions form { margin: 0; }
+.updates-row { border: 1px solid var(--line, #d5dbe3); border-radius: 10px; margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+.updates-row legend { font-weight: 700; padding: 0 6px; }
+.updates-row input[type="text"], .updates-row textarea { width: 100%; font-size: 16px; }
+.updates-row__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.updates-row__roles { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.updates-row__roles label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.updates-page [data-add-row] { justify-self: start; }
+.updates-past { list-style: none; margin: 0; padding: 0; }
+.updates-past li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--line, #d5dbe3); }
+@media (max-width: 640px) { .updates-row__pair { grid-template-columns: minmax(0, 1fr); } }

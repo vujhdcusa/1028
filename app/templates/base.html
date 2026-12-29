@@ -1,3 +1,10 @@
+{# 共用版型／共用片段｜畫面（幾乎所有頁面都會用到，改這裡會影響全站）
+   這是部分畫面（片段），被這些畫面檔引用：account_password.html、admin_accounts.html、admin_agent.html、admin_ai.html、admin_ai_assistant.html、admin_ai_models.html、admin_ai_overview.html、admin_ai_run_detail.html……
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 <!doctype html>
 {# 新版外觀：2026-11-11 先做學生端；2026-11-13 使用者要求老師、科辦、管理員也改新版。
    所有登入後的頁面都在 <html> 加 data-ui="student-v2"（名稱沿用，不再只限學生）並載入 css/student-v2/；
@@ -9,10 +16,10 @@
 {# 背景方塊動畫：2026-11-16 使用者要求全系統每一頁都有；老師、科辦、管理員頁由 bg-squares.css 調得更淡。
    某一頁不想要時，在該頁 {% set bg_squares = false %} 即可。 #}
 {% set bg_squares = bg_squares is not defined or bg_squares %}
-<html lang="zh-Hant" class="no-js"{% if student_v2 %} data-ui="student-v2"{% endif %}{% if staff_v2 %} data-staff-ui="{{ user.role }}"{% elif student_shell %} data-staff-ui="student" data-layout="v3"{% endif %}{% if perf_saver %} data-perf-saver="on" data-perf="lite"{% endif %}>
+<html lang="zh-Hant" class="no-js"{% if student_v2 %} data-ui="student-v2"{% endif %}{% if staff_v2 %} data-staff-ui="{{ user.role }}"{% elif student_shell %} data-staff-ui="student" data-layout="v3"{% endif %}{% if perf_saver %} data-perf-saver="on" data-perf="lite"{% endif %}{% if effects_menu %} data-effects-menu="on"{% endif %}>
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3efe6">
     {# 11-29 選單逐項檢查：新版版面的學生頁，就在側欄某一項的頁面時，分頁標題＝側欄名稱（原本有「實習」「學習檔案」「總覽」「小助手寫自傳」等舊名）。
        學生改過的名稱直接讀排法，不用 nav_label：有些頁（student_portfolio.html）自己有同名變數會蓋掉它。 #}
@@ -48,9 +55,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/mega-nav.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/ocr.css') }}">
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-topbar-fade.css') }}">{# 12-02 頂端列和學生端一樣透明漸變 #}{% endif %}
+    {# 12-22：側欄排列的樣式要在畫面畫出來之前載入（原本在 partials/nav_edit.html 中段才載，慢的時候側欄會先破圖） #}
+    {% if staff_v2 or student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-edit.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-sort.css') }}">{% endif %}
     {% if student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student-keyboard-safe.css') }}">{% endif %}
     {% endif %}
     {% if page_name|default('') in ('student-dashboard', 'student-internship-resume') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/home-desk.css') }}">{% endif %}
     {% if page_name|default('') == 'login' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-pages.css') }}">{% endif %}
@@ -59,16 +71,22 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perf-lite.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/switch.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-mobile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/contrast-dark.css') }}">{# 12-02 深色模式字色對比補強（放最後） #}
   </head>
-  <body data-page="{{ page_name|default('workspace') }}"{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
+  {% set _guide = page_guide() if page_guide is defined else none %}
+  <body data-page="{{ page_name|default('workspace') }}"{% if body_class|default('') %} class="{{ body_class }}"{% endif %}{% if _guide %} data-guide-gif="{{ _guide.gif }}" data-guide-url="{{ _guide.url }}"{% endif %}{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
     {% if bg_squares %}{% include "partials/bg_squares.html" %}{% endif %}
     <a class="skip-link" href="#main-content">跳到主要內容</a>
+    {% set mstate = maintenance_state() if maintenance_state is defined else none %}{% if mstate %}{% include "partials/maintenance_banner.html" %}{% endif %}{# 12-01 維護中開關 #}
     {% block navigation %}{% endblock %}
-    <main id="main-content">
+    <main id="main-content"{% if wb_side|default(false) %} class="has-wb-page"{% endif %}>
       {# 做完一件事後的結果（例如「已儲存 3 門課程。準備度 20% → 45%」） #}
-      {% with messages = get_flashed_messages() %}{% if messages %}
-      <div class="flash-stack" role="status">{% for message in messages %}<p class="flash"><span aria-hidden="true">✓</span> {{ message }}</p>{% endfor %}</div>
+      {# 12-01 走查：沒做成、要注意的訊息（分類 warning／error）不再打勾，改用驚嘆號＋黃框，讀屏會馬上念 #}
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+      <div class="flash-stack" role="status">{% for category, message in messages %}{% set warn = category in ("warning", "error") %}<p class="flash{% if warn %} flash--warn{% endif %}"{% if warn %} role="alert"{% endif %}><span aria-hidden="true">{{ "!" if warn else "✓" }}</span> {{ message }}</p>{% endfor %}</div>
       {% endif %}{% endwith %}
+      {# 2026-12-28 使用者：假資料要標清楚。只有展示站（有 DEMO_ACCOUNTS）的教職員頁會出現這一行 #}
+      {% if config.get("DEMO_ACCOUNTS") and user is defined and user and user.role != "student" and session.get("user_id") %}<p class="small muted" data-demo-note data-no-tip style="margin:.75rem auto 0;padding:0 1rem;text-align:center">示範資料：學生、成績、證照、錄取結果與統計都是測試用，不是本科實際情況。</p>{% endif %}
       {% block content %}{% endblock %}
     </main>
     {# 學生頁左下角快捷鈕（招生時程／小助手寫自傳／回到頂端）：2026-11-04 使用者決定拿掉（會蓋到內文、看不出用途）。
@@ -107,7 +125,15 @@
     <script src="{{ url_for('static', filename='js/student-search.js') }}" defer></script>
     {% endif %}
     <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/components.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/components.js', v='busy-1228') }}" defer></script>
+    {# 12-02 使用者：只能打英文和數字的欄位（data-ascii）即時清掉中文並說明；伺服器擋下退回時把其他已填內容填回去 #}
+    {% set refill = ascii_refill() if ascii_refill is defined else none %}{% if refill %}<script type="application/json" id="ascii-refill">{{ refill | tojson }}</script>{% endif %}
+    <script src="{{ url_for('static', filename='js/ascii-fields.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/password-ascii.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/date-range-guard.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/filter-cascade.js') }}" defer></script>{# 12-02 篩選選單連動，設計見 docs/superpowers/specs/2026-12-02-filter-cascade-design.md #}
+    {# 12-01 使用者：所有上傳圖片的地方都能預覽、轉向、翻面、裁切 #}
+    <script src="{{ url_for('static', filename='js/image-edit.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/upload-progress.js') }}" defer></script>{# 11-27 上傳前壓縮照片＋進度條 #}
     <script src="{{ url_for('static', filename='js/perf-guard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/switch.js') }}" defer></script>
@@ -115,7 +141,9 @@
     {% if student_v2 %}<script src="{{ url_for('static', filename='js/mega-nav.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/staff-shell.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/notification-pop.js') }}" defer></script>{% endif %}
-    {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>{% endif %}
+    {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/student-keyboard-safe.js') }}" defer></script>{# 12-02 走查第 15 項 #}
+    <script src="{{ url_for('static', filename='js/student-search-assistant.js') }}" defer></script>{# 12-02 走查第 23 項 #}{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/topbar-search.js') }}" defer></script>{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/a4-fullscreen.js') }}" defer></script>{% endif %}
     {% if user is defined and user and user.role == "student" and session.get("user_id") %}
@@ -131,6 +159,5 @@
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/typing-mode.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/keyboard-dismiss.js') }}" defer></script>
-    {% set loc = code_locator_info() if code_locator_info is defined else none %}{% if loc %}{% include "partials/code_locator.html" %}{% endif %}{# 11-29 顯示程式位置：只有管理員有值，其他人不輸出 #}
   </body>
 </html>

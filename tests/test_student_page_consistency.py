@@ -133,10 +133,10 @@ def test_target_empty_and_full_preferences_show_guidance(consistency_app):
 
     response = client.post("/student/targets", data={"program_id": program_ids[5]})
     assert response.status_code == 409
-    assert "請先移除一個，再新增" in response.get_data(as_text=True)
+    assert "請先移除一所，或先留在收藏" in response.get_data(as_text=True)  # 12-02 收藏與志願序
     html = client.get("/student/targets").get_data(as_text=True)
-    assert "已選 5／5" in html
-    assert "二技志願已滿" in html
+    assert "志願序 5／5" in html
+    assert "志願序已滿 5 所，可以先收藏" in html
 
 
 def test_blocked_page_has_one_clear_button_to_the_next_step(consistency_app):

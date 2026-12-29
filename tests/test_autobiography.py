@@ -42,6 +42,10 @@ def app(tmp_path):
                                  description="三人一組完成報名網站"))
         db.session.commit()
         fill_board(stu)  # 補滿五年資料（拼圖閘門已拿掉，這裡只是讓資料齊全）
+        # 12-02：「用自己的 Gemini 金鑰」改由管理員功能開關控制、預設關；這裡先打開，原本的金鑰測試照舊
+        from app.models import SystemSetting as _Setting
+        db.session.add(_Setting(key="show_own_gemini_key", value="1"))
+        db.session.commit()
     yield app
 
 
@@ -452,7 +456,7 @@ def test_custom_contents_lists_only_confirmed_evidence_in_weighted_order(app):
 
 
 def test_custom_contents_maps_award_and_internship_by_portfolio_keys(app):
-    """獎狀算競賽、實習算專題作品（資料僅為測試資料）。"""
+    """獎狀算競賽；12-17 起照簡章排，實習有自己的一章（資料僅為測試資料）。"""
     from app.services.autobiography_service import custom_contents
     with app.app_context():
         student = User.query.filter_by(username='stu').one()
@@ -465,7 +469,7 @@ def test_custom_contents_maps_award_and_internship_by_portfolio_keys(app):
             for key in chapter['keys']:
                 by_key.setdefault(key, []).extend(e['name'] for e in chapter['evidence'])
         assert '測試獎狀乙' in by_key.get('competition', [])
-        assert '測試實習丙' in by_key.get('project', [])
+        assert '測試實習丙' in by_key.get('internship', [])
 
 
 def test_course_evidence_is_summarized_not_listed_course_by_course():
@@ -544,7 +548,10 @@ def test_contents_evidence_is_nested_under_its_chapter(app):
     choose_target(app, client)
     page = client.get(f'/student/targets/{program(app)}').get_data(as_text=True)
     tree = Outline(); tree.feed(page)
-    assert tree.chapters == 10
+    with app.app_context():   # 12-17 起章節數照校系簡章，不一定是十章
+        from app.services.gap_service import chapter_order
+        expected = len(chapter_order(db.session.get(AdmissionProgram, program(app))))
+    assert tree.chapters == expected
     assert tree.evidence_nested
 
 
@@ -1037,3 +1044,17 @@ def test_draft_uses_admin_ai_order_when_gemini_is_not_set(app, monkeypatch):
         output = generate_draft(student, prog, ANSWERS)
         assert output.content_json["provider"] == "ollama" and output.content_json["paragraphs"][0]["text"] == "我想讀資管。"
     assert seen and seen[0]["known"]  # 送出前去識別化
+
+
+@pytest.mark.parametrize("body", [[1, 2], "text", 5, {"paragraphs": [5, None, {"text": 5, "title": [1]}]},
+                                  {"paragraph": [1], "start": {}, "end": None}])
+def test_odd_json_bodies_do_not_crash_autobiography_endpoints(app, body):
+    """12-01 防呆：繞過網頁直接送 JSON 陣列、字串、錯型別時，不能 500。（僅為測試資料）"""
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        output_id = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one().id
+    for path in ("save", "autosave", "assistant-rewrite"):
+        response = client.post(f"/student/autobiography/{output_id}/{path}", json=body)
+        assert response.status_code < 500, (path, response.status_code)

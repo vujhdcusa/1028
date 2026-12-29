@@ -47,6 +47,11 @@
   .list-table__name a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
   .list-table__class { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-sm, .9rem); white-space: nowrap; }
   .list-table__status { flex: 0 0 auto; }
+  /* 12-28：全年級學生的「看自傳與履歷」在手機一行放不下，會蓋到班級；有這一格的列讓它自己佔下一行（其他名單沒有這一格，不受影響） */
+  .list-table tr:has(.list-table__private) { flex-wrap: wrap; row-gap: 0; }
+  .list-table tr:has(.list-table__private) .list-table__name { flex: 1 1 0; }
+  .list-table .list-table__private { order: 9; flex: 1 0 100%; padding-top: 0; }
+  .list-table__private a { display: inline-flex; align-items: center; min-height: 44px; }
   .list-panel .table-wrap { overflow: visible; }
   .list-panel { padding-inline: .6rem; }
   /* 操作紀錄：一筆兩行——第一行動作（粗體）；第二行時間・角色・使用者編號・對象（小字） */
@@ -58,3 +63,5 @@
     min-height: 44px; font-size: var(--fs-xs, .8rem); color: var(--muted); }
   .list-table--audit .list-table__uid a, .list-table--audit .list-table__target a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 }
+/* 12-02 篩選連動：說明佔整列 */
+.list-filter__fields [data-cascade-note] { flex-basis: 100%; margin: 0; }

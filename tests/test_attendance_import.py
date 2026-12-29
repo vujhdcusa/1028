@@ -22,9 +22,12 @@ def test_attendance_import_reviews_then_saves_only_totals(tmp_path):
     data = {"school_year": "114", "semester": "1", "曠課": "2", "事假": "0", "病假": "3"}
     assert client.post(URL + "/confirm", data=data).status_code == 302
     data["病假"] = "4"
-    assert client.post(URL + "/confirm", data=data).status_code == 302
+    # 12-17：同學期數字不一樣時，先列出差異，學生看過再按一次才更新
+    assert client.post(URL + "/confirm", data=data).status_code == 409
+    assert client.post(URL + "/confirm", data={**data, "seen_change": "1141"}).status_code == 302
     html = client.get(URL).get_data(as_text=True)
-    assert html.count("<summary>114 學年度・第 1 學期</summary>") == 1
+    # 12-27：學期後面標出來源；學生自己匯入的要寫明沒有和學校核對
+    assert html.count('<summary>114 學年度・第 1 學期　<span class="tag">學生自己匯入，未經學校核對</span></summary>') == 1
     with app.app_context():
         from app.models import AttendanceSummary
         assert AttendanceSummary.query.one().totals == {"曠課": 2, "事假": 0, "病假": 4}
@@ -156,7 +159,7 @@ def test_saved_attendance_queries_an_interior_term_or_range(tmp_path):
         html = client.get(URL, query_string={"from_term": start, "to_term": end}).get_data(as_text=True)
         return [label for label in ("112 學年度・第 1 學期", "113 學年度・第 1 學期",
                                    "113 學年度・第 2 學期", "114 學年度・第 1 學期")
-                if f"<summary>{label}</summary>" in html]
+                if f"<summary>{label}\u3000<span" in html]
 
     assert labels("1131", "1132") == ["113 學年度・第 1 學期", "113 學年度・第 2 學期"]
     assert labels("1132", "1132") == ["113 學年度・第 2 學期"]

@@ -1,3 +1,12 @@
+{# 功能 S-66 自傳總覽、S-67 寫自傳｜畫面
+   誰會看到：學生
+   網址：/student/autobiography、/student/autobiography/overview
+   程式在：app/routes/student.py 的 autobiography()、app/routes/student.py 的 autobiography_generate()、app/routes/student.py 的 autobiography_manual()、app/routes/student.py 的 autobiography_start()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-autobiography" %}
@@ -40,7 +49,7 @@
   {% endif %}
   {% if asking %}<section class="writing-overview mb-1" aria-label="自傳進度">
     <p class="writing-overview__line">
-      <span role="group" aria-label="自傳步驟"><b data-writing-stage="start" aria-current="step">選開始方式</b></span>
+      <span role="group" aria-label="自傳步驟"><b data-writing-stage="start" aria-current="step">開始寫</b></span>
       <span>目前版本：<b>{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}</b></span>
       <span>送審：<b>{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision':
           '導師請你修改'}.get(review.status, review.status) }}{% else %}尚未送審{% endif %}</b>{% if review %}（{% if sent %}送出第 {{
@@ -56,22 +65,23 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
   <section class="bio-start{% if review_note %} bio-start--locked{% endif %}" aria-labelledby="bio-start-title" data-bio-start-band>
     <div class="bio-start__intro">
-      <h2 id="bio-start-title">備審長這樣，直接在紙上改</h2>
-      <p>下面是用你<b>已確認的資料</b>排好的完整 A4。沒有資料的地方留【請補】，小助手不會替你編經歷。</p>
+      <h2 id="bio-start-title">開始寫自傳</h2>
+      <p>按「一鍵寫初稿」會用你已確認的成績、證照、競賽、專題先寫一份，你再改成自己的話；按「自己寫」會開一份空白 A4，每章一行提示；已經在 Word 或其他地方寫好的，用「貼上別處寫好的」放進來。</p>
     </div>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     {% if draft %}<p class="notice small" data-bio-start-keep>換一種方式會另存成新的一版，原本的第 {{ version }} 版不會刪掉。</p>{% endif %}
-    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看下面的範例 A4，開放後才能選開始方式、存成自己的版本。</p>{% endif %}
+    {% if review_note %}<p class="notice" role="status">{{ review_note }}；開放後就能開始寫、存成自己的版本。</p>{% endif %}
     <button type="button" class="button button--line" data-autobiography-layout-open aria-haspopup="dialog">選排版範本</button>
     <div class="bio-start__modes" role="group" aria-label="開始方式">
-      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode bio-start__mode--main">
+      {# 12-02 使用者：AI 一鍵寫初稿。不用先回答題目，AI 只用已確認的資料寫，缺的地方留【請補】（程式：autobiography_generate 的 auto=1） #}
+      <form method="post" action="{{ url_for('student.autobiography_generate') }}" class="bio-start__mode bio-start__mode--main" data-ai-analysis>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="program_id" value="{{ program.id }}">
-        <input type="hidden" name="mode" value="sample">
-        <input type="hidden" name="autobiography_layout" value="{{ selected_layout }}">
-        <button type="submit" class="bio-start__pick" data-bio-start="sample"{% if review_note %} disabled{% endif %}>
-          <span class="bio-start__name">看範例直接改</span>
-          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}就用下面這份，點進去改字{% endif %}</span>
+        <input type="hidden" name="auto" value="1">
+        <button type="submit" class="bio-start__pick" data-bio-start="auto" data-feature-id="student-bio-auto"
+          data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>
+          <span class="bio-start__name">{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</span>
+          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}只用你已確認的資料，缺的留【請補】{% endif %}</span>
         </button>
       </form>
       <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode">
@@ -113,29 +123,9 @@
     </div>
   </section>
 
-  {% if start_preview %}
-  <section class="bio-start-preview" aria-label="範例 A4（還沒存）">
-    <p class="bio-start-preview__note small">這是範例預覽，還沒存{% if not review_note %}。按上面「看範例直接改」就能在紙上打字{% endif %}；框裡可以上下捲，看其他頁。</p>
-    <div class="bio-paper-workspace bio-start-preview__paper" data-page="student-portfolio-view">
-      <div class="bio-a4-stage" data-a4-stage data-a4-mode="fit">
-      {% with data=start_preview, embedded=false %}
-        {% include "partials/portfolio_papers.html" %}
-      {% endwith %}
-      </div>
-    </div>
-    <script>
-      /* 範例 A4 一打開就停在「自傳」那頁（不是封面），學生先看到用自己資料排好的內容 */
-      window.addEventListener("load", function () {
-        var stage = document.querySelector(".bio-start-preview [data-a4-stage]");
-        var bio = stage && stage.querySelector("#chapter-04");
-        if (!bio) return;
-        var page = bio.closest(".pv-paper") || bio;
-        stage.scrollTop += page.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;   // 只捲紙區，頁首對齊框頂
-      });
-    </script>
-  </section>
-  {% endif %}
 
+  {# 12-01 補回：11-30 整合時這三處被蓋掉（AI 送出前先列出會用到的資料、起稿後列出 AI 參考了哪些資料） #}
+  {% if ai_modal %}{% include "partials/ai_analysis.html" %}{% endif %}
   <details class="sheet bio-guide-fold" id="bio-guide-fold"{% if error and answers and request.form.get('mode') != 'paste' %} open{% endif %}>
     <summary>想被一步一步問？讓小助手用幾個問題帶你寫</summary>
   <div class="split bio-question-layout" id="bio-guided-questions">
@@ -158,7 +148,7 @@
         {# 「為什麼是這個系」由學生自己寫：旁邊只放簡章原文的重點和連結給他參考，AI 不會替他編課名 #}
         <span class="bio-ref">
           <b>參考：{{ program.school_name }} {{ program.department_name }}簡章</b>
-          {% for h in (program.highlights or [])[:4] %}<span class="bio-ref__item">・{{ h.text }}{% if h.page %}（第 {{ h.page }} 頁）{% endif %}</span>{% endfor %}
+          {% for h in ((program.highlights or [])|rejectattr("kind", "equalto", "total")|list)[:4] %}<span class="bio-ref__item">・{{ h.text }}{% if h.page %}（第 {{ h.page }} 頁）{% endif %}</span>{% endfor %}
           {% if program.source_url %}<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">打開簡章原文</a>{% endif %}
         </span>
         {% endif %}
@@ -166,7 +156,8 @@
       {% endfor %}
       {# 11-30 整合：組員 1c8de20e 把「管理員已關閉」提示與 AI 開關條件蓋掉，補回來 #}
       {% if not ai_on("autobiography_draft") %}<p class="notice" data-ai-closed>管理員已關閉這項 AI 功能，草稿只用你的資料與回答排成範本，請自己改寫。</p>{% endif %}
-      {% if not config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") %}<details class="own-key" {% if error %} open{% endif %}>
+      {# 12-02 使用者：這一格收進管理員的功能開關（管理員 → 功能開關 → 學生可用自己的 Gemini 金鑰寫自傳），預設不顯示 #}
+      {% if not config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") and own_key_on %}<details class="own-key" {% if error %} open{% endif %}>
         <summary>用自己的 Gemini 金鑰（選填）</summary>
         <label class="field">Gemini API 金鑰
           <input type="password" name="own_api_key" autocomplete="off" spellcheck="false" placeholder="貼上金鑰，只用這一次">
@@ -176,9 +167,9 @@
           刪除這把金鑰。</p>
       </details>
       {# 11-30 整合：組員 1c8de20e 寫成 not ai_on（ai_on 是函式，永遠不成立），改回原本條件 #}
-      {% elif ai_on("autobiography_draft") and not ai_draft_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
+      {% elif config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") and not ai_draft_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
       {% if school_turns is not none %}<p class="small muted">今天學校 AI 還能用 {{ school_turns }} 次（每人每天 {{
-        config.SCHOOL_AI_DAILY_LIMIT }} 次）；用自己的金鑰不限次數。</p>{% endif %}
+        config.SCHOOL_AI_DAILY_LIMIT }} 次）{% if own_key_on %}；用自己的金鑰不限次數{% endif %}。</p>{% endif %}
       {% if review_note %}<p class="notice" role="status">{{ review_note }}。</p>{% endif %}
       <div class="ask__nav" data-tour="選擇下一題或自己寫草稿。" data-tour-order="2">
         <button class="button button--line" type="button" data-step-prev>← 上一題</button>
@@ -270,6 +261,7 @@
   {% if request.args.get("copied") %}<p class="notice mb-1" role="status" data-bio-copied>已把另一所的自傳複製成這所的第一版。兩所之後各改各的；請照這所看重的項目調整內容。</p>{% endif %}
   {% set started = request.args.get("started") %}
   {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
+  {% elif started == "auto" or (content.start_mode == "auto" and not content.edited) %}<p class="notice mb-1" role="status" data-bio-started="auto">這是 AI 依你<b>已確認的資料</b>寫的初稿，還不是你的自傳：請把每一段改成自己的話，【請補】的地方補上只有你知道的細節，再送給導師。</p>
   {% elif started == "paste" %}<div class="notice mb-1" role="status" data-bio-started="paste"><p>已把貼上的文字放進 A4，請檢查有沒有分到對的章節。</p>
     {% if pasted_unsupported %}<p class="small">下面 {{ pasted_unsupported|length }} 句在你的資料裡<b>找不到根據</b>：補一筆資料，或改寫成你真的做過的事。</p>
     <ul class="bio-unsupported-list" data-bio-unsupported>{% for sentence in pasted_unsupported %}<li>{{ sentence }}</li>{% endfor %}</ul>{% endif %}</div>
@@ -282,7 +274,10 @@
   {% endif %}
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1"
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
+  {% if ai_used %}{% include "partials/ai_used.html" %}{% endif %}
 
+  {# 12-02 使用者：已有草稿的學生也要直接看得到一鍵按鈕（不用先按「重新回答」）。按下會另存新版，舊版保留。 #}
+  <div class="bio-auto-again mb-1"><form method="post" action="{{ url_for('student.autobiography_generate') }}" class="bio-auto-again__form" data-bio-auto-again data-confirm="讓 AI 用你已確認的資料重寫一份初稿？會另存成新的一版，目前的第 {{ version }} 版會保留，你改過的段落也拿得回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="auto" value="1"><button type="submit" class="button button--line" data-feature-id="student-bio-auto-again" data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</button></form><span class="small muted">只用你已確認的資料重寫，另存成新的一版</span></div>
   {# 設計評審 S3：「編輯完整備審 A4 ↓」「其他工具與版本紀錄」和頁面下方重複，拿掉；A4 就在下面，工具在頁尾 #}
 
 
@@ -366,10 +361,13 @@
 
     {% if paper_data %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+    {# W05（2026-11-30）：A4 改整頁一起捲、工具列黏頂、手機章節收合。12-01 走查發現 0c38f5e7 整合時被蓋掉，補回 #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css', v='zoom-1224b') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bio-focus.css') }}">
     {# 融合 5 第 1 項（2026-11-26）：上方一列＋左目錄＋中間連續 A4＋右圖示軌與面板。電腦版照設計稿；平板目錄改抽屜；手機圖示軌在下方、面板從下方拉起。 #}
     <div class="bio-paper-workspace f5" data-page="student-portfolio-view" data-f5>
       <nav class="pv-inline-tools bio-paper-actions f5-top" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
-        <a class="f5-icon f5-toc-toggle" href="#bio-outline" aria-label="目錄（收起或展開）" title="目錄" aria-pressed="true" data-f5-toc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg><span class="f5-label">目錄</span></a>
+        <a class="f5-icon f5-toc-toggle" data-f5-last="2" href="#bio-outline" aria-label="目錄（收起或展開）" title="目錄" aria-pressed="true" data-f5-toc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg><span class="f5-label">目錄</span></a>
         {% if targets|length > 1 %}<details class="f5-school">
           <summary>{{ program.school_name|replace("國立", "") }} {{ program.department_name }} <span aria-hidden="true">⌄</span></summary>
           <div class="f5-school__menu" role="menu">
@@ -388,10 +386,10 @@
             {% endfor %}
           </div>
         </details>{% else %}<span class="f5-school f5-school--one">{{ program.school_name|replace("國立", "") }} {{ program.department_name }}</span>{% endif %}
-        <button type="button" class="f5-icon" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步" disabled>↶</button>
+        <button type="button" class="f5-icon" data-f5-last="1" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步" disabled>↶</button>
         <button type="button" class="f5-icon" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步" disabled>↷</button>
         <button type="button" class="f5-text-btn" data-f5-collapse="5" data-autobiography-layout-open aria-label="選排版範本" aria-haspopup="dialog">範本</button>
-        <button type="button" class="f5-text-btn" data-bio-format-toggle aria-controls="bio-format-tools" aria-expanded="false" hidden>段落工具</button>
+        <button type="button" class="f5-text-btn" data-f5-collapse="7" data-bio-format-toggle aria-controls="bio-format-tools" aria-expanded="false" hidden>段落工具</button>
         <span class="f5-spacer"></span>
         {% set blank_total = bio_blanks(draft) %}
         <button type="button" class="f5-blank" data-f5-blank aria-label="跳到下一個【請補】" title="跳到下一個【請補】"{% if not blank_total %} hidden{% endif %}><span class="f5-long">【請補】</span><span class="f5-short" aria-hidden="true">補</span><b data-f5-blank-n>{{ blank_total }}</b> ↓</button>
@@ -400,9 +398,11 @@
         <button type="button" class="f5-icon f5-history-btn" data-f5-collapse="3" data-f5-open="history" aria-pressed="false" aria-label="版本紀錄" title="版本紀錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
         <a class="f5-icon" data-f5-collapse="1" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
         <button type="button" class="f5-text-btn bio-exit-a4" data-f5-collapse="2" data-bio-exit-a4 aria-label="編輯文字"><span class="bio-exit-label">編輯文字</span><span class="bio-exit-short" aria-hidden="true">文字</span></button>
-        <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom hidden>
-          <button type="button" data-a4-mode-set="fit" aria-pressed="true">整頁</button>
-          <button type="button" data-a4-mode-set="actual" aria-pressed="false" aria-label="實際大小（和列印一樣大）" title="實際大小（和列印一樣大）">100%</button>
+        <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom>
+          <button type="button" class="bio-a4-zoom__step" data-a4-step="-1" aria-label="縮小" title="縮小">−</button>
+          <button type="button" class="bio-a4-zoom__pct" data-a4-mode-set="actual" aria-pressed="false" aria-label="回到實際大小（100%，和列印一樣大）" title="按一下回到 100%（和列印一樣大）"><span data-a4-pct>100%</span></button>
+          <button type="button" class="bio-a4-zoom__step" data-a4-step="1" aria-label="放大" title="放大">＋</button>
+          <button type="button" data-a4-mode-set="fit" aria-pressed="true" title="縮到剛好看到整張紙的寬度">整頁</button>
         </div>
         <details class="f5-more" data-f5-more hidden>
           <summary class="f5-icon" aria-label="更多工具" title="更多工具"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary>
@@ -413,7 +413,7 @@
           <button type="button" class="button f5-btn f5-btn--primary" data-f5-send aria-haspopup="dialog" aria-expanded="false" aria-controls="f5-send-check" aria-label="送給導師"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="f5-long">送給導師</span><span class="f5-short" aria-hidden="true">送出</span>{% if send_check.problems %}<span class="f5-send__n" aria-label="有 {{ send_check.problems }} 項可以先補">{{ send_check.problems }}</span>{% endif %}</button>
           <div class="f5-send__dialog" id="f5-send-check" role="dialog" aria-labelledby="f5-send-title" hidden data-f5-send-dialog>
             <b id="f5-send-title">送出前，系統幫你看過一遍</b>
-            <ul class="f5-send__list">{% for item in send_check["items"] %}<li class="{{ 'is-ok' if item.ok else 'is-todo' }}"><span aria-hidden="true">{{ '✓' if item.ok else '○' }}</span>{{ item.text }}</li>{% endfor %}</ul>
+            <ul class="f5-send__list">{% for item in send_check["items"] %}<li class="{{ 'is-ok' if item.ok else 'is-todo' }}"><span aria-hidden="true">{{ '✓' if item.ok else '○' }}</span><span>{{ item.text }}{% if item.hint %}<small class="f5-send__hint" data-no-tip>{{ item.hint }}</small>{% endif %}</span></li>{% endfor %}</ul>
             {% if send_check.can_send %}
             <p class="f5-send__note">不擋你送出，但先補好導師比較好給意見。送出後導師看到的是現在儲存的這一版。</p>
             <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="f5-send__actions">
@@ -428,6 +428,19 @@
             {% endif %}
           </div>
         </div>{% endif %}
+        {# 12-02 使用者：「學生在趕備審資料，上面那個（搜尋、信件、通知、帳號）拿掉讓他們專心，做完按底下這個退出」→ 專心模式。
+           樣式在 css/bio-focus.css；退出回到來的頁面（同網站），沒有就回首頁。 #}
+        <a class="button f5-btn f5-btn--third f5-exit" href="{{ url_for('main.student_dashboard') }}" data-f5-exit aria-label="退出備審編輯">退出</a>
+        <script>
+          /* 退出：從本站別頁進來就回那一頁，否則回首頁 */
+          (function () {
+            var exit = document.querySelector("[data-f5-exit]");
+            try {
+              var from = document.referrer && new URL(document.referrer);
+              if (exit && from && from.origin === location.origin && from.pathname !== location.pathname) exit.href = from.pathname + from.search;
+            } catch (e) { /* 網址格式不對就用首頁 */ }
+          })();
+        </script>
         <button type="button" class="bio-a4-files" aria-controls="bio-a4-materials" aria-expanded="false" hidden>我的資料</button>
       </nav>
       <div id="bio-format-tools" class="bio-format-bar" role="group" aria-label="備審編輯工具" data-bio-format-bar hidden>
@@ -500,6 +513,7 @@
           <p class="f5-panel__lead" data-ai-boundary>AI 與資料使用說明：小助手不會給分、退件、核定資格、發布招生規則；送出前要你自己確認。</p>
           <div class="f5-chips">
             <button type="button" class="button f5-btn f5-btn--second" data-paper-assistant>幫我看這段</button>
+            <form method="post" action="{{ url_for('student.autobiography_generate') }}" class="f5-chip-form" data-bio-auto-again data-confirm="讓 AI 用你已確認的資料重寫一份初稿？會另存成新的一版，目前的第 {{ version }} 版會保留，你改過的段落也拿得回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="auto" value="1"><button type="submit" class="button f5-btn f5-btn--second" data-feature-id="student-bio-auto-again" data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</button></form>
             <a class="button f5-btn f5-btn--second" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}#bio-guide-fold">一步一步問我（幾個問題）</a>
             <a class="button f5-btn f5-btn--third" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">換開始方式</a>
           </div>
@@ -602,7 +616,8 @@
   <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js', v='teacher-feedback-jump') }}" defer></script>
   {# 融合 5 的寫作功能要等 A4 上的文字框建好，所以放在 A4 編輯程式後面 #}
   {% if paper_data %}<script type="application/json" id="f5-data">{{ f5_data|tojson }}</script>
-  <script src="{{ url_for('static', filename='js/bio-fusion5.js', v='outline-v2') }}" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/bio-fusion5.js', v='last-1224') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/bio-fold.js') }}" defer></script>{% endif %}
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
     <div class="bio-editor-col">
@@ -615,8 +630,10 @@
         <button type="button" class="button button--line bio-history-button" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步（重做文字修改）" disabled>↷</button>
         <button type="button" class="button" id="btn-add-paragraph"
           style="min-height:44px; padding:0 14px;">新增一段</button>
-        <button type="button" class="button button--accent" id="btn-open-assistant"
+        {# 12-01 補回 G-F9：管理員在 AI 總覽關掉「小助手幫我改」時不顯示按鈕（11-30 整合時這個條件被蓋掉） #}
+        {% if ai_on("autobiography_assistant") %}<button type="button" class="button button--accent" id="btn-open-assistant"
           style="min-height:44px; padding:0 14px;">小助手幫我改</button>
+        {% else %}<span class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（小助手幫我改）</span>{% endif %}
         <button data-feature-id="student-bio-save" type="submit" form="bio-draft-form" class="button button--line" id="btn-manual-save"
           data-tour="改成自己的文字，完成後儲存新版本。" data-tour-order="3" style="min-height:44px; padding:0 14px;">儲存</button>
       </div>
@@ -669,8 +686,7 @@
                 <label class="button button--small button--line">加入圖片<input type="file"
                     accept="image/png,image/jpeg,image/webp" hidden data-image-file></label>
                 <span class="small"
-                  style="color:#222222 !important; background-color:#ffffff !important;">也可直接貼上截圖（Ctrl+V）；圖片不會送給
-                  AI。</span>
+                  style="color:#222222 !important; background-color:#ffffff !important;">可貼上截圖（Ctrl+V）</span>
                 <span class="small" role="status" data-image-status></span>
               </div>
               {% set linked_comments = comment_threads[loop.index0] if comment_threads and loop.index0 < comment_threads|length else [] %}
@@ -703,7 +719,7 @@
 
       <!-- 面板 1：素材（包含自己寫的文字與已確認資料，支援拖曳與放進這段） -->
       <div id="bio-panel-materials" class="bio-panel-content">
-        <p class="small muted" style="margin:0 0 6px;">可拖曳文字塊至編輯區，或點選「放進這段」，素材可重複使用。</p>
+        <p class="small muted" style="margin:0 0 6px;">拖到編輯區，或點「放進這段」。</p>
         <div class="bio-pieces-wrapper" style="width:100%;">
           {{ bio_pieces([
           ("你自己寫的文字", "AI 不會改這些字。覺得草稿寫得不像你，就把原文放回去。", pieces.own),
@@ -771,7 +787,7 @@
       <div id="bio-panel-teacher" class="bio-panel-content" style="display:none;">
         {% if pending_suggestions %}
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <strong style="font-size:var(--fs-sm); color:var(--warn);">導師建議修改（{{ pending_suggestions|length }}
+          <strong style="font-size:var(--fs-sm); color:color-mix(in srgb, var(--warn) 70%, var(--ink));">導師建議修改（{{ pending_suggestions|length }}
             則待回覆）</strong>
           <p class="small" style="margin:0;">接受前，請確認建議沒有加入你未曾參與的活動、社團，或未曾取得的獎項、證照。</p>
           {% for s in pending_suggestions %}
@@ -779,7 +795,7 @@
             style="border:1px solid var(--warn); border-radius:10px; padding:10px; background:var(--warn-soft); display:flex; flex-direction:column; gap:6px;">
             <span class="small muted">第 {{ s.paragraph + 1 }} 段 · 導師建議</span>
             <p style="margin:0; font-size:var(--fs-xs); line-height:1.6;">
-              <del style="color:var(--danger); background:rgba(194,65,45,0.1); padding:0 2px;">{{ s.original }}</del>
+              <del class="sugg-del">{{ s.original }}</del>
               <span style="margin:0 4px;">→</span>
               <ins
                 style="color:var(--ok); background:rgba(31,138,122,0.1); text-decoration:none; font-weight:700; padding:0 2px;">{{
@@ -1167,6 +1183,6 @@
 <script src="{{ url_for('static', filename='js/autobiography-images.js', v='automatic-cover-emblem') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/journey-pagination.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/a4-fit.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/a4-fit.js', v='zoom-1224') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-formatting.js', v='paragraph-tools-v2') }}" defer></script>
 <script src="{{ url_for('static', filename='js/bio-style.js') }}" defer></script>{% endif %}{% endblock %}

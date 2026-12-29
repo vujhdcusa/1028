@@ -20,6 +20,32 @@ def _rule_status(record):
     return record.acquisition_status
 
 
+# 讀寫的資料表：課程與畢業規則、證照成果、課程與成績紀錄
+# 功能 S-15｜共用程式
+def source_snapshot_for(student, school_year):
+    """這次產生會用到的來源編號；和上一次一樣就代表草稿內容不會變（12-02 走查：避免重複產生）。"""
+    return {
+        "school_year": school_year,
+        "course_rule_ids": [rule.id for rule in CourseRule.query.filter_by(
+            school_year=school_year, is_active=True).order_by(CourseRule.id)],
+        "course_record_ids": [course.id for course in LearningCourseRecord.query.filter_by(
+            student_id=student.id, confirmation_status="confirmed").order_by(LearningCourseRecord.id)],
+        "credential_ids": [item.id for item in CredentialRecord.query.filter_by(
+            student_id=student.id, confirmation_status="confirmed").order_by(CredentialRecord.id)],
+    }
+
+
+# 讀寫的資料表：課程與畢業規則、證照成果、課程與成績紀錄、學習歷程產出
+# 功能 S-15｜共用程式
+def latest_outputs_match(student, school_year):
+    """最新一批草稿的來源和現在完全一樣時回傳 True。"""
+    latest = (LearningProfileOutput.query.filter_by(student_id=student.id)
+              .order_by(LearningProfileOutput.id.desc()).first())
+    return bool(latest and latest.source_snapshot_json == source_snapshot_for(student, school_year))
+
+
+# 讀寫的資料表：課程與畢業規則、證照成果、課程與成績紀錄、學習歷程產出
+# 功能 S-15｜共用程式
 def generate_learning_profile_outputs(student, school_year):
     """Persist four display-ready drafts from student-confirmed records and active rules."""
     rules = CourseRule.query.filter_by(school_year=school_year, is_active=True).order_by(CourseRule.id).all()

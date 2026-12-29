@@ -75,7 +75,7 @@ html[data-staff-ui="admin"] .work-panel { background: color-mix(in srgb, var(--c
 /* 登入頁右側原本是和頁面同色的不透明底，改透明才看得到後面的方塊（顏色不變） */
 [data-theme="campus"] .auth__form { background: transparent; }
 /* 管理員登入頁：整頁底色移到 body，登入區改透明，顏色不變 */
-body:has(> main .auth--admin) { background: var(--paper-deep); }
+html body.is-admin-login { background: var(--paper-deep); }
 :root .auth.auth--admin { background: transparent; }
 /* 學生歡迎頁整頁底色和頁面底色相同，同樣改透明 */
 [data-ui="student-v2"] .welcome { background: transparent; }

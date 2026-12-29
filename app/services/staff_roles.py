@@ -11,15 +11,20 @@ CHIEF_TITLES = ("主任", "副主任", "代理主任")  # 代理主任：2026-11
 ASSISTANT_TITLES = ("科助",)
 
 
+# 很多功能都會用到（共 35 個功能），改這裡會影響全站，改之前先跑完整測試
 def is_staff(user):
     return bool(user) and user.role == "staff"
 
 
+# 很多功能都會用到（共 35 個功能），改這裡會影響全站，改之前先跑完整測試
 def is_chief(user):
     """科主任（含副主任）。"""
     return is_staff(user) and (user.job_title or "") in CHIEF_TITLES
 
 
+# 是不是科助
+# 功能 A-31、A-32、A-33、A-42、C-11、F-01、F-02、F-03、F-17、F-19、F-20、F-21｜共用程式
+# 功能 F-23、F-24、F-25、F-29、S-15｜共用程式
 def is_assistant(user):
     return is_staff(user) and (user.job_title or "") in ASSISTANT_TITLES
 

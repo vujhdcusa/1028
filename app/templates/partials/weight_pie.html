@@ -1,0 +1,58 @@
+{# 功能 S-45 目標校系｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：partials/target_explorer.html、student_targets.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 12-01 老師排練意見：要有能判斷的統計圖。每個校系一張配分圓餅圖。
+   每一塊的大小＝簡章配分比例；顏色＝這一項你準備到哪裡；中間＝準備度；下面一句判斷跟著數字變。
+   資料全部來自 gap_service.analyze_gap()，這裡只負責畫，不另外算分。純 SVG，沒有用 JavaScript。 #}
+{# mini=True：只畫小圓餅，放在清單每一列的校名前面，不用展開就看得到（12-01 使用者：不要收在一層一層裡） #}
+{% macro weight_pie(gap, mini=False) %}
+{% set items = gap["items"]|selectattr("weight")|list %}
+{% set total = items|sum(attribute="weight") %}
+{% if items and total %}
+{% set label = {"complete": "已備齊", "partial": "備了一部分", "missing": "還沒有", "prepare": "要自己準備"} %}
+{% set sums = namespace(complete=0, partial=0, missing=0, prepare=0) %}
+{% for item in items %}
+  {% if item.status == "complete" %}{% set sums.complete = sums.complete + item.weight %}
+  {% elif item.status == "partial" %}{% set sums.partial = sums.partial + item.weight %}
+  {% elif item.status == "missing" %}{% set sums.missing = sums.missing + item.weight %}
+  {% else %}{% set sums.prepare = sums.prepare + item.weight %}{% endif %}
+{% endfor %}
+{% set heaviest = items|sort(attribute="weight", reverse=true)|first %}
+{% set priority = items|selectattr("id", "equalto", gap.priority_id)|first if gap.priority_id else none %}
+{% if mini %}<svg class="wpie__chart wpie__chart--mini" viewBox="0 0 42 42" aria-hidden="true" data-weight-pie-mini>{% else %}<figure class="wpie" data-weight-pie>
+  <svg class="wpie__chart" viewBox="0 0 42 42" role="img" aria-label="配分圓餅圖：{% for item in items %}{{ item.name }} {{ item.weight }}%（{{ label.get(item.status, '要自己準備') }}）{% if not loop.last %}、{% endif %}{% endfor %}">{% endif %}
+    <g transform="rotate(-90 21 21)">
+      {% set at = namespace(off=0) %}
+      {% for item in items %}
+      {% set share = item.weight * 100 / total %}
+      <circle class="wpie__slice wpie__slice--{{ item.status }}" cx="21" cy="21" r="15.915" pathLength="100"
+              stroke-dasharray="{{ '%.2f'|format([share - 0.8, 0.5]|max) }} {{ '%.2f'|format(100 - [share - 0.8, 0.5]|max) }}"
+              stroke-dashoffset="{{ '%.2f'|format(100 - at.off) }}"><title>{{ item.name }} {{ item.weight }}%：{{ label.get(item.status, '要自己準備') }}</title></circle>
+      {% set at.off = at.off + share %}
+      {% endfor %}
+    </g>
+    {% if not mini %}<text class="wpie__num" x="21" y="21.5" text-anchor="middle">{{ gap.readiness ~ '%' if gap.readiness is not none else '—' }}</text>
+    <text class="wpie__cap" x="21" y="27" text-anchor="middle">準備度</text>{% endif %}
+  </svg>
+  {% if not mini %}<figcaption class="wpie__side">
+    <ul class="wpie__legend">
+      {% for key in ("complete", "partial", "missing", "prepare") %}{% if sums[key] %}<li><i class="wpie__dot wpie__dot--{{ key }}" aria-hidden="true"></i>{{ label[key] }} <b>{{ (sums[key] * 100 / total)|round|int }}%</b></li>{% endif %}{% endfor %}
+    </ul>
+    <p class="wpie__say" data-pie-say>
+      {%- if gap.readiness is none -%}
+        這個校系的書審項目系統還看不到，請照簡章自己準備。
+      {%- else -%}
+        配分最重的是「{{ heaviest.name }}」{{ heaviest.weight }}%，{{ label.get(heaviest.status, '要自己準備') }}。
+        {%- if priority and priority.gain %} 先補「{{ priority.name }}」，最多可再加 {{ priority.gain }} 分。
+        {%- elif gap.readiness >= 80 %} 系統看得到的項目大多備齊了。
+        {%- elif sums.prepare %} 剩下的是自傳、專題這類要自己準備的文件。{% endif %}
+      {%- endif -%}
+    </p>
+  </figcaption>
+</figure>{% endif %}
+{% endif %}
+{% endmacro %}

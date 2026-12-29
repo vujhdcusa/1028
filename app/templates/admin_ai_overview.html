@@ -1,3 +1,12 @@
+{# 功能 A-16 AI 總覽｜畫面
+   誰會看到：系統管理員
+   網址：/admin/ai-overview
+   程式在：app/routes/admin_ai_hub.py 的 ai_overview()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員「AI 總覽」（2026-11-28）：積木版面。這個系統的 AI 可以做什麼、誰在用、讀什麼資料、會不會存。資料來自 app/services/ai_catalog.py。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -11,7 +20,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ai-overview.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-ai-overview>
   <header class="work-heading">
-    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。每一塊是一個功能：誰在用、讀哪些資料、結果會不會存。點一塊就能進它的設定頁或說明。</p></div>
+    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。每一塊是一個功能：誰在用、讀哪些資料、結果會不會存。點一塊就能進它的設定頁或說明。</p><p class="small" data-no-tip data-agent-plain>名稱裡的「Agent」是指會照規則自己一步一步做事的 AI 程式（例如讀招生簡章、整理表件）。</p></div>
   </header>
 
   <ul class="bricks" data-ai-status aria-label="目前狀態">
@@ -58,14 +67,14 @@
         </form>
         {% endif %}
         <h3><a class="brick__go" href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
-        {% if item.switchable %}<p class="brick__state" data-ai-state>{{ item.name }}：{% if item.on %}開啟中{% else %}<span class="brick__off-note">已關閉</span>（管理員已關閉這項 AI 功能）{% endif %}</p>
+        {% if item.switchable %}<p class="brick__state" data-ai-state>{{ item.name }}：{% if item.on and not data.models %}開關開著，但目前沒有啟用 AI，改走固定流程{% elif item.on %}開啟中{% else %}<span class="brick__off-note">已關閉</span>（管理員已關閉這項 AI 功能）{% endif %}</p>
         {% else %}<p class="brick__state" data-ai-state>不呼叫 AI，沒有開關</p>{% endif %}
         <p class="brick__where">{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</p>
         <dl>
           <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
           <dt>會不會存結果</dt><dd>{{ item.saves }}</dd>
           <dt>最近 30 天</dt><dd>{{ item.usage_text }}</dd>
-          <dt>功能開關</dt><dd>{{ item.switch }}</dd>
+          <dt>功能開關</dt><dd>{# 沒有啟用 AI 時，「改走固定流程」頁首已經講過，各塊不再重複 #}{{ item.switch if data.models else item.switch.replace("；「AI 設定」沒有啟用任何 AI 時，改走不用 AI 的固定流程。", "。") }}</dd>
         </dl>
       </li>
       {% endfor %}

@@ -1,0 +1,61 @@
+{# 功能 S-20 成績單、S-21 檢定證照｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：learning_profile.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 成績單頁：成績沒過、成績有問題怎麼辦（2026-12-01 使用者：「成績單補救措施、學校的 QA、要填什麼表單」）。
+   整塊收進頁首「?」（data-tip-block）。內容只用已有的學校公開資料：
+   重補修選課原則（app/content/knowledge/retake-course-rules.md，科上簡報）、教務處表單（school/public-sources/教務處表單/README.md，2026-10-10 下載）。
+   截止日期每學期不同，不寫死，一律請學生看教務處與科辦公告。 #}
+<section class="pf-basis" data-transcript-remedy data-tip-block aria-label="成績沒過怎麼辦">
+  <h2 class="pf-basis__title">成績沒過、成績有問題怎麼辦</h2>
+  <p class="pf-basis__lead" data-no-tip>下面整理常見情況要找誰、填哪一張表。表單都連到學校教務處網站；辦理時間每學期不同，以教務處與科辦公告為準。</p>
+
+  <details class="pf-basis__block">
+    <summary>Q：有科目沒過，要怎麼補？</summary>
+    <p>辦「重補修」，填教務處課程與教學組的重補修單。資管科的選課原則：</p>
+    <ol class="pf-basis__stages">
+      <li><b>一查替代認可</b>：要補的必修課如果在低年級課表找不到，可能已改名或停開，先到資管科辦確認「替代課程」，不要自己選名稱很像的課。</li>
+      <li><b>二排資管獨開</b>：程式設計、系統分析這類只有資管科開的必修先排，錯過會影響畢業時間；國英文、通識之後還有很多班可以補。</li>
+      <li><b>三攻高學分</b>：衝堂時先保 3、4 學分的必修課。</li>
+    </ol>
+    <p>去科辦諮詢時帶最新的歷年成績單；替代課程審核與跨系選課有時間限制，選課開放第一天就去辦。</p>
+    <p><a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/114882945.pdf" target="_blank" rel="noopener noreferrer">重補修單（PDF）↗</a>　<a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/280630429.docx" target="_blank" rel="noopener noreferrer">重補修單（Word）↗</a></p>
+  </details>
+
+  <details class="pf-basis__block">
+    <summary>Q：期中、期末考缺考了怎麼辦？</summary>
+    <p>填「期中（末）考試補考申請單」向教務處申請補考。</p>
+    <p><a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/108373752.pdf" target="_blank" rel="noopener noreferrer">補考申請單（PDF）↗</a>　<a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/937039290.doc" target="_blank" rel="noopener noreferrer">補考申請單（Word）↗</a></p>
+  </details>
+
+  <details class="pf-basis__block">
+    <summary>Q：成績單上的分數登錯了？</summary>
+    <p>先跟任課老師確認，再填註冊組的「成績更正申請書」（學校只提供 Word 檔）。系統裡辨識錯的分數，直接在成績單確認頁改就好，不用填表。</p>
+    <p><a href="https://daa.ukn.edu.tw/var/file/21/1021/img/200/619357205.docx" target="_blank" rel="noopener noreferrer">成績更正申請書（Word）↗</a></p>
+  </details>
+
+  <details class="pf-basis__block">
+    <summary>Q：以前修過的課想抵免學分？</summary>
+    <p>填註冊組的「抵免學分申請表」。轉學生可以在本頁下方「填寫抵免進度」記錄每一科的辦理狀況。</p>
+    <p><a href="https://daa.ukn.edu.tw/var/file/21/1021/img/200/162540094.pdf" target="_blank" rel="noopener noreferrer">抵免學分申請表（PDF）↗</a>　<a href="https://daa.ukn.edu.tw/var/file/21/1021/img/200/175874991.doc" target="_blank" rel="noopener noreferrer">抵免學分申請表（Word）↗</a></p>
+  </details>
+
+  <details class="pf-basis__block">
+    <summary>Q：要正式的成績證明（備審、實習用）？</summary>
+    <p>到教務處前的學生繳費機列印歷年成績單；要其他證明文件，填註冊組的「證明文件申請單」。</p>
+    <p><a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/156192076.pdf" target="_blank" rel="noopener noreferrer">證明文件申請單（PDF）↗</a>　<a href="https://daa.ukn.edu.tw/var/file/21/1021/img/261/140552267.doc" target="_blank" rel="noopener noreferrer">證明文件申請單（Word）↗</a></p>
+  </details>
+
+  <details class="pf-basis__block">
+    <summary>參考依據</summary>
+    <ul class="pf-basis__sources">
+      <li><a href="https://daa.ukn.edu.tw/p/412-1021-534.php" target="_blank" rel="noopener noreferrer">教務處課程與教學組表單 ↗</a>：重補修單、補考申請單、加退選、棄選。</li>
+      <li><a href="https://daa.ukn.edu.tw/p/405-1021-1415,c533-1.php" target="_blank" rel="noopener noreferrer">教務處註冊組表單 ↗</a>：成績更正、抵免學分、證明文件。</li>
+      <li>資管科「重補修選課原則」簡報（科辦提供）：一查替代認可、二排資管獨開、三攻高學分。</li>
+      <li>學校表單可能改版，下載前請對照教務處網站最新版。</li>
+    </ul>
+  </details>
+</section>

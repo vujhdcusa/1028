@@ -1,3 +1,10 @@
+{# 功能 S-45 目標校系｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：partials/target_explorer.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 依地區找學校（2026-11-13 導師：選校系要分北中南）：左邊台灣地圖、右邊地區按鈕、學校選單與學校清單；選了學校出現學校卡片。
    伺服器先畫好正確畫面（沒有 JavaScript 也能用一般連結操作）；有 JavaScript 時，下方腳本接手點擊：
    點地區、點學校、回到全台灣都在瀏覽器裡直接切換、平滑放大，不再整頁重載（2026-11-13 使用者：每點一次就卡一下）。
@@ -5,11 +12,21 @@
 {% if map_points %}
 {# B22：地圖的連結也保留篩選選單的條件（招生管道、日間或進修部等） #}
 {% set base_args = dict(filter_values or {}, track=track, major=major_filter) %}
+{% set channel_kinds = ("轉學",) if track == "transfer" else ("技優", "進修部", "二技") %}
 {# 11-29 新版「地圖找學校」是獨立一頁：地圖裡的換頁連結要留在地圖頁（帶 view=map），不要掉回二技／插大清單頁 #}
 {% if explorer_mode is defined and explorer_mode == "map" %}{% set _ = base_args.update(view="map") %}{% endif %}
 {% set own_filter = (filter_values or {}).get("ownership", "") %}
 {% set own_args = dict(base_args) %}{% set _ = own_args.pop("ownership", None) %}
 {% set own_kinds = ownership_kinds if ownership_kinds is defined else [] %}
+{# 12-14 使用者：地圖找學校整頁約 7 個畫面高（30 所學校一路排下去），頂端黏一列切換鈕，點地區直接跳到那一區的第一所（data-jump-first＝那一區目前看得到的第一所，篩選後第一所可能換人）。
+   js/section-jumpbar.js；data-jump-hide-hidden＝用下面的地區按鈕篩掉的地區，那一顆先收起來。只有新版「地圖找學校」獨立頁才放。 #}
+{% if explorer_mode is defined and explorer_mode == "map" and not school_card %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+<nav class="section-jumpbar" data-section-jumpbar data-jump-hide-hidden aria-label="跳到這頁的哪一區">
+  <a href="#target-explorer-title">篩選</a><a href="#school-map-title">地圖</a>{% for region in regions %}{% if region_counts[region] %}<a href="#school-region-{{ loop.index }}" data-jump-first='.school-list__item[data-region="{{ region }}"]'>{{ region }}</a>{% endif %}{% endfor %}
+</nav>
+<script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
+{% endif %}
 <section data-feature-id="student-targets-map" class="school-map" aria-labelledby="school-map-title" data-school-map data-schedule-url="{{ url_for('student.schedule') }}">
   <div class="school-map__figure" data-map-figure>
     {# 2026-11-16 使用者要求：地圖可放大縮小、拖曳、完整檢視。沒有 JavaScript 時工具列不顯示，地圖照舊用連結操作。 #}
@@ -35,10 +52,10 @@
       <g class="school-map__counties{% if region_filter %} has-filter{% endif %}" data-active-region="{{ region_filter }}">
         {% include "partials/taiwan_map_paths.html" %}
       </g>
-      {% for point in map_points %}
-      <a href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card"
-         class="school-map__pin{% if point.school.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
-         data-school="{{ point.school.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
+      {% for point in map_points if point.region != "離島" %}
+      <a href="{{ url_for('student.target_list', school=point.name, region=point.region, **base_args) }}#school-card"
+         class="school-map__pin{% if point.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
+         data-school="{{ point.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
          aria-label="{{ point.school.name }}（{{ point.region }}，{{ point.programs|length }} 個校系）">
         <circle class="school-map__hit" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (8 / map_zoom)|round(2) if map_zoom else 8 }}" data-base-r="8" fill="transparent" pointer-events="all"></circle>
         <circle class="school-map__pulse" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (9 / map_zoom)|round(2) }}" data-base-r="9"></circle>
@@ -49,11 +66,11 @@
     </svg>
     <p class="school-map__hint" data-map-hint role="status" hidden>按住 Ctrl 再滾動滑鼠可以縮放，或按「完整檢視」。</p>
     <p class="school-map__legend small muted" data-map-legend hidden><span class="school-map__legend-bar" aria-hidden="true"></span> 顏色越深，這個縣市符合目前篩選的校系越多；點縣市會跳出那裡的學校。</p>
-    <p class="small muted">地圖標示學校本部，實際上課校區以簡章為準；金門、連江目前沒有收錄校系，地圖上不畫。</p>
+    <p class="small muted">地圖標示學校本部，實際上課校區以簡章為準；金門、連江離本島太遠，地圖上不畫，要找國立金門大學請按「離島」。</p>
   </div>
 
   <div class="school-map__side">
-    <h2 id="school-map-title">依地區找學校</h2>
+    <h2 id="school-map-title" data-jump-target>依地區找學校</h2>
     <p class="small muted">點地圖上的圓點，或用下面的按鈕選地區、選學校。</p>
     <div class="school-map__regions" role="group" aria-label="地區">
       <a data-feature-id="student-targets-region" class="button button--small {{ 'button--line' if region_filter else '' }}" data-region-button=""
@@ -82,7 +99,7 @@
         <select name="school" data-school-select>
           <option value="" data-all-label>{{ region_filter or "全部地區" }}的所有學校</option>
           {% for point in map_points %}
-          <option value="{{ point.school.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if point.school.name == school_filter %} selected{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>{{ point.school.name }}（{{ point.school.city }}，{{ point.programs|length }} 個校系）</option>
+          <option value="{{ point.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if point.name == school_filter %} selected{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>{{ point.school.name }}（{{ point.school.city }}，{{ point.programs|length }} 個校系）</option>
           {% endfor %}
         </select>
       </label>
@@ -97,7 +114,8 @@
       <p class="small muted">{{ school.region }} · {{ school.city }}{% if school.checked_on %} · 資料確認於 {{ school.checked_on }}{% endif %}</p>
       <ul class="school-card__links">
         {% if school.website_url %}<li><a href="{{ school.website_url }}" target="_blank" rel="noopener">學校官網 ↗</a></li>{% endif %}
-        {% if school.admission_url %}<li><a href="{{ school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a></li>{% endif %}
+        {% for page in channel_pages(school.name, channel_kinds) %}<li><a href="{{ page.url }}" target="_blank" rel="noopener">{{ page.label }} ↗</a></li>{% endfor %}
+        {% if school.admission_url %}<li><a href="{{ school.admission_url }}" target="_blank" rel="noopener">招生網站首頁 ↗</a></li>{% endif %}
         <li><a href="{{ url_for('student.schedule') }}">升學時程 →</a></li>
         <li><a href="{{ school_card.maps_url }}" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a></li>
       </ul>
@@ -123,7 +141,7 @@
       <h3 id="school-list-title"><span data-list-region>{{ region_filter or "全部地區" }}</span>的{{ "插大" if track == "transfer" else "二技" }}學校（<span data-list-count>{{ map_points|selectattr("region", "equalto", region_filter)|list|length if region_filter else map_points|length }}</span> 所）</h3>
       <ul class="school-list__items">
         {% for point in map_points %}
-        <li class="school-list__item" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>
+        <li class="school-list__item" data-region="{{ point.region }}"{% if loop.changed(point.region) and point.region in regions %} id="school-region-{{ regions.index(point.region) + 1 }}" data-jump-target{% endif %} data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>
           <div class="school-list__head">
             <a class="school-list__name" data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">{{ point.school.name }}</a>
             <span class="muted small">{{ point.region }} · {{ point.school.city }} · {{ point.programs|length }} 個校系</span>
@@ -131,7 +149,8 @@
           <p class="small school-list__departments">{{ point.programs|map(attribute="department_name")|unique|join("、") }}</p>
           <p class="small school-list__links">
             {% if point.school.website_url %}<a href="{{ point.school.website_url }}" target="_blank" rel="noopener">官網 ↗</a>{% endif %}
-            {% if point.school.admission_url %}<a href="{{ point.school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a>{% endif %}
+            {% for page in channel_pages(point.school.name, channel_kinds) %}<a href="{{ page.url }}" target="_blank" rel="noopener">{{ page.label }} ↗</a>
+            {% endfor %}{% if point.school.admission_url %}<a href="{{ point.school.admission_url }}" target="_blank" rel="noopener">招生網站首頁 ↗</a>{% endif %}
             <a data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">查看校系與設為目標 →</a>
           </p>
         </li>
@@ -175,8 +194,33 @@
   // 下面篩選選單改了「國立或私立」，地圖這邊跟著切
   document.addEventListener("target-filter:refresh", function () {
     var menuOwn = document.querySelector('select[data-filter-key="ownership"]');
-    if (menuOwn && menuOwn.value !== state.own) { apply({ region: state.region, school: state.school, own: menuOwn.value }, false); }
+    // 12-02：篩選選單把學校改回全部（國立私立、管道改了、原本的學校沒有校系）時，地圖也跟著放掉那所學校
+    var menuSchool = document.querySelector("[data-filter-school]");
+    var school = menuSchool ? menuSchool.value : state.school;
+    if (menuOwn && menuOwn.value !== state.own) { apply({ region: state.region, school: school, own: menuOwn.value }, school !== state.school); }
+    else if (school !== state.school) { apply({ region: state.region, school: school }, true); }
+    syncSchools();
   });
+  // 12-02 使用者錄影：關鍵字、招生管道等篩完，地圖旁的學校選單與清單仍列出沒有校系的學校，選了是 0 筆。
+  // 這裡依排行裡還剩的校系（關鍵字由伺服器篩、管道等由篩選選單標 data-filter-off）把沒有校系的學校藏起來；正在選的那所保留。
+  function hasRows(name) {
+    var rows = document.querySelectorAll("[data-ranking-list] > li[data-region]");
+    if (!rows.length) { return true; }
+    return Array.prototype.some.call(rows, function (li) { return li.getAttribute("data-school") === name && !li.hasAttribute("data-filter-off"); });
+  }
+  function syncSchools() {
+    var select = root.querySelector("[data-school-select]");
+    Array.prototype.forEach.call(select.options, function (o) {
+      if (o.value) { o.hidden = !(fits(o) && hasRows(o.value)) && o.value !== state.school; }
+    });
+    var list = root.querySelector("[data-school-list]"), count = 0;
+    list.querySelectorAll(".school-list__item").forEach(function (li) {
+      var link = li.querySelector("[data-school-link]");
+      var on = fits(li) && (!link || hasRows(link.getAttribute("data-school-link")));
+      li.hidden = !on; if (on) { count += 1; }
+    });
+    list.querySelector("[data-list-count]").textContent = count;
+  }
   function fits(el) {  // 地區與國立／私立都符合才顯示
     return (!state.region || el.getAttribute("data-region") === state.region) &&
            (!state.own || el.getAttribute("data-own") === state.own);
@@ -191,7 +235,31 @@
     svg.setAttribute("viewBox", box.map(function (v) { return v.toFixed(1); }).join(" "));
     var scale = box[3] / data.height;  // 放大時圓點跟著縮小，畫面上看起來一樣大
     circles.forEach(function (c) { c.setAttribute("r", (c.getAttribute("data-base-r") * scale).toFixed(2)); });
+    sizeHits();
     updateLevel(box);
+  }
+  // 12-01 走查 X12：圓點外觀不變，外圍看不見的可點範圍在畫面上至少 44px（半徑 22px），縮放時跟著重算
+  function sizeHits() {
+    var box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) { return; }
+    // 地圖保持比例縮放，以寬、高裡縮得比較多的那邊為準：畫面上 1px 等於幾個地圖單位
+    var unit = Math.max(current[2] / box.width, current[3] / box.height);
+    svg.querySelectorAll("circle.school-map__hit").forEach(function (c) {
+      var base = c.getAttribute("data-base-r") * (current[3] / data.height);
+      c.setAttribute("r", Math.max(base, 22 * unit).toFixed(2));
+    });
+  }
+  // 圓點很密時可點範圍會重疊：點下去改選離手指最近、而且在 22px 內的那個圓點
+  function nearestPin(event) {
+    var best = null, bestD = 23 * 23;
+    svg.querySelectorAll(".school-map__pin").forEach(function (pin) {
+      var dot = pin.querySelector(".school-map__dot");
+      var r = dot && dot.getBoundingClientRect();
+      if (!r || !r.width) { return; }
+      var dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2), d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = pin; }
+    });
+    return best;
   }
   function zoomTo(region) {
     animateTo((data.boxes[region] || data.full).split(" ").map(Number));
@@ -246,7 +314,7 @@
     return '<article class="school-card is-entering" id="school-card" aria-labelledby="school-card-title">' +
       '<h3 id="school-card-title">' + title + '</h3>' +
       '<p class="small muted">' + escapeHtml(school.region) + ' · ' + escapeHtml(school.city) + (school.checked ? ' · 資料確認於 ' + escapeHtml(school.checked) : '') + '</p>' +
-      '<ul class="school-card__links">' + link(school.website, "學校官網") + link(school.admission, "招生網站") +
+      '<ul class="school-card__links">' + link(school.website, "學校官網") + (school.pages || []).map(function (page) { return link(page.url, page.label); }).join("") + link(school.admission, "招生網站首頁") +
       '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(school.maps, "在 Google 地圖開啟") + '</ul>' +
       '<h4>這所學校的校系（' + school.programs.length + '）</h4><ul class="school-card__programs">' + programs + '</ul>' +
       '<p class="small muted">科系名稱有 ↗ 的可以直接開科系網站；沒有的請從學校官網找科系。</p>' +
@@ -300,6 +368,7 @@
     if (menuRegion) { menuRegion.value = state.region; }
     if (menuSchool) { menuSchool.value = state.school; }
     filterRanking();
+    syncSchools();
     if (push === true) {
       var url = new URL(window.location.href);
       url.searchParams.delete("program_id");
@@ -316,6 +385,7 @@
     var region = target.closest("[data-region-button]");
     var county = target.closest(".tw-county");
     var pin = target.closest(".school-map__pin");
+    if (pin && event.clientX) { pin = nearestPin(event) || pin; }
     var schoolLink = target.closest("[data-school-link]");
     var reset = target.closest("[data-map-reset]");
     var back = target.closest("[data-back-to-list]");
@@ -328,7 +398,11 @@
       // 先改下面篩選選單的「國立或私立」（校系清單一起篩），再更新地圖；順序反過來，選單重新整理時會把地圖切回去
       var menuOwn = document.querySelector('select[data-filter-key="ownership"]');
       if (menuOwn && menuOwn.value !== ownValue) { menuOwn.value = ownValue; menuOwn.dispatchEvent(new Event("change", { bubbles: true })); }
-      apply({ region: state.region, school: "", own: ownValue }, true);
+      // 12-02：已選的學校還符合新的國立／私立就保留（不符合的，上面篩選選單會改回全部學校並說明）
+      var keepSchool = Array.prototype.some.call(root.querySelectorAll(".school-map__pin"), function (p) {
+        return p.getAttribute("data-school") === state.school && (!ownValue || p.getAttribute("data-own") === ownValue);
+      }) ? state.school : "";
+      apply({ region: state.region, school: keepSchool, own: ownValue }, true);
       return;
     }
     if (region) { event.preventDefault(); apply({ region: region.getAttribute("data-region-button"), school: "" }, true); }
@@ -626,7 +700,7 @@
       '<summary><span class="map-school__name">' + escapeHtml(s.name) + '</span>' +
       '<span class="map-school__meta small muted">' + escapeHtml(s.city) + ' · ' + entry.rows.length + ' 個校系</span>' +
       '<span class="map-school__best">' + meter(best) + '<span class="small">最高 ' + pct(best) + '</span></span></summary>' +
-      '<div class="map-school__body"><ul class="map-school__links">' + link(s.website, "學校官網") + link(s.admission, "招生網站") +
+      '<div class="map-school__body"><ul class="map-school__links">' + link(s.website, "學校官網") + (s.pages || []).map(function (page) { return link(page.url, page.label); }).join("") + link(s.admission, "招生網站首頁") +
       '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(s.maps, "Google 地圖") + '</ul>' +
       '<ol class="map-school__programs">' + entry.rows.map(programHtml).join("") + '</ol></div></details>';
   }
@@ -776,6 +850,8 @@
   });
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", updateHeat); } else { updateHeat(); }
 
+  sizeHits();
+  window.addEventListener("resize", sizeHits);
   // 一進頁面就有選地區時，從全台灣放大過去（減少動態時直接顯示）
   if (state.region && !reduce) { setView(data.full.split(" ").map(Number)); zoomTo(state.region); }
 })();

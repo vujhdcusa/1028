@@ -15,14 +15,14 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
 
 from app.extensions import db
 from app.models import FormCategory, FormItem
-from app.services import form_library_service
+from app.services import form_library_service, upkeep_values
 
 ALLOWED_HOST = re.compile(r"(^|\.)ukn\.edu\.tw$", re.I)
 TIMEOUT_SECONDS = 15
@@ -47,7 +47,7 @@ class Source:
     teachers: bool = True
 
 
-# 2026-11-13 實際查過的頁面（學校網站改版時改這裡）
+# 2026-11-13 實際查過的頁面；網址改了由管理員在「規則與年度資料」頁換，這裡是預設
 SOURCES = [
     Source("im-internship", "資管科", "實習", "https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw", "items"),
     Source("im-project", "資管科", "專題", "https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw", "items"),
@@ -56,6 +56,14 @@ SOURCES = [
 ]
 
 
+# 功能 F-11｜共用程式
+def current_sources():
+    """SOURCES 換上管理員改過的網址。"""
+    return [replace(source, url=upkeep_values.url(f"form-{source.key}"))
+            if f"form-{source.key}" in upkeep_values.URLS else source for source in SOURCES]
+
+
+# 功能 F-11｜共用程式
 @dataclass
 class FoundForm:
     source: Source
@@ -110,6 +118,7 @@ class _Links(HTMLParser):
                 for link in self.links]
 
 
+# 功能 A-07、F-11｜共用程式
 def parse_links(html):
     parser = _Links()
     parser.feed(html)
@@ -128,6 +137,7 @@ class _SchoolOnlyRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+# 功能 C-06｜共用程式
 def fetch(url, limit=MAX_PAGE_BYTES):
     """實際連線（測試時換成假物件）：回傳 bytes；不是學校網域、太大或連不上丟 OSError。"""
     if not _allowed(url):
@@ -170,6 +180,7 @@ def _files_on(links, base):
     return files
 
 
+# 功能 F-11｜共用程式
 def discover(source, fetcher=None):
     """讀一個來源，回傳 [FoundForm]。"""
     fetcher = fetcher or fetch  # 呼叫時才取，測試替換 fetch 才會生效
@@ -215,11 +226,13 @@ def _filename(form, ext):
     return f"{form.title}.{ext}"
 
 
+# 讀寫的資料表：表單分類、表單項目、表單檔案版本、使用者帳號
+# 功能 F-11｜共用程式
 def sync(staff, fetcher=None, sources=None):
     """抓全部來源並寫進表單下載區（不 commit）。回傳結果摘要給科辦看。"""
     summary = {"new": [], "updated": [], "unchanged": 0, "errors": []}
     fetcher = fetcher or fetch
-    for source in sources or SOURCES:
+    for source in sources or current_sources():
         try:
             forms = discover(source, fetcher)
         except Exception as error:  # 單一來源失敗不影響其他來源
@@ -260,6 +273,7 @@ def sync(staff, fetcher=None, sources=None):
     return summary
 
 
+# 功能 F-11、F-13｜共用程式
 def approve(item, approver):
     """主任、副主任核准上架（不 commit）。"""
     item.is_published = True
@@ -267,6 +281,8 @@ def approve(item, approver):
     item.approved_at = datetime.now(timezone.utc)
 
 
+# 讀寫的資料表：表單項目
+# 功能 F-11、F-12、F-17｜共用程式
 def pending_items():
     """待核准上架：沒上架、也還沒有人核准過（下架過的不算）。"""
     return (FormItem.query.filter(FormItem.is_published.is_(False), FormItem.approved_at.is_(None))

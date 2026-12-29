@@ -69,6 +69,9 @@
 .as-v2 .assistant__msg p:last-child { margin-bottom: 0; }
 .as-v2 .assistant__msg ul, .as-v2 .assistant__msg ol { margin: 6px 0 0; padding-left: 1.2em; }
 .as-v2 .assistant__msg--bot { align-self: flex-start; background: var(--surface, #f1ebe2); color: var(--ink, #2b2622); border-bottom-left-radius: 6px; }
+/* 12-01 標示是 AI 回答（學弟妹以為是真人） */
+.assistant__aibadge { display: inline-block; padding: 0 6px; margin-right: 2px; border-radius: 6px; background: #2f6672; color: #fff; font-size: .75em; font-weight: 800; letter-spacing: .04em; vertical-align: .1em; }
+.assistant__aitag { margin: 0 0 4px; font-size: .75rem; font-weight: 700; color: #5b6f7a; }
 .as-v2 .assistant__msg--me { align-self: flex-end; justify-self: auto; background: var(--accent, #2f6672); color: var(--on, #fff); border-bottom-right-radius: 6px; white-space: pre-wrap; }
 .as-v2 .assistant__steps { color: var(--accent, #2f6672); font-size: var(--fs-xs, .8125rem); font-weight: 700; }
 .as-v2 .assistant__sources { color: var(--soft, #574e45); }
@@ -203,3 +206,10 @@ html.as-open { overflow: hidden; scrollbar-gutter: stable; }
   width: 3.25rem; height: 3.25rem; min-height: 3.25rem; padding: 0;
   justify-content: center; border-radius: 50%;
 }
+
+/* 各頁介紹泡泡（12-14，assistant-intro.js）：一句一句出現（不靠動畫，電腦慢也不會留白），外觀沿用導覽邀請 */
+body .tour-invite.as-intro { width: min(290px, calc(100vw - 24px)); justify-items: start; gap: 6px; padding: 14px 16px 8px; text-align: left; font-weight: 500; }
+.as-intro__line { margin: 0; line-height: 1.6; }
+.as-intro__line.is-wait { visibility: hidden; }  /* 先留好位置，泡泡大小才不會跳 */
+.as-intro__ask, .as-intro__name { font-weight: 800; }
+.as-intro .tour-invite__actions { align-self: end; justify-self: end; }

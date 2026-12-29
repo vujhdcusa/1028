@@ -1,3 +1,12 @@
+{# 功能 S-50 升學時程｜畫面
+   誰會看到：學生
+   網址：/student/schedule
+   程式在：app/routes/student.py 的 schedule()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 集中顯示招生或準備行程，供學生規劃時間。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -13,30 +22,48 @@
   <div class="record-card__actions mb-1">
     <a class="button button--small button--quiet" href="{{ url_for('student.target_list') }}">← 回目標校系</a>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching') }}">推薦排序</a>
-    <a class="button button--small button--line" href="#my-school-schedules">跳到我的校系時程 ↓</a>
   </div>
+  {# 12-02 使用者：原本只有「跳到我的校系時程 ↓」一顆，改成黏在頂端的區塊切換鈕（js/section-jumpbar.js） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#smonth-next-title">接下來</a><a href="#smonth-title">月曆</a><a href="#calendar-title">同步 Google 日曆</a><a href="#skill-title">技優甄審日程</a><a href="#my-title">我的校系時程</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
 
   {% include "partials/schedule_month.html" %}
 
   <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="按一下，把整份月曆同步到你的 Google 日曆。" data-tour-order="1">
-    <h2 id="calendar-title">同步到 Google 日曆</h2>
-    <div id="google-sync">
-    <p>按一下，就把上方月曆的全部行程（二技日程、各校日期、畢業檢核，以及你自己新增的行程）放進你的 Google 日曆。之後有新增或修改，再按一次就會更新，不會重複。</p>
+    <h2 id="calendar-title" data-jump-target>同步到我的 Google 日曆</h2>
+    <div id="google-sync" data-no-tip>
+    {# 2026-12-14 使用者：入口和用法講清楚。按鈕、標題、月曆上的選單都叫「同步到我的 Google 日曆」。 #}
+    <ol class="small">
+      <li>按下面的按鈕，用自己的 Google 帳號同意一次。</li>
+      <li>上方月曆的行程會全部放進你的 Google 日曆，回到這一頁會告訴你新增、更新了幾筆。</li>
+      <li>之後這裡有新增或修改，回來再按一次就會更新，不會重複。</li>
+    </ol>
     {% if google_ready %}
     <form method="post" action="{{ url_for('student.calendar_google') }}" class="mb-1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--block" type="submit">加入 Google 日曆</button>
+      <button class="button button--block" type="submit">同步到我的 Google 日曆</button>
     </form>
-    <p class="small muted">會在這個分頁開啟 Google 授權，選好帳號後自動回到這裡，並告訴你新增與更新了幾筆。你自己新增行程的標題與備註也會放進你的 Google 日曆，只有你本人看得到。</p>
     {% else %}
-    <button class="button button--block" type="button" disabled aria-describedby="google-off">加入 Google 日曆</button>
-    <p class="small muted" id="google-off">此站尚未啟用 Google 授權（管理員設定好 Google 憑證後，這裡就能按）。可以先用下方的下載或訂閱。</p>
+    <button class="button button--block" type="button" disabled aria-describedby="google-off">同步到我的 Google 日曆</button>
+    <p class="small muted" id="google-off">此站尚未啟用 Google 授權（管理員設定好 Google 憑證後，這裡就能按）。可以先用下面的訂閱網址或下載檔案。</p>
     {% endif %}
+    <p class="small muted">在這裡刪掉的行程，Google 日曆那邊不會跟著刪，要到 Google 日曆自己刪。你自己新增的行程只有你本人看得到。</p>
+    <style>#google-sync .table th, #google-sync .table td { padding: .45rem .7rem; text-align: left; vertical-align: top; } #google-sync .table-wrap { margin: .6rem 0; }</style>
+    <div class="table-wrap"><table class="table" aria-label="三種方式差在哪">
+      <thead><tr><th scope="col">方式</th><th scope="col">放進哪些行程</th><th scope="col">之後有變動</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">同步到我的 Google 日曆</th><td>全部，含我自己新增的行程</td><td>回來再按一次</td></tr>
+        <tr><th scope="row">訂閱網址</th><td>二技、目標校系、畢業檢核</td><td>會自己更新</td></tr>
+        <tr><th scope="row">下載 ICS 檔案</th><td>二技、目標校系、畢業檢核</td><td>不會更新，要重新下載</td></tr>
+      </tbody>
+    </table></div>
     </div>
     <details>
-      <summary>進階：下載檔案、訂閱網址、單筆加入</summary>
-      <h3 class="small">下載與訂閱</h3>
-      <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新（只含系統日程，不含你自己新增的行程）。</p>
+      <summary>其他方式：訂閱網址、下載檔案、單筆加入</summary>
+      <h3 class="small">訂閱網址</h3>
       <label for="calendar-subscription-url">私人訂閱網址</label>
       <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
       <ol class="small">
@@ -44,16 +71,14 @@
         <li>用電腦開啟 Google 日曆，在左側「其他日曆」旁按「＋」，選「透過網址新增」（也可能顯示「加入日曆網址」）。</li>
         <li>貼上網址，按「新增日曆」。</li>
       </ol>
-      <p class="small">也可以下載 ICS 檔案匯入日曆。下載的檔案只包含當下的系統日程。</p>
-      <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
-      <details>
-        <summary>管理私人訂閱網址</summary>
-        <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
+      <p class="small muted">管理私人訂閱網址：知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
         <form method="post" action="{{ url_for('student.calendar_reset') }}" data-confirm="確定要重設訂閱網址嗎？舊網址會立刻失效，已經訂閱的日曆要用新網址重新訂閱。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button button--small button--line" type="submit">重設網址</button>
         </form>
-      </details>
+      <h3 class="small">下載檔案</h3>
+      <p class="small">下載 ICS 檔案匯入日曆。下載的檔案只包含當下的系統日程。</p>
+      <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
       {% if calendar_events %}
       <h3 class="small">單筆加入（未來的系統日程）</h3>
       <ul class="plain-list">
@@ -72,7 +97,7 @@
 
   {% if skill %}
   <section class="sheet mb-1" id="skill-schedule" aria-labelledby="skill-title">
-    <div class="sheet__head"><h2 id="skill-title">{{ skill.year }} 學年度{{ skill.channel_label }}重要日程</h2></div>
+    <div class="sheet__head"><h2 id="skill-title" data-jump-target>{{ skill.year }} 學年度{{ skill.channel_label }}重要日程</h2></div>
     {% if skill.finished %}
     <p class="alert mb-1" role="status">這一屆已經結束。{{ skill.year + 1 }} 學年度的日程尚未公告（{{ checked_on }} 查詢官網）；去年的簡章在 {{ skill.events[0].start.strftime('%m/%d') }} 開放下載，可以先依下面的順序準備。</p>
     {% elif skill.next %}
@@ -97,7 +122,7 @@
 
   <datalist id="target-date-labels"><option value="報名截止"><option value="書面資料寄送截止"><option value="繳交報名費"><option value="面試／口試"><option value="筆試"><option value="放榜"><option value="報到"></datalist>
   <section class="sheet" id="my-school-schedules" aria-labelledby="my-title" data-tour="查看目標校系時程與官方招生網站。" data-tour-order="2">
-    <div class="sheet__head"><h2 id="my-title">我的目標校系看哪一份時程</h2></div>
+    <div class="sheet__head"><h2 id="my-title" data-jump-target>我的目標校系看哪一份時程</h2></div>
     {% if targets %}
     <ul class="plain-list">
       {% for target in targets %}
@@ -108,7 +133,8 @@
         {% else %}{{ target.channel_label }}時程依各校簡章，請看學校招生網站。
         {% endif %}
         <span class="smonth__links">{% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% endfor %}</span>
-        <div class="smonth__target-dates" data-target-dates>
+        {% set td = calendar_draft if calendar_draft and calendar_draft.target_id == target.id else none %}
+        <div class="smonth__target-dates" data-target-dates id="target-dates-{{ target.id }}">
           {% for row in target.dates %}
           <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date" data-confirm="確定要刪除「{{ row.title }}」嗎？刪除後無法復原。">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -116,17 +142,18 @@
             <button class="button button--small button--quiet" type="submit" aria-label="刪除 {{ row.title }}">刪除</button>
           </form>
           {% endfor %}
-          <details>
+          <details{% if td %} open{% endif %}>
             <summary>＋ 填入這個校系自己公布的日期（會出現在上方月曆）</summary>
             <form class="smonth__form" method="post" action="{{ url_for('student.target_date_save', target_id=target.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止"></label>
-              <label>開始日期<input name="day" type="date" required></label>
-              <label>結束日期（跨天才填）<input name="end_day" type="date"></label>
-              <label>時間（選填）<input name="time" type="time"></label>
-              <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳"></label>
-              <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址"></label>
-              <label>簡章頁碼（選填）<input name="source_page" type="number" min="1" max="9999" inputmode="numeric" placeholder="例如：7"></label>
+              {% if td %}<p class="flash flash--warn smonth__wide" role="alert"><span aria-hidden="true">!</span> {{ td.error }}</p>{% endif %}
+              <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止" value="{{ td.label if td else '' }}"></label>
+              <label>開始日期<input name="day" type="date" required min="{{ date_today }}" max="{{ date_max }}" value="{{ td.day if td else '' }}"></label>
+              <label>結束日期（跨天才填）<input name="end_day" type="date" min="{{ date_today }}" max="{{ date_max }}" value="{{ td.end_day if td else '' }}"></label>
+              <label>時間（選填）<input name="time" type="time" value="{{ td.time if td else '' }}"></label>
+              <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳" value="{{ td.note if td else '' }}"></label>
+              <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址" value="{{ td.source_url if td else '' }}"></label>
+              <label>簡章頁碼（選填）<input name="source_page" type="number" min="1" max="9999" inputmode="numeric" placeholder="例如：7" value="{{ td.source_page if td else '' }}"></label>
               <button class="button button--small" type="submit">加入月曆</button>
             </form>
           </details>

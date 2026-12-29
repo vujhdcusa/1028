@@ -1,0 +1,38 @@
+{# 功能 F-17 工作台、T-02 工作台｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：dashboard.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 12-01 使用者：導師這邊也要有統計圖。左邊方格圖＝班上學生的畢業門檻狀態（一格一位）；右邊橫條＝備審送審件數；一句判斷跟著數字變。
+   資料都是工作台原本就有的 grad（graduation_case_service.class_overview）、review_counts、attention，這裡只負責畫。純 SVG／HTML。 #}
+{% if grad and grad.total %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-attention.css') }}">
+{% set parts = [("gap", "有缺口", grad.gap), ("data", "資料待確認", grad.data), ("other", "修課中", grad.other), ("met", "已達門檻", grad.met)] %}
+{% set review_max = [review_counts.pending, review_counts.returned, review_counts.confirmed, 1]|max %}
+<section class="work-panel tchart" data-teacher-chart aria-labelledby="tchart-title">
+  <h2 id="tchart-title">班級一眼看</h2>
+  <div class="tchart__body">
+    {# 12-01 使用者要不同圖型：圓餅改成方格圖，一格＝一位學生，顏色＝畢業門檻狀態（有缺口排前面） #}
+    <figure class="tchart__waffle">
+      <div class="tchart__cells" role="img" aria-label="班上 {{ grad.total }} 位學生：{% for key, label, count in parts %}{{ label }} {{ count }} 位{% if not loop.last %}、{% endif %}{% endfor %}">
+        {%- for key, label, count in parts %}{% for _ in range(count) %}<i class="tchart__cell tchart__dot--{{ key }}" title="{{ label }}"></i>{% endfor %}{% endfor -%}
+      </div>
+      <figcaption><b>{{ grad.total }}</b> 位學生，一格一位</figcaption>
+    </figure>
+    <div class="tchart__side">
+      <ul class="tchart__legend">
+        {% for key, label, count in parts %}{% if count %}<li><i class="tchart__dot tchart__dot--{{ key }}" aria-hidden="true"></i>{{ label }} <b>{{ count }}</b></li>{% endif %}{% endfor %}
+      </ul>
+      {# 12-02 走查第 31 項：備審件數橫條和下面可點的「待審／已退回／已確認」卡重複，拿掉橫條 #}
+    </div>
+  </div>
+  <p class="tchart__say" data-teacher-say>
+    {#- 12-02 走查第 31 項：「幾件備審等你確認」最上面「今天有 N 件」已經寫了，這句不再重複 -#}
+    {%- if grad.gap %}畢業門檻有缺口的有 <b>{{ grad.gap }}</b> 位。
+    {%- elif grad.data %}沒有人有缺口；{{ grad.data }} 位的資料還沒補齊，判斷不出來。
+    {%- else %}目前沒有人有缺口。{% endif -%}
+  </p>
+</section>
+{% endif %}

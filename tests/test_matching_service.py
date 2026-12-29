@@ -63,8 +63,8 @@ def test_fit_is_the_same_number_as_gap_readiness(app):
 
     ranked = rank_programs(student, [program], conditions={})
 
-    # 10-30 新規則：證照 1 筆＝一半 → 40×0.5 + 60×0 = 20%；11-29 基本分 → 20 + 80×20% = 36
-    assert ranked[0]["fit"] == analyze_gap(student, program)["readiness"] == 36
+    # 10-30 新規則：證照 1 筆＝一半 → 40×0.5 + 60×0 = 20%（12-02 拿掉基本分）
+    assert ranked[0]["fit"] == analyze_gap(student, program)["readiness"] == 20
 
 
 def test_graduate_cannot_apply_to_fresh_graduate_only_program_and_is_listed_last(app):
@@ -152,7 +152,7 @@ def test_program_with_only_self_prepared_items_counts_unwritten_documents_as_zer
 
     ranked = rank_programs(student, [program], conditions={})
 
-    assert ranked[0]["fit"] == 20  # 11-29：沒寫自傳只有基本分 20
+    assert ranked[0]["fit"] == 0  # 12-02 拿掉基本分：沒寫自傳是 0%
     assert ranked[0]["reasons"]
 
 
@@ -334,9 +334,12 @@ SCHOOLS = {"國立臺北商業大學": "https://admis.ntub.edu.tw/"}
 def test_links_include_school_admission_site_and_joint_entry_for_skill_review_codes():
     links = admission_links(_program(), SCHOOLS)
 
-    assert [link["url"] for link in links] == ["https://admis.ntub.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
-    assert "國立臺北商業大學" in links[0]["label"]
-    assert "技優" in links[1]["label"]
+    # 2026-12-17 使用者：招生連結不能只到首頁，先連到那個管道的專頁，再列首頁
+    assert [link["url"] for link in links] == ["https://admis.ntub.edu.tw/p/403-1028-138.php", "https://admis.ntub.edu.tw/",
+                                               "https://www.jctv.ntut.edu.tw/enter/"]
+    assert links[0]["label"] == "國立臺北商業大學：二技技優"
+    assert links[1]["label"].endswith("招生網站首頁")
+    assert "技優" in links[2]["label"]
 
 
 def test_school_application_programs_without_numeric_code_only_link_the_school():
@@ -356,6 +359,16 @@ def test_unknown_school_still_gets_joint_entry_but_no_made_up_site():
     links = admission_links(_program(school="不存在大學"), SCHOOLS)
 
     assert [link["url"] for link in links] == ["https://www.jctv.ntut.edu.tw/enter/"]
+
+
+def test_corporate_full_name_in_prospectus_still_finds_school_site():
+    # 簡章寫法人全名、名錄寫一般校名（長庚、德育、慈濟、嘉藥 4 校）：招生網站連結也要找得到
+    schools = {"嘉南藥理大學": "https://www.cnu.edu.tw/"}
+
+    links = admission_links(_program(school="嘉藥學校財團法人嘉南藥理大學"), schools)
+
+    assert [link["url"] for link in links] == ["https://www.cnu.edu.tw/content.asp?fid=142&sid=966&id=1004",
+                                               "https://www.cnu.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
 
 
 def test_load_school_links_reads_csv(tmp_path):

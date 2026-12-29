@@ -1,19 +1,29 @@
+{# 功能 S-45 目標校系｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_targets.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 11-29 explorer_mode：all＝舊版（清單＋地圖切換）；list＝新版二技／插大頁只放清單；map＝新版「地圖找學校」只放地圖 #}
 {% set explorer_mode = explorer_mode if explorer_mode is defined else 'all' %}
 {% set track_word = "插大" if track == "transfer" else "二技" %}
+{% from "partials/weight_pie.html" import weight_pie %}
+{% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/application_limit.html" import application_limit %}
+{% from "partials/total_scoring.html" import total_scoring %}
+{% from "partials/program_notice.html" import program_notice, program_notice_tag %}
 {% if all_program_count %}
 <section class="target-explorer" aria-labelledby="target-explorer-title" data-target-mode="{{ explorer_mode }}" data-list-url="{{ url_for('student.target_list', track=track) }}">
   <div class="target-explorer__head">
     <div>
       {% if explorer_mode == "map" %}
-      <h2 id="target-explorer-title">{{ track_word }}學校地圖</h2>
+      <h2 id="target-explorer-title" data-jump-target>{{ track_word }}學校地圖</h2>
       <p class="small muted">點地區放大、點學校看有哪些校系；「看準備度」會帶你到{{ track_word }}頁加入目標。</p>
       {% elif explorer_mode == "list" %}
-      <h2 id="target-explorer-title">全部{{ track_word }}校系</h2>
-      <p class="small muted">依準備度排列，展開一列看採計比例，再決定要不要加入目標。</p>
+      <h2 id="target-explorer-title" data-jump-target>全部{{ track_word }}校系</h2>
       {% else %}
-      <h2 id="target-explorer-title">探索校系</h2>
-      <p class="small muted">比較其他校系的準備度，展開一列再看採計比例與加入目標。</p>
+      <h2 id="target-explorer-title" data-jump-target>探索校系</h2>
       {% endif %}
     </div>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track) }}">查看推薦依據</a>
@@ -31,12 +41,14 @@
   {% endif %}
   <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
-    <p class="small muted target-filter__hint">{% if explorer_mode == "map" %}篩選會套用到下方的地圖。{% elif explorer_mode == "list" %}篩選會套用到下方的清單。{% else %}篩選會同時套用到下方的清單和地圖。{% endif %}例如，選「中部」就能查看中部有哪些校系。</p>
     <div class="target-filter__result">
       <p aria-live="polite">符合 <strong data-filter-shown>{{ shown_total }}</strong>／<span data-filter-total>{{ programs|length }}</span> 個校系</p>
       <span class="target-filter__meter" aria-hidden="true"><span data-filter-meter style="width: {{ (shown_total * 100 / programs|length)|round|int if programs else 0 }}%"></span></span>
       <a class="small" href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear{% if not has_filter %} hidden{% endif %}>清除篩選</a>
     </div>
+    {# 12-02 篩選連動：上層改了、下層已選的值不成立時改回全部，這裡說一句為什麼（伺服器保底與瀏覽器即時切換共用） #}
+    {% set notes = filter_notes if filter_notes is defined else [] %}
+    <p class="small filter-cascade__note" data-explorer-note data-no-tip role="status"{% if not notes %} hidden{% endif %}>{{ notes|join(" ") }}</p>
     <div class="target-filter__search">
       <label>學校或科系關鍵字
         <input type="search" name="q" value="{{ search_query }}" maxlength="60" placeholder="例如：資訊管理、臺中、護理" data-target-search>
@@ -65,6 +77,11 @@
     {% endif %}
     <details class="target-filter__advanced"{% if has_filter and not search_query %} open{% endif %}>
       <summary>進階篩選</summary>
+      {# 12-02 使用者：「北部（43）」「中國科技大學（2）」括號裡的數字會被看成學校數，寫進「?」 #}
+      <details class="target-heading-help target-filter__help" data-info-tip>
+        <summary class="info-tip__btn" aria-label="選單括號裡的數字是什麼" title="選單括號裡的數字是什麼"><span aria-hidden="true">?</span></summary>
+        <div class="info-tip__body"><p>選單括號裡的數字是<b>符合目前條件的校系數</b>，不是學校數。例如「北部（43）」是北部有 43 個校系；「中國科技大學（2）」是這所學校有 2 個校系。同一個選單各項加起來，等於上一層的數字。</p></div>
+      </details>
       <div class="target-filter__menus">
       {% if regions %}
       <label>地區
@@ -76,7 +93,7 @@
       <label>學校
         <select name="school" data-filter-key="school" data-filter-school>
           <option value="">全部學校</option>
-          {% for point in map_points|sort(attribute="school.name") %}<option value="{{ point.school.name }}" data-label="{{ point.school.name }}" data-region="{{ point.region }}"{% if point.school.name == school_filter %} selected{% endif %}>{{ point.school.name }}</option>{% endfor %}
+          {% for point in map_points|sort(attribute="school.name") %}<option value="{{ point.name }}" data-label="{{ point.school.name }}" data-region="{{ point.region }}"{% if point.name == school_filter %} selected{% endif %}>{{ point.school.name }}</option>{% endfor %}
         </select>
       </label>
       {% endif %}
@@ -89,9 +106,11 @@
       </label>
       {% endfor %}
       <label class="target-filter__wide">直接找一個校系
-        <select name="program_id" id="target-program-filter">
+        {# 12-02：只列關鍵字、本科系條件下找得到的校系；地區、學校、管道等改了由 filter-cascade.js 依 data-p-* 即時縮小 #}
+        {% set choice_ids = program_choice_ids if program_choice_ids is defined else program_options|map(attribute="id")|list %}
+        <select name="program_id" id="target-program-filter" data-cascade-parent="region school {{ filter_options|map(attribute='name')|join(' ') }}" data-cascade-label="直接找一個校系">
           <option value="">全部校系</option>
-          {% for option in program_options %}<option value="{{ option.id }}"{% if program_filter == option.id|string %} selected{% endif %}>{{ option.school_name }} {{ option.department_name }}（{{ channels[option.id] }}{% if option.admission_category and option.admission_category != channels[option.id] %} · {{ option.admission_category }}{% endif %}{% if entry_grades[option.id] %} · {{ entry_grades[option.id] }}{% endif %}）</option>{% endfor %}
+          {% for option in program_options if option.id in choice_ids or program_filter == option.id|string %}<option value="{{ option.id }}" data-p-region="{{ program_region.get(option.id, '') }}" data-p-school="{{ option.school_name }}"{% for name, value in program_facets[option.id].items() %} data-p-{{ name }}="{{ value }}"{% endfor %}{% if program_filter == option.id|string %} selected{% endif %}>{{ option.school_name }} {{ option.department_name }}（{{ channels[option.id] }}{% if option.admission_category and option.admission_category != channels[option.id] %} · {{ option.admission_category }}{% endif %}{% if entry_grades[option.id] %} · {{ entry_grades[option.id] }}{% endif %}）</option>{% endfor %}
         </select>
       </label>
     </div>
@@ -157,6 +176,13 @@
     }
     function refresh() {
       var st = chosen(), n = 0;
+      // 12-02：新版清單頁沒有地圖，地區、學校改由這裡標 data-map-off（原本只看網址，選單改了排行不動）
+      if (!window.schoolMapApply) {
+        rows.forEach(function (li) {
+          li.toggleAttribute("data-map-off", (st.region && li.getAttribute("data-region") !== st.region) ||
+                                             (st.school && li.getAttribute("data-school") !== st.school) || false);
+        });
+      }
       rows.forEach(function (li) {
         var facetOn = facets.every(function (s) { return !s.value || li.getAttribute("data-f-" + key(s)) === s.value; });
         li.toggleAttribute("data-filter-off", !facetOn);
@@ -168,7 +194,11 @@
           if (num) { num.textContent = n + "."; }
         }
       });
-      document.querySelectorAll("[data-ranking-count]").forEach(function (c) { c.textContent = n; });
+      // 12-02：排行分成兩組（後面一組是關聯較低的科系）時，每組的校系數各算各的
+      document.querySelectorAll("[data-ranking-count]").forEach(function (c) {
+        var group = c.closest(".target-ranking__group");
+        c.textContent = group ? group.querySelectorAll("[data-ranking-list] > li:not([hidden])").length : n;
+      });
       if (shownNode.textContent !== String(n)) {
         shownNode.textContent = n;
         shownNode.classList.remove("is-changed"); void shownNode.offsetWidth; shownNode.classList.add("is-changed");
@@ -182,6 +212,9 @@
           var c = rows.filter(function (li) { return valueOf(li, k) === o.value && fits(li, st, k); }).length;
           o.textContent = o.getAttribute("data-label") + "（" + c + "）";
           o.disabled = c === 0 && !o.selected;
+          // 12-02 使用者錄影回報：關鍵字搜「國立臺北護理健康大學」、篩國立後，學校清單仍列出幾十所「（0）」（含私立），
+          // 選下去是 0 筆又擋住旁邊的欄位。0 筆的選項直接不列，正在選的那一個保留。
+          o.hidden = c === 0 && !o.selected;
         });
       });
       var url = new URL(window.location.href);
@@ -189,13 +222,27 @@
                 (url.searchParams.get("major") || "all") !== "all";
       form.querySelector("[data-filter-clear]").hidden = !any;
       var empty = document.querySelector("[data-filter-empty]");
-      if (empty) { empty.hidden = n > 0; }
+      if (empty) {
+        empty.hidden = n > 0;
+        // 12-02：0 筆時寫出是哪些條件，讓學生知道要放寬哪一個
+        var why = empty.querySelector("[data-filter-empty-why]");
+        if (why) {
+          var parts = selects.filter(function (s) { return s.value; }).map(function (s) {
+            return labelText(s) + "「" + s.options[s.selectedIndex].getAttribute("data-label") + "」";
+          });
+          var q = url.searchParams.get("q");
+          if (q) { parts.unshift("關鍵字「" + q + "」"); }
+          why.textContent = parts.length ? "目前的條件：" + parts.join("、") + "。把其中一個改回「全部」，" : "放寬一個條件試試，";
+        }
+      }
+      // 「直接找一個校系」跟著地區、學校、管道縮小（地圖改學校時不會觸發 change，這裡補算一次）
+      if (window.FilterCascade) { window.FilterCascade.refresh(form, null); }
       // 地圖的縣市深淺與彈出視窗跟著篩選結果更新（2026-11-16）
       document.dispatchEvent(new CustomEvent("target-filter:refresh"));
     }
     function push(clearMap) {
       var url = new URL(window.location.href);
-      facets.forEach(function (s) { s.value ? url.searchParams.set(key(s), s.value) : url.searchParams.delete(key(s)); });
+      (window.schoolMapApply ? facets : selects).forEach(function (s) { s.value ? url.searchParams.set(key(s), s.value) : url.searchParams.delete(key(s)); });
       if (clearMap) { url.searchParams.delete("region"); url.searchParams.delete("school"); }
       url.hash = "";
       window.history.pushState({ targetFilter: true }, "", url);
@@ -204,19 +251,65 @@
       rows = Array.prototype.slice.call(document.querySelectorAll("[data-ranking-list] > li[data-region]"));
       refresh();
     };
+    function labelText(s) {
+      var label = s.closest("label");
+      return label ? label.childNodes[0].textContent.trim() : "";
+    }
+    var noteNode = form.querySelector("[data-explorer-note]");
+    function say(text) { if (noteNode) { noteNode.textContent = text; noteNode.hidden = !text; } }
+    // 12-02 使用者錄影：上層（地區、國立私立、招生管道…）改了，其他欄位已選的值變成 0 筆時改回全部並說明，不留著 0 筆
+    function settle(changed) {
+      var st = chosen(), lost = [];
+      // 從最下層開始檢查（學校 → 管道等 → 地區），下層改回全部後上層通常就成立，不會一次清掉兩層
+      var order = selects.filter(function (s) { return key(s) === "school"; })
+        .concat(facets.slice().reverse(), selects.filter(function (s) { return key(s) === "region"; }));
+      order.forEach(function (s) {
+        if (s === changed || !s.value) { return; }
+        var k = key(s);
+        var c = rows.filter(function (li) { return valueOf(li, k) === s.value && fits(li, st, k); }).length;
+        if (c === 0) {
+          var text = s.options[s.selectedIndex].getAttribute("data-label");
+          s.value = "";
+          delete st[k];
+          lost.push(labelText(s) + "已改回「" + s.options[0].textContent.trim() + "」：「" + text + "」在目前的條件下沒有校系。");
+        }
+      });
+      say(lost.join(" "));
+      return lost.length;
+    }
     form.addEventListener("change", function (event) {
       var s = event.target.closest("select[data-filter-key]");
       if (!s) { return; }
       var region = form.querySelector("[data-filter-region]"), school = form.querySelector("[data-filter-school]");
       if (region && (s === region || s === school)) {
         var r = region.value, name = school.value;
-        if (s === region) { name = ""; }
-        else if (name) { r = school.options[school.selectedIndex].getAttribute("data-region"); }
-        if (window.schoolMapApply) { window.schoolMapApply(r, name); return; }  // 地圖負責放大、更新網址，再呼叫 refresh
+        if (s === region && name) {
+          // 已選的學校還在新地區裡就保留；不在就改回全部學校並說明（原本一改地區就無聲清掉）
+          var home = school.options[school.selectedIndex].getAttribute("data-region");
+          if (r && home !== r) {
+            say("學校已改回「全部學校」：「" + name + "」在" + home + "，不在「" + r + "」裡。");
+            name = "";
+          } else { say(""); }
+        } else if (s === school && name) { r = school.options[school.selectedIndex].getAttribute("data-region"); }
+        if (s === school) { say(""); }
+        if (window.schoolMapApply) { window.schoolMapApply(r, name); settleAfterMap(s); return; }  // 地圖負責放大、更新網址，再呼叫 refresh
+        if (s === region && !name) { school.value = ""; }
+        var kept = noteNode ? noteNode.textContent : "";
+        settle(s === region ? s : null);
+        if (kept && noteNode) { say((kept + " " + noteNode.textContent).trim()); }
+      } else {
+        settle(s);
       }
       refresh();
       push();
     });
+    function settleAfterMap(s) {
+      // 地圖改完地區、學校後，其他欄位（國立私立、管道…）若因此變成 0 筆，也一起改回全部
+      var before = noteNode ? noteNode.textContent : "";
+      var changed = settle(s === form.querySelector("[data-filter-region]") ? s : null);
+      if (before && noteNode) { say((before + " " + noteNode.textContent).trim()); }
+      if (changed) { refresh(); push(); }
+    }
     form.querySelector("[data-filter-clear]").addEventListener("click", function (event) {
       var url = new URL(window.location.href);
       // 關鍵字、單一校系、本科系切換是伺服器篩掉的，要重新載入才拿得回來
@@ -230,7 +323,7 @@
     });
     window.addEventListener("popstate", function () {
       var url = new URL(window.location.href);
-      facets.forEach(function (s) {
+      (window.schoolMapApply ? facets : selects).forEach(function (s) {
         var v = url.searchParams.get(key(s)) || "";
         s.value = Array.prototype.some.call(s.options, function (o) { return o.value === v; }) ? v : "";
       });
@@ -244,20 +337,25 @@
   {# 地圖頁：清單留在頁面裡（地圖的篩選與計數要用），但不顯示 #}
   <div id="target-list-panel"{% if explorer_mode == "map" %} hidden{% endif %}>
   {% if programs %}
-  <p class="small muted mb-1">全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
+  {# 12-01 減字：清單的說明收成一塊，點開才看 #}
+  <details class="small muted mb-1" data-list-help>
+    <summary>怎麼看這份清單？</summary>
+    <p>全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；和你的科別關聯較低的科系（例如護理、美容）另外列在後面一組；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
+    <p>展開一列看採計比例，再決定要不要加入目標。上方的篩選會套用到這份清單，例如選「中部」就能查看中部有哪些校系。百分比是資料準備度，並非錄取機率。</p>
+  </details>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">
     <div class="target-ranking__head">
-      <h2 id="target-ranking-title">準備度排行</h2>
-      <p class="small muted">點開校系看細節；百分比是資料準備度，並非錄取機率。</p>
+      <h2 id="target-ranking-title" data-jump-target>準備度排行</h2>
     </div>
     {% for group in program_groups %}
     <div class="target-ranking__group">
       {% set shown = namespace(n=0) %}
       <h3>{{ group.label }} <span class="muted small"><span data-ranking-count>{{ group.programs|rejectattr("id", "in", hidden_program_ids)|list|length }}</span> 個校系</span></h3>
-      {% if group.programs %}<ol class="target-ranking__list" data-ranking-list>
+      {% if group.programs %}<ol class="target-ranking__list" data-ranking-list{% if not has_filter and explorer_mode != "map" and not (added_program is defined and added_program) and group.programs|length > 10 %} data-collapsed{% endif %}>
       {% for program in group.programs %}
       {% set gap = gaps[program.id] %}
-      {% set chosen = program.id in selected %}
+      {% set favorite = program.id in (favorite_ids|default([])) %}
+      {% set chosen = program.id in selected and not favorite %}
       {% set is_hidden = program.id in hidden_program_ids %}
       {% if not is_hidden %}{% set shown.n = shown.n + 1 %}{% endif %}
       {# data-region、data-school：地圖不換頁切換時用來篩選（2026-11-13）；hidden 讓沒有 JavaScript 時也篩得對 #}
@@ -267,54 +365,97 @@
       <li data-region="{{ program_region.get(program.id, '') }}" data-school="{{ program.school_name }}" data-readiness="{{ gap.readiness if gap.readiness is not none else '' }}" data-missing="{{ hint.missing }}" data-next="{{ hint.next }}" data-gain="{{ hint.gain }}"{% for name, value in program_facets[program.id].items() %} data-f-{{ name }}="{{ value }}"{% endfor %}{% if program.id in map_hidden_ids %} data-map-off{% endif %}{% if program.id in filter_hidden_ids %} data-filter-off{% endif %}{% if is_hidden %} hidden{% endif %}>
         <details class="target-program" id="target-program-{{ program.id }}"{% if program_filter == program.id|string or (added_program|default("")) == program.id|string %} open{% endif %}>
           <summary class="target-ranking__row target-program__summary">
-            <span class="target-ranking__name"><span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{% if chosen %} <span class="tag tag--info">已選</span>{% endif %}</span>
+            <span class="target-ranking__name">{{ weight_pie(gap, mini=True) }}<span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{{ program_notice_tag(program) }}{% if chosen %} <span class="tag tag--info">{{ "志願序" if track == "twotech" else "已選" }}</span>{% elif favorite %} <span class="tag" data-favorite-tag>♥ 已收藏</span>{% endif %}</span>
             <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
             <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }} {{ channels[program.id] }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
-            <span class="target-program__hint">查看採計與操作 ↓</span>
+            <span class="target-program__hint" title="查看採計與操作" aria-label="查看採計與操作">展開 ↓</span>
           </summary>
           <div class="target-program__detail">
-            {% if (added_program|default("")) == program.id|string and chosen %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續加下一個，或按下面「看還缺什麼」。</p>{% endif %}
-            <div>
+            {{ program_notice(program) }}
+            {% if (added_program|default("")) == program.id|string and (chosen or favorite) %}<p class="flash target-program__added" role="status">{% if request.args.get("already") %}這個校系已經在{{ "收藏" if favorite else ("志願序" if track == "twotech" else "插大目標") }}裡，沒有重複加入。{% else %}{{ "已加入收藏" if favorite else ("已加入志願序" if track == "twotech" else "已加入插大目標") }}。可以繼續加下一個，或按「看還缺什麼」。{% endif %}</p>{% endif %}
+            {% if (added_program|default("")) == program.id|string and chosen %}{% for row in over_school_limit|default([]) if row.school == program.school_name %}<p class="notice" data-school-limit role="note">{{ row.text }}</p>{% endfor %}{% endif %}
+            {# 12-02 走查（清單第 19 項）：展開後卡片高 3330px，按鈕移到展開後第一行 #}
+            {# 12-02 使用者定案：「設為目標校系」改成「加入志願序」（主要，最多 5 所）＋「加入收藏」（次要，不限數量） #}
+            {% set prefs_full = track == "twotech" and selected_programs|length >= preference_limit %}
+            <div class="target-program__actions target-program__actions--top">
+              {% if chosen %}
+              <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
+              {% for form in school_form_links(program) %}<a class="button button--small" data-online-form href="{{ form.url }}">填{{ form.label }}</a>{% endfor %}
+              {% if track == "twotech" %}
+              <form method="post" action="{{ url_for('student.target_to_favorite', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">移回收藏</button></form>
+              {% else %}
+              <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消插大目標</button></form>
+              {% endif %}
+              {% elif track == "twotech" %}
+              {% if not prefs_full %}
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small" type="submit" data-add-preference>加入志願序</button></form>
+              {% endif %}
+              {% if favorite %}
+              <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small button--quiet" type="submit">移除收藏</button></form>
+              {% else %}
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="list" value="favorite"><button class="button button--small{{ ' button--line' if not prefs_full }}" type="submit" data-add-favorite>♡ 加入收藏</button></form>
+              {% endif %}
+              {% if prefs_full %}<p class="small muted" data-no-tip>志願序已滿 {{ preference_limit }} 所，可以先收藏。</p>{% endif %}
+              {% else %}
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit">加入插大目標</button></form>
+              {% endif %}
+              {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
+            </div>
+            {# 12-13 使用者：「每所學校排版都只能集中在一個小格子」——按鈕橫排在最上面，內容用滿整張卡：左邊配分、右邊簡章提醒 #}
+            <div class="target-program__cols">
+              <div class="target-program__main">
+              <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
-              {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
-              <h4>採計項目</h4>
+              {{ application_limit(program, with_css=False) }}
+              {{ total_scoring(program) }}{# 12-14 使用者：筆試、面試佔多少也要看得到 #}
+              {% if program.admission_category == "日間部申請入學" and not total_of(program) %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
+              {% if gap["items"] or not total_of(program) %}<h4>{{ "書面審查看哪些" if total_of(program) else "採計項目" }}</h4>{% endif %}
               {% if gap["items"] %}
+              {{ weight_pie(gap) }}
               <ul class="target-program__weights">
                 {% for item in gap["items"] %}<li><span>{{ item.name }}{% if item.requirement %}<small class="muted" data-requirement>{{ item.requirement }}</small>{% endif %}</span><strong>{{ item.weight }}%</strong></li>{% endfor %}
               </ul>
-              {% if program.highlights %}
+              {% endif %}
+              </div>
+              {% if gap["items"] %}
+              {# 12-02 使用者決定：附簡章官方配分的頁碼連結與截圖；上面已列配分，這裡不再畫一次表 #}
+              {{ official_scoring(program, table=False, with_css=False) }}
+              {% elif total_of(program) %}<p class="small muted">書面審查各項佔多少，簡章沒有寫清楚，或這個系不看書面審查，請以簡章為準。</p>
+              {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
+              </div>
+              {% if gap["items"] %}
+              <div class="target-program__more">
+              {% set plain_highlights = (program.highlights or [])|rejectattr("kind", "in", ["notice", "total"])|list %}
+              {% if plain_highlights %}
               <div class="target-program__highlights" data-highlights>
                 <h4>簡章重點提醒</h4>
-                <ul>{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}<small class="muted">（{{ h.page }}）</small>{% endif %}</li>{% endfor %}</ul>
+                <ul>{% for h in plain_highlights %}<li>{{ h.text }}{% if h.page %}<small class="muted">（{{ h.page }}）</small>{% endif %}</li>{% endfor %}</ul>
               </div>
               {% endif %}
               {% include "partials/portfolio_tips.html" %}
-              {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
-            </div>
-            <div class="target-program__actions">
-              {% if chosen %}
-              <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
-              <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消目標校系</button></form>
-              {% else %}
-              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if track == "twotech" and selected_programs|length >= preference_limit %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if track == "twotech" and selected_programs|length >= preference_limit else "設為目標校系" }}</button></form>
+              </div>
               {% endif %}
-              {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
             </div>
           </div>
         </details>
       </li>
       {% endfor %}
-      </ol>{% else %}<p class="small muted">目前沒有這類校系。</p>{% endif %}
+      </ol>
+      {# 12-01 減字：預設只列前 10 所，其餘按一下才展開；篩選或從地圖跳過來時自動展開 #}
+      {% if not has_filter and explorer_mode != "map" and not (added_program is defined and added_program) and group.programs|length > 10 %}<p class="mt-1" data-show-all-wrap><button type="button" class="button button--small button--line" data-show-all-programs>看全部 {{ group.programs|length }} 個校系</button></p>{% endif %}
+      {% else %}<p class="small muted">目前沒有這類校系。</p>{% endif %}
     </div>
     {% endfor %}
   </section>
-  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。放寬一個條件試試，或<a href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
+  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。<span data-filter-empty-why>放寬一個條件試試，</span>或<a href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
   {% else %}
-  <div class="paper-empty" id="target-programs"><p>沒有符合目前篩選條件的校系。</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
+  <div class="paper-empty" id="target-programs"><p>{% if search_query %}關鍵字「{{ search_query }}」{% if major_filter != 'all' %}在{{ '本科系' if major_filter == 'home' else '非本科系' }}裡{% endif %}找不到校系：換個關鍵字（例如只打學校簡稱或科系名稱），或查看全部校系。{% elif major_filter != 'all' %}{{ '本科系' if major_filter == 'home' else '非本科系' }}目前沒有校系，改看全部校系。{% else %}沒有符合目前篩選條件的校系。{% endif %}</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
   {% endif %}
   <button type="button" class="button button--small button--line mt-1" data-target-more hidden>顯示更多校系</button>
   </div>
-  <script src="{{ url_for('static', filename='js/target-views.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/application-limit.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/official-scoring.css') }}">{# 12-02 簡章官方配分區塊的樣式，整份清單只載入一次 #}
+  <script src="{{ url_for('static', filename='js/target-views.js', v='scroll-1224b') }}" defer></script>
 </section>
 {% else %}
 <div class="paper-empty" id="target-programs">
@@ -322,3 +463,24 @@
   <div class="record-card__actions"><a class="button button--small" href="{{ url_for('main.student_dashboard') }}">先整理我的資料</a></div>
 </div>
 {% endif %}
+<script>
+  /* 12-01 減字：校系清單預設只列前 10 所。按「看全部」、動到篩選、或網址帶著某一列的位置時，全部展開。 */
+  (function () {
+    function openAll() {
+      document.querySelectorAll("[data-ranking-list][data-collapsed]").forEach(function (l) { l.removeAttribute("data-collapsed"); });
+      document.querySelectorAll("[data-show-all-wrap]").forEach(function (p) { p.hidden = true; });
+    }
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("[data-show-all-programs], [data-session-pick], [data-target-view]")) { openAll(); }
+    });
+    var form = document.querySelector("[data-target-filter]");
+    if (form) { form.addEventListener("input", openAll); form.addEventListener("change", openAll); }
+    function byHash() {
+      var id = location.hash.slice(1);
+      var el = id && document.getElementById(id);
+      if (el && el.closest("[data-ranking-list]")) { openAll(); el.scrollIntoView(); }
+    }
+    window.addEventListener("hashchange", byHash);
+    byHash();
+  })();
+</script>

@@ -11,11 +11,11 @@
 
 from flask import url_for
 
-from app.models import SourceDocument, StudentTarget
+from app.models import SourceDocument
 from app.services.gap_service import ALL_LABELS, analyze_gap
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
-from app.services import student_review_status
+from app.services import student_review_status, target_preferences
 
 STEP_TITLES = ["選目標校系", "收集資料", "補齊缺件", "導師確認與下載"]
 
@@ -27,11 +27,16 @@ def _add_link(category):
     return url_for("student.portfolio_new", category=category)
 
 
+# 學生的整體進度（待確認文件、歷程完成度）
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件、學生升學目標
+# 功能 S-12｜共用程式
 def student_progress(user):
     journey = build_journey(user)
     pending_docs = SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
-    target = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at, StudentTarget.id).first()
+    # 12-02 夜：主線的目標是第 1 志願（和志願序頁同一個順序），原本是最早加入的那一所；收藏不算
+    shown = target_preferences.display_rows(user)
+    target = shown[0][0] if shown else None
     program = target.program if target else None
     gap = analyze_gap(user, program, journey) if program else None
     review = latest_review(user, program) if program else None

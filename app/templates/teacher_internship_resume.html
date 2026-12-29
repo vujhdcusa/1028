@@ -1,3 +1,12 @@
+{# 功能 T-12 看學生實習履歷｜畫面
+   誰會看到：導師
+   網址：/teacher/students/<int:student_id>/internship-resume
+   程式在：app/routes/teacher.py 的 internship_resume_view()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 供導師檢視獲准查閱的學生實習履歷。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -16,7 +25,7 @@
   </header>
   {% if share_note %}
   <section class="work-panel" data-resume-share-note><p class="muted">{{ share_note }}；{{ student.display_name }} 升上去之前，實習履歷只有學生自己看得到。</p></section>
-  {% elif not saved and not drafts.has_content(draft) %}
+  {% elif not saved and not drafts.has_content(draft) and not uploads %}
   <section class="work-panel"><p class="muted">學生還沒有儲存過實習履歷。</p></section>
   {% else %}
   <section class="work-panel" data-teacher-resume data-tour="查看學生填寫的基本資料。" data-tour-order="1">
@@ -32,6 +41,13 @@
     </dl>
     {{ pic(draft.photo) }}
   </section>
+  {% if uploads %}
+  <section class="work-panel" data-teacher-resume-uploads>
+    <h2>學生上傳的版本（{{ uploads|length }} 份）</h2>
+    <p class="small muted">學生下載 Word 改好後自己上傳的檔案，新的在上面；舊的都保留。</p>
+    <ul>{% for row in uploads %}<li><a href="{{ url_for('teacher.internship_resume_upload_view', student_id=student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('teacher.internship_resume_upload_file', student_id=student.id, upload_id=row.id) }}">下載</a>）</small></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
   {% if saved %}
   <section class="work-panel" data-tour="查看自傳與所選資料，提供學生建議。" data-tour-order="2">
     <h2>自傳與放進去的資料</h2>
@@ -41,6 +57,10 @@
     {% for key, title in [("family", "家庭生活"), ("study", "求學經過、社團活動"), ("skill", "個人專長、簡要經歷"), ("future", "未來生涯規劃")] %}
     <h3 class="h3 mt-1">{{ title }}</h3>
     <p class="version-text">{{ saved.texts.get(key) or "（空白）" }}</p>
+    {% endfor %}
+    {% for extra in saved.get("extras") or [] %}
+    <h3 class="h3 mt-1">{{ extra.title or "（學生自己加的段落）" }}</h3>
+    <p class="version-text">{{ extra.text or "（空白）" }}</p>
     {% endfor %}
     <p class="small muted">放進去的證照 {{ saved.credentials|length }} 筆、經歷 {{ saved.experiences|length }} 筆（內容見下載的 Word）。</p>
     {% endif %}
@@ -56,9 +76,9 @@
     <h2>圖片</h2>
     {% if draft.transcript %}<h3 class="h3">成績單</h3>{% for ref in draft.transcript %}{{ pic(ref) }}{% endfor %}{% endif %}
     {% set certs = draft.certimg|selectattr("image")|list + draft.certimg|selectattr("name")|rejectattr("image")|list %}
-    {% if certs %}<h3 class="h3 mt-1">證照</h3>{% for entry in certs %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.name }}</figcaption></figure>{% endfor %}{% endif %}
+    {% if certs %}<h3 class="h3 mt-1">證照</h3><div class="resume-pics">{% for entry in certs %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.name }}</figcaption></figure>{% endfor %}</div>{% endif %}
     {% set contests = draft.contest|selectattr("image")|list + draft.contest|selectattr("caption")|rejectattr("image")|list %}
-    {% if contests %}<h3 class="h3 mt-1">競賽</h3>{% for entry in contests %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.caption }}</figcaption></figure>{% endfor %}{% endif %}
+    {% if contests %}<h3 class="h3 mt-1">競賽</h3><div class="resume-pics">{% for entry in contests %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.caption }}</figcaption></figure>{% endfor %}</div>{% endif %}
     {% if not draft.transcript and not certs and not contests %}<p class="muted">沒有放圖片。</p>{% endif %}
   </section>
   <section class="work-panel">

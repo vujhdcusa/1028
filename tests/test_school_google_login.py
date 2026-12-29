@@ -82,6 +82,19 @@ def test_google_login_updates_display_name_from_verified_profile():
     assert "真實姓名" in client.get('/student/dashboard').get_data(as_text=True)
 
 
+def test_google_login_drops_student_number_glued_to_school_profile_name():
+    # 11-30 使用者：學校 Google 帳號的顯示名稱是「姓名＋學號」，系統只留姓名（僅為測試資料）
+    for google_name in ("測試學生111534107", "111534107測試學生", "測試學生 111534107", "測試學生（111534107）"):
+        claims = {"sub": "google-student-107", "email": SCHOOL_EMAIL,
+                  "email_verified": True, "hd": "stu.ukn.edu.tw", "name": google_name}
+        app, _ = school_app(FakeGoogleLogin(claims))
+        client = app.test_client()
+        params = parse_qs(urlparse(client.get("/auth/google").location).query)
+        client.get(f"/auth/google/callback?state={params['state'][0]}&code=test-code")
+        with app.app_context():
+            assert User.query.filter_by(username="111534107").one().display_name == "測試學生", google_name
+
+
 def test_google_login_rejects_invalid_state_without_exchanging_code():
     app, google = school_app()
     client = app.test_client()

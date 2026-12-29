@@ -19,6 +19,7 @@ from app.models import AiDailyUsage
 SCHOOL = "school"
 
 
+# 功能 S-06、S-53、S-66、S-69｜共用程式
 class QuotaExceeded(RuntimeError):
     """今天學校金鑰的次數用完了。訊息是給學生看的中文。"""
 
@@ -37,6 +38,8 @@ def _used(user, today):
     return row.count if row else 0
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 S-66、S-67｜共用程式
 def remaining(user, today=None):
     """今天還能用幾次；不限次數的角色回傳 None。"""
     if user.role != "student" or _unlimited():
@@ -44,11 +47,14 @@ def remaining(user, today=None):
     return max(_limit() - _used(user, today or date.today()), 0)
 
 
+# 功能 S-06、S-53、S-66、S-69｜共用程式
 def exceeded_message():
     return (f"今天學校 AI 的 {_limit()} 次已經用完了，明天會恢復。"
             "想繼續用，可以在下方貼上自己的 Gemini 金鑰（只用這一次，不會儲存）。")
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 S-06、S-53、S-66、S-69｜共用程式
 def consume(user, today=None):
     """學生用學校金鑰前先扣一次；用完時丟 QuotaExceeded。不限次數時直接返回。"""
     if user.role != "student" or _unlimited():
@@ -71,6 +77,8 @@ def consume(user, today=None):
     db.session.flush()
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 S-06｜共用程式
 def refund(user, today=None):
     """AI 沒有產生結果時退回剛扣的一次（不在同一個交易裡、沒辦法 rollback 時用）。"""
     if user.role != "student":

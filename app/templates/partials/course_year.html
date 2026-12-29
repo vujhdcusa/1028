@@ -1,0 +1,10 @@
+{# 12-28 大測試 F-27：成績的「學年」欄有時存年級（1～5）、有時存民國學年度，畫面上寫 1、2、3 和上面「114下」對不起來。
+   統一寫成「專二（114）」：年級在前、學年度在括號裡；沒有入學學年度就只寫其中一個。換算方式和畢業門檻用的一樣（入學學年度＋年級−1）。 #}
+{% macro year_text(value, admission) -%}
+  {%- set names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"} -%}
+  {%- if value is none -%}—
+  {%- elif value <= 5 -%}{{ names.get(value, value) }}{% if admission %}（{{ admission + value - 1 }}）{% endif %}
+  {%- elif admission and (value - admission + 1) in names -%}{{ names[value - admission + 1] }}（{{ value }}）
+  {%- else -%}{{ value }} 學年度
+  {%- endif -%}
+{%- endmacro %}

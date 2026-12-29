@@ -61,6 +61,7 @@ VALUED_WEIGHT = 30  # 比重最高的項目，以及比重達到這個百分比�
 MIN_OWN_CHARS = 10  # 少於這個字數不算「用自己的話寫過」
 
 
+# 功能 S-53、S-66、S-67、S-69｜共用程式
 def guided_questions(program):
     """自傳引導題目：先列簡章評分項目（比重高到低），再列原本的共通題。
 
@@ -91,6 +92,7 @@ def guided_questions(program):
     return ordered + base
 
 
+# 功能 S-53、S-66、S-69｜共用程式
 def own_words_problem(program, answers):
     """學生還沒用自己的話寫夠就回傳提示文字（不能產生草稿）；可以產生時回傳 None。"""
     questions = guided_questions(program)
@@ -127,6 +129,9 @@ PARAGRAPH_SCHEMA = {
 }
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-19、S-53、S-57、S-59、S-60、S-63、S-64、S-65、S-66、S-67、S-68、S-69｜共用程式
+# 功能 T-19｜共用程式
 def build_facts(student, program):
     """把學生已確認的資料整理成編號事實，並附上目標校系的評分項目與加權。
 
@@ -138,6 +143,9 @@ def build_facts(student, program):
     for course in package_exclusion.keep_courses(
             LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
             .order_by(LearningCourseRecord.id), required):
+        # 12-24 回報：不及格的課被寫進自傳 → 低於 60 分、或註記不及格的課不給 AI，也不當自傳材料
+        if course.acquisition_status == "not_passed":
+            continue
         score = f"{course.score} 分" if course.score is not None else (course.status_mark or "")
         lines.append({
             "text": f"成績：{course.course_name}（{course.year_for_placement or '?'} 年級，{score}）",
@@ -148,7 +156,9 @@ def build_facts(student, program):
             CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
             .order_by(CredentialRecord.id), required):
         lines.append({
-            "text": f"證照：{credential.credential_name}" + (f"（{credential.level}）" if credential.level else ""),
+            "text": f"證照：{credential.credential_name}" + (f"（{credential.level}）" if credential.level else "")
+                    + "".join(f"；{name}：{value}" for name, value in (
+                        ("準備時最難的地方", credential.challenge), ("學到", credential.learned)) if value),
             "evidence_id": f"credential:{credential.id}",
             "evidence_type": "credential",
         })
@@ -176,6 +186,8 @@ def build_facts(student, program):
     return {"items": items, "weights": weights}
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-66、S-67｜共用程式
 def strength_inventory(student, program=None):
     """按現有類別盤點已確認資料；數量並非能力評分。有指定校系時，不列學生選擇不放進備審的資料。"""
     required = package_exclusion.required_keys(program) if program else None
@@ -203,6 +215,7 @@ GENERAL_COURSE_WORDS = ("勞作", "體育", "班會", "週會", "周會", "團�
 TOP_COURSES = 5
 
 
+# 功能 S-57、S-61、S-66、S-67｜共用程式
 def credential_label(credential):
     """證照名稱加上級別（同名證照才分得出來），名稱已含級別就不重複。"""
     name = credential.credential_name
@@ -232,6 +245,8 @@ def _course_summary(courses):
     return items
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-57｜共用程式
 def custom_contents(student, program):
     """依加權列出已確認的具體佐證；保留資料來源供學生核對。"""
     from app.services.gap_service import chapter_order
@@ -256,6 +271,8 @@ def custom_contents(student, program):
         chapter["evidence"] = evidence
     return chapters
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-57、S-59｜共用程式
 def build_evidence_package(student, program):
     """為指定校系整理學生已確認、可追溯來源的最小證據包。"""
     facts = build_facts(student, program)
@@ -319,9 +336,81 @@ def _prompt(student, program, facts, answers, questions=None):
 """
 
 
+# 12-24 回報 F-462：AI 把「66 分，未列入成績亮點」寫進初稿。低分的課乾脆不給它看，它就不會去解釋為什麼沒寫
+MENTION_SCORE = 75
+_COURSE_SCORE = re.compile(r"^成績：.*，(\d+(?:\.\d+)?) 分）$")
+
+
+# 功能 S-66、S-67｜共用程式
+def _worth_mentioning(fact):
+    """一鍵初稿的提示詞要不要列這筆資料；學生自己的素材清單不受影響。"""
+    score = _COURSE_SCORE.match(fact["text"])
+    return not score or float(score.group(1)) >= MENTION_SCORE
+
+
+def _auto_prompt(student, program, facts, answers, questions=None):
+    """AI 一鍵寫初稿（使用者 2026-12-02 決定）：學生不用先回答題目，AI 用已確認的資料寫成完整段落。
+
+    和 _prompt 的差別：可以把資料寫成通順的句子；但資料裡沒有的數字、分工、過程、心得、對方課名一樣不准編，
+    缺的地方留【請補：…】讓學生自己補。學生以前寫過的回答有就一起用。
+    """
+    from app.services.autobiography_style import CLICHES
+
+    known = known_identities()
+    questions = questions or guided_questions(program)
+    fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
+                           for fact in facts["items"] if _worth_mentioning(fact)) or "（沒有資料）"
+    weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
+    requirements = "\n".join(
+        f"- {item.source_item_name}：{item.requirement.strip()}"
+        for item in program.items if (getattr(item, "requirement", None) or "").strip()
+    ) or "（此校系尚未收錄具體繳交要求，沿用一般草稿格式。）"
+    budgets = paragraph_budgets(program, questions)
+    outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
+    answered = [question for question in questions if (answers.get(question["key"]) or "").strip()]
+    answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers[question['key']], known)}"
+                             for question in answered) or "（學生還沒寫過任何回答）"
+    cliches = "、".join(CLICHES)
+    return f"""你是五專資管科學生的自傳編輯。學生還沒動筆，請用下面「學生已確認的資料」替他寫一份申請「{program.school_name} {program.department_name}」的自傳初稿，讓他有東西可以改。
+
+規則：
+1. 繁體中文（臺灣用語）、第一人稱，口氣像五專生自己寫的，樸實、不誇大。
+2. 只能使用下面的「學生資料」和「學生回答」。不得編造任何獎項、分數、名次、證照、職位、經歷。
+3. 可以把資料寫成完整通順的句子（做過什麼、拿到什麼、資料上寫的名稱與成績）。
+   但資料裡沒有的細節（多少人、花多久、你負責哪一部分、卡在哪一步、當時的感受與心得）一律不准自己補，
+   在那個位置留一個空格：【請補：針對這裡缺的細節問一個具體問題】。每段最多留 2 個空格。
+4. 某一段完全沒有相關資料時，那一段的 text 只寫一個空格【請補：這段要寫什麼】，sources 給空陣列，不要用空話湊字。
+5. 「學習動機」：學生沒寫過就只寫一句想就讀這個校系，再留【請補：為什麼是這個系？說出對方的一門課或一個方向】。
+   對方的課名、實驗室、老師或科系特色一律不准編。
+6. 「未來規劃」：學生沒寫過就留【請補：進二技後第一個想學會的東西是什麼？】，不要替他訂計畫。
+7. 不要用這些套話：{cliches}；也不要用「不僅…更…」句型，不要每段最後都用一句心得收尾。
+8. 依校系加權，把加權高的項目相關資料寫得比較完整。
+   成績不要一科一科列分數：最多挑 3 門分數最高、和資管最相關的課寫出課名與分數，其他課不要列。
+   不要說明哪些資料沒有寫進來、為什麼沒寫（例如「未列入成績亮點」），這是編輯的判斷，不是自傳內容。
+   不要寫「學會快速判斷問題」「沒有放棄」「重新檢視自己」這類資料裡看不到的心情與體會，這種地方留【請補】。
+   【請補】裡的問題用「你」稱呼學生，不要用「您」。
+9. 段落照這個大綱的順序，數量與順序不要增減：{outline}。每段的 title 直接用大綱裡的名稱（不含括號）。
+10. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；沒用到資料就給空陣列。
+11. 指定表單、成績單與簽名須另附，不要把它們當成自傳段落；不要把任何未知的格式或限制寫成校方規定。
+
+學生資料（只能引用這些）：
+{fact_lines}
+
+目標校系的評分項目與加權：
+{weight_lines}
+
+目標校系已收錄的繳交要求：
+{requirements}
+
+學生以前寫過的回答（有就優先用他的原句）：
+{answer_lines}
+"""
+
+
 MAX_FOCUS_SECTIONS = 4  # 自傳大綱最多放幾個「依簡章項目」的段落
 
 
+# 功能 S-53、S-66、S-69｜共用程式
 def outline_titles(program, questions=None):
     """自傳大綱（目錄）：學習動機 → 依簡章比重由高到低的項目 → 困難與成長 → 未來規劃。
 
@@ -337,6 +426,7 @@ TOTAL_CHAR_BUDGET = 2200  # 一所校系自傳加讀書計畫的總字數目標�
 _FIXED_BUDGET = {"學習動機": 250, "學習歷程與具體經驗": 250, "困難與成長": 200, "未來規劃": 300}
 
 
+# 功能 S-53、S-66、S-67、S-69｜共用程式
 def paragraph_budgets(program, questions=None):
     """每一段的字數上限：固定段落給固定字數，剩下的依簡章比重分給各項目（每項 150～450 字），總量約 2200 字。"""
     questions = questions if questions is not None else guided_questions(program)
@@ -397,11 +487,40 @@ def _start_hint(title):
     return f"寫一件和「{title}」有關、你自己做過的事"
 
 
+# 提示詞裡的說明文字：AI 有時整句照抄進初稿（12-24 回報：【請補：針對這裡缺的細節問一個具體問題】）
+_PROMPT_LEAK = re.compile(r"【請補[:：]\s*(?:針對[^】]*問一個具體問題|題目內容|這段要寫什麼|…|\.{3})[^】]*】")
+
+
+# AI 把挑資料的判斷寫成句子，例如「經濟學 66 分，未列入成績亮點。」整句拿掉
+_EDITOR_NOTE = re.compile(r"[^。！？\n【】]*(?:未|不|沒有|沒)(?:列入|納入|列為)[^。！？\n【】]*(?:亮點|重點|自傳|初稿)[^。！？\n【】]*[。！？]?")
+
+
+# 功能 S-66、S-67｜共用程式
+def _without_editor_notes(text, title):
+    """拿掉 AI 的編輯說明；整段只剩那一句時，留這一章的問題給學生補。"""
+    return _EDITOR_NOTE.sub("", text).strip() or f"【請補：{_start_hint(title)}】"
+
+
+# 功能 S-66、S-67｜共用程式
+def _real_questions(text, title):
+    """把照抄的說明文字換成這一章真正的問題；同一段只留一個，不重複問。"""
+    question = f"【請補：{_start_hint(title)}】"
+    found = []
+
+    def swap(_match):
+        found.append(1)
+        return question if len(found) == 1 else ""
+    return _PROMPT_LEAK.sub(swap, text)
+
+
+# 功能 S-66｜共用程式
 def blank_paragraphs(program):
     """自己寫：只有章名和每章一行淡灰提示，紙上是空的。"""
     return [{"title": title, "text": "", "hint": _start_hint(title), "sources": []} for title in outline_titles(program)]
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 S-66、S-67｜共用程式
 def sample_paragraphs(student, program):
     """看範例直接改：用學生自己已確認的資料排出每章都有內容的草稿，沒有資料的地方留【請補：…】。
 
@@ -472,6 +591,7 @@ def _heading_title(line, titles):
     return None
 
 
+# 功能 S-66｜共用程式
 def split_pasted(text, program):
     """貼上別處寫好的：依小標題把段落分到各章；分不出來就全部放「自傳」一章（讀書計畫章留空給學生補）。"""
     text = (text or "").replace("\r\n", "\n").strip()[:PASTE_LIMIT]
@@ -502,6 +622,8 @@ def split_pasted(text, program):
     return [{"title": title, "text": body, "sources": [], "hint": ""} for title, body in merged.items()]
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、使用者帳號
+# 功能 S-66｜共用程式
 def start_draft(student, program, mode, pasted="", layout=None):
     """依開始方式建立新的一版草稿並回傳；舊版不動（換方式＝另存新版）。貼上的內容是空的時丟 EmptyDraft。"""
     if mode not in START_MODES:
@@ -544,6 +666,8 @@ def start_draft(student, program, mode, pasted="", layout=None):
     return output
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、使用者帳號
+# 功能 S-66｜共用程式
 def copy_to_program(student, source, program):
     """把一份自傳複製成另一所校系的第一版（融合 5 第 10 項）。證據清單用那所的已確認資料重算，舊版不動。"""
     facts = build_facts(student, program)
@@ -573,22 +697,32 @@ def copy_to_program(student, source, program):
     return output
 
 
+# 功能 S-57、S-63、S-64、S-65、S-66、S-67、S-68｜共用程式
 def new_facts_since(draft, current_facts):
     """草稿產生後新增的已確認資料（比對草稿存的資料清單）；用來提示「資料已更新，可重新產生」。"""
     old = {(f.get("text") or "") for f in ((draft.content_json or {}).get("facts") or [])}
     return [fact_label(f["text"]) for f in current_facts.get("items", []) if f.get("text") and f["text"] not in old]
 
 
-def generate_draft(student, program, answers, generate=None, api_key=None):
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、系統設定、使用者帳號
+# 功能 S-53、S-66、S-69｜共用程式
+def generate_draft(student, program, answers, generate=None, api_key=None, auto=False):
     """產生並儲存草稿。generate 是呼叫 AI 的函式（測試時可以換成假的）。
+
+    auto=True 是「AI 一鍵寫初稿」（12-02）：學生不用先回答，AI 用已確認的資料寫；沒接上 AI 時改用已確認資料直接排好。
 
     api_key：學生自己的 Gemini 金鑰，只在這次呼叫用，**不會**寫進資料庫或任何紀錄。
     """
+    # 12-22：每做到一步就記一筆，畫面照這些紀錄顯示進度（沒有人在看進度時這幾行什麼都不做）
+    from app.services import generation_progress as progress
+    progress.stage("facts")
     facts = build_facts(student, program)
     evidence_package = {"version": 1, "program_id": program.id, "items": facts["items"]}
     previous = latest_draft(student, program)
     known = {fact["id"] for fact in facts["items"]}
     questions = guided_questions(program)
+    progress.detail("facts", f"{len(facts['items'])} 筆")
+    progress.outline(outline_titles(program, questions))
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
     from app.services import ai_catalog
     ai_off = generate is None and not ai_catalog.enabled("autobiography_draft")
@@ -602,14 +736,27 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     use_gateway = generate is None and not ai_off and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
     gateway_provider = None
     if generate is None and (ai_off or (not api_key and not ai_ready() and not use_ollama and not use_gateway)):
-        paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
+        if auto:  # 一鍵初稿沒有 AI 可用：不出錯，改用已確認資料直接排一份（和「看範例直接改」相同）
+            paragraphs, provider = sample_paragraphs(student, program), "sample"
+        else:
+            paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
-        prompt = _prompt(student, program, facts, answers, questions)
+        from app.services import assistant_guard
+        progress.stage("prompt")
+        if not assistant_guard.writing_is_safe(*answers.values(), *(fact["text"] for fact in facts["items"])):
+            raise AIUnavailable(assistant_guard.WRITING_MESSAGE)
+        prompt = (_auto_prompt if auto else _prompt)(student, program, facts, answers, questions)
+        progress.detail("prompt", f"題目 {len(prompt)} 字")
+        progress.stage("writing", streaming=use_ollama and generate is None)
         if generate:
             result = generate(prompt, PARAGRAPH_SCHEMA)
         elif use_ollama:
             from app.services import ollama_client
-            result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
+            if progress.active():  # 有人在看進度：請本機 AI 邊寫邊送，每寫完一段就記一筆
+                result = ollama_client.generate_json_stream(prompt, PARAGRAPH_SCHEMA,
+                                                            on_paragraph=progress.paragraph, on_chars=progress.chars)
+            else:
+                result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
         elif use_gateway:
             from app.services.ai_privacy import known_identities
             result, gateway_provider = ai_gateway.generate_json(prompt, PARAGRAPH_SCHEMA, known=known_identities())
@@ -620,9 +767,16 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
             "text": str(p.get("text", "")).strip(),
             "sources": [s for s in p.get("sources", []) if s in known],
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
+        for item in paragraphs:
+            item["text"] = _without_editor_notes(_real_questions(item["text"], item["title"]), item["title"])
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
+        if not progress.paragraph_count():  # 不是邊寫邊送的 AI：整份一起到，這時才一次記下每一段
+            for item in paragraphs:
+                progress.paragraph(item["title"], len(item["text"]))
         provider = gateway_provider or ("ollama" if use_ollama and generate is None else "gemini")
+    progress.stage("saving")
+    progress.detail("saving", f"{len(paragraphs)} 段")
     content = {
         "program_id": program.id,
         "autobiography_layout": autobiography_layouts.selected(previous),
@@ -636,6 +790,7 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         "version": _next_version(student.id, program.id),
         "editor_id": student.id,
         "editor_role": "ai",
+        **({"start_mode": "auto"} if auto else {}),  # 自傳頁與導師頁靠這個標示「AI 一鍵初稿」
         "based_on": previous.id if previous else None,
     }
     autobiography_backup.mark_pending(content)
@@ -664,6 +819,7 @@ def _kept_paragraphs(previous):
             if p.get("text", "").strip() and not p["text"].startswith(("（請補上", "【請補"))]
 
 
+# 功能 S-66、S-67｜共用程式
 def own_words(content, questions):
     """自傳頁「你自己寫的文字」：學生的回答原文＋上一版自己改過的段落。回傳 [{label, text}]，AI 不會動這些字。"""
     answers = content.get("answers", {})
@@ -672,6 +828,8 @@ def own_words(content, questions):
     return items
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-66、S-67｜共用程式
 def bio_pieces(student, program, draft=None):
     """自傳頁可拖放的素材（B1）。facts：已確認資料，插入「內容（F 編號）」讓依據檢查對得到；own：學生自己寫的原文。
     有草稿時用草稿存的資料（和段落引用的編號一致），沒有就用目前已確認的資料。"""
@@ -683,11 +841,15 @@ def bio_pieces(student, program, draft=None):
     return {"facts": facts, "own": own}
 
 
+# 本機 AI（Ollama）是否已啟用可用
+# 功能 S-53、S-66、S-67、S-69｜共用程式
 def ollama_ready():
     return bool(current_app.config.get("AI_ENABLED") and
                 current_app.config.get("AUTOBIOGRAPHY_AI_PROVIDER", "gemini") == "ollama")
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-66、S-67｜共用程式
 def carried_answers(student):
     """新校系還沒有草稿時，帶入學生最近一份草稿存的回答；沒有就回傳空字典。
 
@@ -703,6 +865,8 @@ def carried_answers(student):
     return {}
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、S-66、S-67、S-71、T-21｜共用程式
 def versions(student, program):
     """同一位學生、同一個校系的所有自傳版本（舊到新）。"""
     outputs = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
@@ -710,6 +874,8 @@ def versions(student, program):
     return [o for o in outputs if o.content_json.get("program_id") == program.id]
 
 
+# 讀寫的資料表：自傳段落意見、備審審查紀錄
+# 功能 S-66、S-71｜共用程式
 def never_submitted(student, program):
     """這份自傳從沒送過導師（沒有任何送審紀錄、也沒有導師留言）才能整份刪除（2026-11-19 使用者決定）。"""
     from app.models import AutobiographyComment, PackageReview
@@ -718,6 +884,8 @@ def never_submitted(student, program):
     return AutobiographyComment.query.filter_by(student_id=student.id, program_id=program.id).first() is None
 
 
+# 讀寫的資料表：自傳段落意見、自傳雲端文件連結、學習歷程產出、備審審查紀錄
+# 功能 S-66｜共用程式
 def delete_unsubmitted(student, program):
     """整份刪除從沒送審過的自傳草稿（所有版本與本系統記的 Google 文件連結）；送審過的回傳 None、不刪。
 
@@ -732,6 +900,8 @@ def delete_unsubmitted(student, program):
     return len(drafts)
 
 
+# 讀寫的資料表：學習歷程產出
+# 很多功能都會用到（共 40 個功能），改這裡會影響全站，改之前先跑完整測試
 def version_of(output):
     """這一版是第幾版。新資料存在 content_json["version"]；舊資料依建立順序推算。"""
     if output.content_json.get("version"):
@@ -744,17 +914,23 @@ def version_of(output):
     return sum(1 for o in earlier if o.content_json.get("program_id") == output.content_json.get("program_id"))
 
 
+# 找出學生對某個校系最新的一份自傳草稿
+# 讀寫的資料表：學習歷程產出
+# 很多功能都會用到（共 41 個功能），改這裡會影響全站，改之前先跑完整測試
 def latest_draft(student, program):
     outputs = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
                .order_by(LearningProfileOutput.id.desc()).all())
     return next((o for o in outputs if o.content_json.get("program_id") == program.id), None)
 
 
+# 還沒有自傳草稿時用的空白草稿（讓畫面照常顯示）
+# 功能 S-66、S-67、T-18｜共用程式
 class EmptyDraft(ValueError):
     def __init__(self):
         super().__init__("所有段落都是空的，這次沒有儲存。要重寫請先輸入內容。")
 
 
+# 功能 S-66、T-18｜共用程式
 class StaleVersion(RuntimeError):
     """要存的不是最新版（這段期間別人存了新版）。訊息是給使用者看的中文。"""
 
@@ -782,12 +958,15 @@ PAPER_IDENTITY_LIMITS = {"name": 80, "class_name": 80, "contact": 120, "current_
 PAPER_TEXT_ONLY_PAGES = ("cover", "toc")
 
 
+# 讀出自傳紙本頁上的筆記內容
+# 功能 S-59、S-60、S-63、S-66、S-67、T-18、T-19｜共用程式
 def paper_notes_for(draft):
     stored = draft.content_json.get("paper_notes", {}) if draft else {}
     return {key: {**note, "images": []} if key in PAPER_TEXT_ONLY_PAGES else note
             for key, note in stored.items()}
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-18、T-19｜共用程式
 def paper_credential_images_for(draft):
     return draft.content_json.get("paper_credential_images", {}) if draft else {}
 
@@ -796,6 +975,8 @@ PAPER_MATERIAL_CHAPTERS = ("resume", "03", "04", "05", "06", "07", "08", "09", "
 PAPER_IMAGE_CHAPTERS = ("06", "07")
 
 
+# 找出自傳紙本頁引用的圖片
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def paper_image_keys(student_id, keys):
     from app.services import autobiography_images
 
@@ -803,6 +984,8 @@ def paper_image_keys(student_id, keys):
     return {"image:" + image_id for image_id in autobiography_images.clean_ids(student_id, ids)}
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def paper_materials_for(student, program, draft):
     """用已確認且仍允許放入此校的資料還原章節選擇。"""
     stored = draft.content_json.get("paper_materials", {}) if draft else {}
@@ -822,12 +1005,14 @@ def paper_materials_for(student, program, draft):
     return materials
 
 
+# 功能 S-57、S-63、S-64、S-65、S-66、S-67、S-68｜共用程式
 def fact_label(text):
     """「專題與作品集：CR3相同照片檢查—很長的說明（我負責…）」→「專題與作品集：CR3相同照片檢查」：提示與清單用（11-26）。"""
     kind, _, body = (text or "").partition("：")
     return f"{kind}：{fact_short(text)}" if body else fact_short(text)
 
 
+# 功能 S-66、S-67｜共用程式
 def fact_brief(text, limit=40):
     """素材卡片與放進段落用的短版：名稱＋說明第一句（最多 limit 字）。完整內容仍照樣給 AI（11-26：專題說明整段塞進來太長）。"""
     if len(text or "") <= 60:  # 成績、證照這類短資料原樣（保留分數、級別）
@@ -840,6 +1025,7 @@ def fact_brief(text, limit=40):
     return f"{label}—{first[:limit]}{'…' if len(first) > limit else ''}"
 
 
+# 功能 S-19、S-57、S-63、S-64、S-65、S-66、S-67、S-68、T-18｜共用程式
 def fact_short(text):
     """「證照：電腦軟體應用乙級（乙級）」→「電腦軟體應用乙級」：寫進句子裡用的短名稱。"""
     body = text.split("：", 1)[-1]
@@ -848,6 +1034,7 @@ def fact_short(text):
     return body.strip()
 
 
+# 功能 S-66、T-18｜共用程式
 def link_sources(paragraph, facts):
     """融合 5 第 5 項：段落文字裡出現某筆已確認資料的名稱（例如用 @ 插入的），就把它記成這段的證據；只加不減。"""
     text = paragraph.get("text") or ""
@@ -859,6 +1046,7 @@ def link_sources(paragraph, facts):
     paragraph["sources"] = sources
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def clean_paragraph_format(value):
     """只儲存編輯器支援的格式值。"""
     if not isinstance(value, dict):
@@ -872,6 +1060,7 @@ def clean_paragraph_format(value):
     return result
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def photo_parts(paragraph):
     """切開有定位的圖片前後的文字，舊版圖片仍留在段尾。"""
     text = paragraph["text"]
@@ -888,6 +1077,7 @@ def photo_parts(paragraph):
     return parts, [image_id for image_id in ids if image_id not in positions]
 
 
+# 功能 S-66、T-18｜共用程式
 def rebase_photo_positions(before, after, positions):
     if not positions or before == after:
         return positions
@@ -902,6 +1092,8 @@ def rebase_photo_positions(before, after, positions):
             for key, offset in positions.items()}
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-66、T-18｜共用程式
 def save_edits(output, texts, editor, comments=None, images=None, titles=None, paper_identity=None, paper_materials=None,
                layout=None, paragraph_formats=None, paper_notes=None, credential_images=None, image_positions=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
@@ -1010,6 +1202,8 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
     return new_version
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-09、S-66｜共用程式
 def save_imported(output, paragraphs, editor, origin):
     """從外部編輯工具（例如 Google 文件）取回的段落存成**新的一版**，回傳新版本；舊版不動。
 
@@ -1063,6 +1257,7 @@ def _diff_html(old, new):
     return Markup("").join(parts)
 
 
+# 功能 S-66、S-67、S-71｜共用程式
 def version_diff(output, previous):
     """這一版和上一版逐段比較。沒有上一版時，每段都當作沒變動。"""
     old_paragraphs = previous.content_json.get("paragraphs", []) if previous else []

@@ -1,0 +1,77 @@
+{# 功能 S-74 二技簡章怎麼看｜畫面
+   誰會看到：學生
+   網址：/student/twotech-guide
+   程式在：app/routes/technical_bonus.py 的 guide_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 二技簡章怎麼看（2026-12-02 使用者要求）：二技簡章的入口。依 設計方向_依AppleHIG_2026-12-02.md：
+   一頁一件事、說明不超過 6 行、主要按鈕 1 個、手機不左右捲。
+   簡章前後不一致的資料在 app/content/technical_bonus_116.json 的 discrepancies（新發現直接加）。
+   路由：app/routes/technical_bonus.py::guide_page。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, page_band with context %}
+{% set page_name = "student-twotech-guide" %}
+{% block title %}二技簡章怎麼看｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/technical-bonus.css') }}">
+{{ page_band("二技簡章怎麼看") }}
+<div class="page page--banded tbonus" data-twotech-guide>
+  <p class="guide__lead">二技有三份要看的資料，先分清楚你走哪一條。</p>
+
+  <section aria-labelledby="guide-first-title" data-guide-first>
+    <h2 id="guide-first-title">先看這裡</h2>
+    <dl class="guide__ways">
+      <div><dt>申請入學</dt><dd>各校自己的簡章，可能採計統測。</dd></div>
+      <div><dt>技優保送及甄審</dt><dd>不採計統測，證照、競賽可優待加分。</dd></div>
+      <div><dt>二技統測</dt><dd>考什麼、什麼時候考，要不要考看目標校系。</dd></div>
+    </dl>
+  </section>
+
+  <section class="guide__cards" aria-label="三份資料" data-guide-cards>
+    <article class="guide__card" data-guide-card="programs">
+      <h3>各校官方配分</h3>
+      <p>申請入學看各校簡章的評分項目。</p>
+      {% if user.role == "student" %}<a class="button" href="{{ url_for('student.target_list', track='twotech') }}">看各校配分</a>
+      {% else %}<p class="small muted">學生帳號在「我要升學！→二技」看。</p>{% endif %}
+    </article>
+    <article class="guide__card" data-guide-card="bonus">
+      <h3>證照競賽加分</h3>
+      <p>技優甄審的優待加分表與備註。</p>
+      <a class="guide__link" href="{{ bonus_url }}">看優待加分表</a>
+    </article>
+    <article class="guide__card" data-guide-card="tcte">
+      <h3>二技統測重點</h3>
+      <p>報名、考試日期與考試科目。</p>
+      <a class="guide__link" href="{{ tcte_url }}">看統測重點</a>
+    </article>
+  </section>
+
+  <section id="discrepancies" class="guide__alert" aria-labelledby="guide-alert-title" data-discrepancies>
+    <h2 id="guide-alert-title">簡章前後不一致，請注意</h2>
+    {% for item in discrepancies %}
+    <div class="guide__conflict" data-discrepancy="{{ item.id }}">
+      <p><strong>{{ item.item }}</strong></p>
+      <ul>
+        <li>第 {{ item.a.printed_page }} 頁加分標準表：<strong>{{ item.a.text|replace("增加甄審實得總分", "") }}</strong>（<a href="{{ bonus_pdf(item.a.pdf_page) }}" target="_blank" rel="noopener">PDF 第 {{ item.a.pdf_page }} 頁</a>）</li>
+        <li>第 {{ item.b.printed_page }} 頁認可競賽表：<strong>{{ item.b.text|replace("增加甄審實得總分", "") }}</strong>（<a href="{{ bonus_pdf(item.b.pdf_page) }}" target="_blank" rel="noopener">PDF 第 {{ item.b.pdf_page }} 頁</a>）</li>
+      </ul>
+      <p>{{ item.advice }}</p>
+    </div>
+    {% endfor %}
+    <p class="small" data-no-tip>招生委員會：{{ contact.phone }}；{{ contact.fax }}；網址 <a href="{{ contact.website }}" target="_blank" rel="noopener">{{ contact.website }}</a>（簡章第 {{ contact.printed_page }} 頁）。</p>
+  </section>
+
+  <section aria-labelledby="guide-src-title">
+    <h2 id="guide-src-title">簡章出處</h2>
+    <ul class="guide__sources">
+      <li>{{ bonus_source.title }}（{{ bonus_source.organizer }}）：<a href="{{ bonus_source.pdf_url }}" target="_blank" rel="noopener">官方 PDF</a></li>
+      <li>{{ tcte_source.title }}（{{ tcte_source.organizer }}）：<a href="{{ tcte_source.pdf_url }}" target="_blank" rel="noopener">官方 PDF</a></li>
+      <li>申請入學各校簡章：<a href="https://ent20.jctv.ntut.edu.tw/tapply/" target="_blank" rel="noopener">二技申請入學招生網路平台</a>（統測簡章第 III 頁列出）</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

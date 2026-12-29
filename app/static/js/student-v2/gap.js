@@ -28,6 +28,8 @@
   });
   window.addEventListener("hashchange", () => reveal(location.hash));
   if (location.hash) reveal(location.hash);
+  // 12-01 走查：從備審預覽按「下載…表單」跳過來時，頁面載完後圖表、動畫還會改變高度，捲過頭 492px → 載完再對準一次
+  window.addEventListener("load", () => { if (location.hash) setTimeout(() => reveal(location.hash), 80); });
   sync();
 })();
 

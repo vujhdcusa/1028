@@ -1,5 +1,5 @@
 """學生行事曆：自己新增行程（分類、顏色、時間、跨天）、依分類篩選、刪除。（僅為測試資料）"""
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import inspect
@@ -145,8 +145,8 @@ def test_legend_lists_each_category_with_a_checkbox(app):
 
 def test_bad_form_is_rejected_without_saving(app):
     client = login(app.test_client())
-    assert create(client, title="").status_code == 400
-    assert create(client, end_day="2026-12-01").status_code == 400
+    assert create(client, title="").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert create(client, end_day="2026-12-01").status_code == 302  # 12-02：存不了改成回原頁並保留內容
     assert StudentCalendarEvent.query.count() == 0
 
 
@@ -228,9 +228,9 @@ def test_target_date_rejects_bad_input_and_foreign_target(app):
     client = login(app.test_client())
     target_id = add_target("evt1", "X-001")
     foreign_id = add_target("evt2", "X-002")
-    assert add_date(client, target_id, label=" ").status_code == 400
-    assert add_date(client, target_id, day="2026-02-30").status_code == 400
-    assert add_date(client, target_id, label="x" * 61).status_code == 400
+    assert add_date(client, target_id, label=" ").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, day="2026-02-30").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, label="x" * 61).status_code == 302  # 12-02：存不了改成回原頁並保留內容
     assert add_date(client, foreign_id).status_code == 404
     assert StudentCalendarEvent.query.count() == 0
 
@@ -269,5 +269,24 @@ def test_target_date_supports_end_day_and_note_and_shows_in_detail(app):
     detail = page(client, "month=2026-12&day=2026-12-11")
     block = detail[detail.index("data-month-detail"):]
     assert "2026/12/10 至 2026/12/12" in block and "線上上傳" in block
-    assert add_date(client, target_id, end_day="2026-12-01").status_code == 400
-    assert add_date(client, target_id, note="x" * 501).status_code == 400
+    assert add_date(client, target_id, end_day="2026-12-01").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, note="x" * 501).status_code == 302  # 12-02：存不了改成回原頁並保留內容
+
+
+def test_past_days_are_shown_greyed_and_not_clickable(app):
+    """12-01 使用者：「如果去年的資料被抓去行事曆哩，應該要能顯示但反白不能點」。"""
+    import re
+    from datetime import date as _date
+    client = login(app.test_client())
+    today = _date.today()
+    last_month = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    next_month = (today.replace(day=28) + timedelta(days=10)).strftime("%Y-%m")
+    past_html = page(client, f"month={last_month}")
+    cells = re.findall(r'<div class="smonth__cell([^"]*)" role="gridcell" data-day="(\d{4}-\d\d-\d\d)"', past_html)
+    in_past_month = [(cls, day) for cls, day in cells if day[:7] == last_month]
+    assert in_past_month and all("is-past" in cls for cls, _ in in_past_month)
+    assert f'day={in_past_month[0][1]}' not in past_html  # 過去的日子沒有可點的連結
+    future_html = page(client, f"month={next_month}")
+    future_day = f"{next_month}-15"
+    assert f'data-day="{future_day}"' in future_html and f"day={future_day}" in future_html
+    assert re.search(r'class="smonth__cell[^"]*is-past[^"]*" role="gridcell" data-day="' + future_day, future_html) is None

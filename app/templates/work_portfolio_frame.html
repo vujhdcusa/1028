@@ -1,0 +1,20 @@
+{# 功能 T-31 直接看學生作品、F-36 直接看學生作品（科主任）｜畫面
+   放在學生頁「看作品」那一塊裡面的一頁：和學生看到的 A4 備審同一份內容（partials/portfolio_papers.html），只能看。
+   程式在：app/routes/work_viewer.py 的 _show()。 -#}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ student.display_name }} 的備審</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+<script src="{{ url_for('static', filename='js/portfolio-paper-preview.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/journey-pagination.js') }}" defer></script>
+<style>body { margin: 0; background: #e9e6df; }</style>
+</head>
+<body data-page="student-portfolio-view" data-work-frame>
+<div class="pv-shell pv-shell--embedded">
+  {% with embedded=false, teacher_preview=false, readonly_view=true %}{% include "partials/portfolio_papers.html" %}{% endwith %}
+</div>
+</body>
+</html>

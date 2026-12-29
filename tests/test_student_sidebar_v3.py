@@ -86,15 +86,13 @@ def test_page_with_a_category_lights_up_only_its_own_item(tmp_path):
     assert lit == ["課程學習成果"], lit  # 11-29：子選單恢復，各類亮自己那一項
 
 
-@pytest.mark.parametrize("grade,locked", [(1, ["企業實習", "實習履歷", "實務專題"]), (4, ["實務專題"]), (5, [])])
-def test_items_not_open_yet_show_a_lock_and_reason(tmp_path, grade, locked):
+@pytest.mark.parametrize("grade", [1, 4, 5])
+def test_no_item_is_locked_by_grade(tmp_path, grade):
+    """12-01 使用者：「鎖頭拿掉，全部都開給學生用」——任何年級的側欄都沒有鎖頭。（原本專四、專五才開放）"""
     page = _html(login(_app(tmp_path, grade=grade)))
-    found = re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page)
-    assert found == locked, found
-    if locked:
-        assert 'id="sidebar-lock-dialog"' in page and "看修業科目表" in page
-        if "實習履歷" in locked:
-            assert re.search(r'data-lock-title="實習履歷" data-lock-grade="專四開放"', page)
+    assert re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page) == []
+    for label in ("企業實習", "實習履歷", "實務專題"):
+        assert f">{label}<" in page
     assert f"學生 · 專{'一二三四五'[grade - 1]}" in page
 
 
@@ -124,12 +122,7 @@ def test_desktop_sidebar_fits_and_lock_opens_the_reason(browser, tmp_path):
         assert page.get_attribute("[data-groups-toggle]", "aria-label") == "全部展開"
         page.click("[data-groups-toggle]")
         assert page.evaluate("[...document.querySelectorAll('.sidebar__group-title')].every(t => t.getAttribute('aria-expanded') === 'true')")
-        page.click('.sidebar__link--locked[data-lock-title="實習履歷"]')
-        assert page.is_visible("#sidebar-lock-dialog")
-        assert "專四開放" in page.inner_text("#sidebar-lock-dialog")
-        assert page.url.endswith("/student/dashboard")  # 鎖住的項目不直接跳頁
-        page.click("[data-lock-close]")
-        assert not page.is_visible("#sidebar-lock-dialog")
+        assert page.locator(".sidebar__link--locked").count() == 0  # 12-01：全部開放，沒有鎖頭
 
 
 @pytest.mark.parametrize("width", [375, 768])
@@ -233,10 +226,19 @@ def test_graduation_page_title_and_breadcrumb(tmp_path):
 
 
 @pytest.mark.parametrize("category", ["internship", "project"])
-def test_locked_pages_opened_by_url_show_the_lock_note(tmp_path, category):
+def test_internship_and_project_pages_have_no_lock_note(tmp_path, category):
+    """12-01 使用者：全部開放，頁首不再有上鎖說明。"""
     page = _html(login(_app(tmp_path, grade=3)), f"/student/portfolio?category={category}")
-    assert "data-lock-notice" in page and ("專四開放" in page if category == "internship" else "專五開放" in page)
-    assert "data-lock-notice" not in _html(login(_app(tmp_path / "g5", grade=5)), f"/student/portfolio?category={category}")
+    assert "data-lock-notice" not in page and "專四開放" not in page and "專五開放" not in page
+
+
+@pytest.mark.parametrize("category", ["internship", "project"])
+def test_locked_pages_still_open_for_viewing_and_adding(tmp_path, category):
+    """12-01 使用者：「還是讓他看好了，不然都不能用」——還沒到年級照樣看得到、可以先新增；提示用鎖頭。"""
+    client = login(_app(tmp_path, grade=3))
+    page = _html(client, f"/student/portfolio?category={category}")
+    assert f"/student/portfolio/new?category={category}" in page and "🔒" not in page  # 12-01：沒有鎖頭
+    assert client.get(f"/student/portfolio/new?category={category}").status_code == 200
 
 
 def test_page_titles_keep_old_names_when_switch_is_off(tmp_path):
@@ -254,7 +256,7 @@ def test_phone_bottom_bar_and_my_files_bubbles(tmp_path):
     bubbles = page.split('id="v3-bubbles"', 1)[1].split('data-v3-bubbles-scrim', 1)[0]
     assert re.findall(r'class="v3-bubble__text">([^<]+)<', bubbles)[:8] == [
         "成績單", "檢定證照", "課程學習成果", "企業實習", "實務專題", "競賽／獎狀", "幹部、社團、志工", "作品集"]
-    assert re.findall(r'class="v3-bubble is-locked"[^>]*data-lock-title="([^"]+)"', bubbles) == ["企業實習", "實務專題"]
+    assert "v3-bubble is-locked" not in bubbles  # 12-01：全部開放，手機選單也沒有鎖頭
 
 
 @pytest.mark.parametrize("width", [375])
@@ -356,7 +358,7 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
         page.wait_for_timeout(900)
         # 11-30 W07：「問小助手」只在手機顯示，電腦版仍是九宮格
         boxes = page.evaluate("[...document.querySelectorAll('#v3-bubbles .v3-bubble')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])")
-        assert len(boxes) == 9
+        assert len(boxes) == 11  # 12-03：多了匯入學校獎懲、缺曠課
         assert all(l >= 0 and t >= 0 and r <= 1280 and b <= 720 for l, t, r, b in boxes), boxes
         # 背景蓋一層霧；省效能模式（data-perf="lite"）本來就會關掉模糊，只留霧色
         fog = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('.v3-bubbles-scrim')); return [s.backdropFilter, s.backgroundColor, document.documentElement.dataset.perf || ''] })()")
@@ -366,19 +368,33 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
 
 
 def test_resume_zoom_mode_on_phone(browser, tmp_path):
-    """11-29：手機實習履歷「放大編輯」：進入全螢幕、紙剛好一頁寬、按完成退出；寫作頁沒有底部列。"""
+    """11-29：手機實習履歷「放大編輯」：全螢幕、紙剛好一頁寬；寫作頁沒有底部列。
+    12-01 使用者「切成三步很麻煩」：手機一進來就是放大編輯，上面是「離開」「下載 Word」（專五唯讀沒有儲存草稿）；
+    沒有「完成」；畫面變寬就自動退出。"""
     client = login(_app(tmp_path, grade=5))
     with open_page(browser, client, "/student/internship-resume", width=375, height=760) as page:
         page.wait_for_timeout(400)
         assert not page.is_visible(".v3-tabbar")
         # 履歷是紙本表單：科目表不能被手機「一列一張卡」改掉（11-29 使用者：放大時要跟紙本一樣是表格）
         assert page.evaluate("document.querySelectorAll('[data-paper] table.table--stack').length") == 0
-        page.click("[data-rz-zoom-open]")
-        page.wait_for_timeout(200)
         assert page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
         width = page.evaluate("document.querySelector('[data-paper]').getBoundingClientRect().width")
         assert 300 < width <= 375, width
-        page.click("[data-rz-zoom-exit]")
+        assert page.is_visible("[data-rz-zoom-leave]") and page.is_visible(".rz-zoom-bar button[value=download]")
+        # 12-01 使用者：要像備審一樣能退出全頁、也能放大 → 手機也有「退出全頁」，右下角「－ 100% ＋」
+        assert page.is_visible("[data-rz-zoom-exit]") and page.is_visible("[data-rz-zoom-step='1']")
+        before = page.evaluate("parseFloat(document.querySelector('[data-paper]').style.zoom)")
+        page.click("[data-rz-zoom-step='1']")
+        assert page.evaluate("parseFloat(document.querySelector('[data-paper]').style.zoom)") > before
+        assert page.inner_text(".rz-zoom-steps__pct") == "125%"
+        page.click("[data-rz-zoom-fit]")
+        # 12-01 使用者「手機端不能用編輯」：全螢幕的編輯層不能被當成「底部列」，否則一點輸入框整份履歷被藏、焦點掉
+        assert not page.evaluate("document.querySelector('.rz-layout').hasAttribute('data-typing-bottom')")
+        page.focus("input[name=period_start]")  # 12-01 實習期間改成日期欄
+        page.wait_for_timeout(300)
+        assert page.is_visible("input[name=period_start]") and page.evaluate("document.activeElement.name") == "period_start"
+        page.set_viewport_size({"width": 1280, "height": 760})
+        page.wait_for_timeout(200)
         assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
         assert page.evaluate("document.querySelector('[data-paper]').style.width") == ""
 
@@ -392,6 +408,7 @@ def test_student_tables_keep_their_own_phone_layout(browser, tmp_path, path):
         assert page.evaluate("document.querySelectorAll('main table.table--stack').length") == 0
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
     """11-29：履歷文字格子裡 Ctrl+Z／Ctrl+Y 用頁面自己的上一步紀錄；格子右下角可以拖拉高度。"""
     client = login(_app(tmp_path, grade=5))
@@ -401,7 +418,13 @@ def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
         assert area.evaluate("a => getComputedStyle(a).resize") == "vertical"
         area.click()
         page.keyboard.press("Control+End")
-        page.keyboard.type("XYZ")
+        page.keyboard.type("X")
+        # 12-01：專五唯讀第一次打字會跳「這裡打的字不會存」視窗，按「知道了」後回到原本的格子繼續打
+        page.click("[data-resume-notsaved-ok]")
+        # 瀏覽器可能晚約 0.3 秒才送出關窗事件，頁面那時才把游標放回文字最後；等游標真的回來再打，否則會掉字
+        page.wait_for_function("() => { const a = document.activeElement; return a.matches('[data-bio-area]') && a.value && a.selectionStart === a.value.length; }")
+        page.keyboard.press("Control+End")
+        page.keyboard.type("YZ")
         page.wait_for_timeout(1100)
         assert area.input_value().endswith("XYZ")
         page.keyboard.press("Control+z")

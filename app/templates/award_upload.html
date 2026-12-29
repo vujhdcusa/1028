@@ -1,3 +1,12 @@
+{# 功能 S-06 匯入獎懲、S-07 獎懲匯入確認｜畫面
+   誰會看到：學生
+   網址：/student/award-records、/student/award-records/<int:document_id>/review
+   程式在：app/routes/award.py 的 award_upload_page()、app/routes/award.py 的 award_paste()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 接收獎懲來源檔，供後續辨識與核對。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -13,7 +22,15 @@
   <p><a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a></p>
   <section class="sheet mb-1" aria-labelledby="paste-title" data-tour="貼上學校獎懲表格，再整理核對。" data-tour-order="1">
     <div class="sheet__head"><h2 id="paste-title">貼上學校獎懲表格</h2></div>
-    <p>到學校系統的「查歷年獎懲」，學年期選最早到最晚，用滑鼠選取整個表格（包含表頭「學號、姓名、獎懲日期…」），複製後貼到下面。<b>由系統伺服器解析並保存，不會送給 AI</b>，筆數多也沒關係（最多 1000 筆）。</p>
+    {# 12-01 學弟妹建議、使用者給網址：加學校「學生資訊服務系統」快速連結，點了開新分頁，複製完回來貼上 #}
+    <p><a class="button" href="https://ec.ukn.edu.tw/Student/Login.aspx" target="_blank" rel="noopener noreferrer" data-school-system-link>打開學校學生資訊服務系統 ↗</a></p>
+    <ol class="paste-steps" data-no-tip>
+      <li>在新分頁用學號、密碼登入學校系統（本系統不會碰到你的學校帳密）。</li>
+      <li>左邊點「<b>查歷年獎懲</b>」，學年期選<b>最早到最晚</b>。</li>
+      <li>用滑鼠選取整個表格（包含表頭「學號、姓名、獎懲日期…」），按 Ctrl+C 複製。</li>
+      <li>回到這一頁，貼到下面的框裡，按「整理並核對」。</li>
+    </ol>
+    <p><b>由系統伺服器解析並保存，不會送給 AI</b>，筆數多也沒關係（最多 1000 筆）。</p>
     {% if paste_error %}<p class="alert mb-1" role="alert">{{ paste_error }}</p>{% endif %}
     <form method="post" action="{{ url_for('award.award_paste') }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -25,19 +42,31 @@
     </form>
   </section>
 
-  {# 2026-11-26 使用者：獎懲只用貼上，不要 PDF／截圖上傳（會送外部 AI、缺曠也沒有）→ 拿掉上傳區。
-     後端路由先保留，讓以前上傳過、還沒核對完的記錄仍能從下面打開。 #}
+  {# 2026-11-26 使用者：拿掉 PDF／截圖上傳（當時會送外部 AI、缺曠也沒有）。
+     2026-12-17 使用者：評審問能不能用圖片，缺曠、獎懲都加回來，改成全程在本機辨識、不送 AI。 #}
+  <section class="sheet mb-1" aria-labelledby="shot-title" data-tour="手機或不方便複製時，改上傳截圖。" data-tour-order="2">
+    <div class="sheet__head"><h2 id="shot-title">或上傳 PDF、截圖</h2></div>
+    <p>不方便複製時用這個。學校沒有匯出鈕：在獎懲頁按 Ctrl+P，印表機選「另存為 PDF」，<b>版面跑掉也讀得到</b>。截圖可能讀錯字，能存 PDF 或複製貼上就不要用截圖。</p>
+    {% if screenshot_error %}<p class="alert mb-1" role="alert">{{ screenshot_error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('award.award_screenshot') }}" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">獎懲記錄的 PDF 或截圖（最多 10 MB）<input type="file" name="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required data-award-screenshot></label>
+      <p class="small muted" data-no-tip>只在系統自己的主機上讀，不會送給外部 AI。長截圖可以直接傳。每學期重傳也沒關係，匯入過的會標出來，不會重複計算。</p>
+      <div class="record-card__actions"><button class="button button--line" type="submit">讀取並核對</button></div>
+    </form>
+  </section>
+
   <p class="muted small">系統不會登入學校系統，也不會保存你的學校帳號密碼。</p>
   {% if not ai_on("award_classify") %}<p class="notice small" data-ai-closed>管理員已關閉這項 AI 功能（獎懲 AI 分類）：請用上面的貼上表格整理，或自己填寫。</p>{% endif %}
 
   {% if documents %}
-  <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="2">
+  <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="3">
     <h2>上傳過的獎懲記錄</h2>
     <ul class="plain-list">
       {% for document in documents %}
-      <li><a href="{{ url_for('award.award_review', document_id=document.id) }}">{{ document.display_name }}</a>
+      <li><a href="{{ url_for('award.award_review', document_id=document.id) }}">{{ document.display_name|short_name }}</a>
         <span class="tag {{ 'tag--ok' if document.status == 'confirmed' else 'tag--warn' }}">{{ "已匯入" if document.status == "confirmed" else "待確認" }}</span>
-        {% if document.status != "confirmed" %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的匯入刪除後不能復原。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('award.award_upload_page') }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</li>
+        {% if document.status != "confirmed" %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name|short_name }}」嗎？還沒確認的匯入刪除後不能復原。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('award.award_upload_page') }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</li>
       {% endfor %}
     </ul>
   </section>

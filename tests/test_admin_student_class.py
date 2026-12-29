@@ -90,3 +90,13 @@ def test_accounts_page_has_specific_tour_for_main_operations():
     page = client_for(make_app(), "adm").get("/admin/accounts").get_data(as_text=True)
     for sentence in ("學生缺少入學學年度時，貼上清單匯入。", "新增教職員時，填資料並建立帳號。", "在帳號清單修改班級、信箱或登入狀態。"):
         assert f'data-tour="{sentence}"' in page
+
+
+def test_admin_cannot_move_student_to_a_class_that_does_not_exist():
+    """12-02 第四輪走查（N-1）：打錯班級名稱，學生會從導師名單消失。沒有學生也沒有導師的班級不能改過去。合成假資料。"""
+    app = make_app()
+    response = client_for(app, "adm").post(f"/admin/accounts/{_stu_id(app)}/class-name", data={"class_name": "測試不存在班"})
+    assert response.status_code == 302
+    with app.app_context():
+        assert User.query.filter_by(username="stu").one().student_profile.class_name is None
+        assert AuditLog.query.filter_by(action="student.class_name.update").count() == 0

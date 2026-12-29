@@ -53,7 +53,9 @@ def test_admin_sidebar_has_ai_group_second_in_order(app):
     assert side.index("系統總覽") < side.index("AI 與 Agent") < side.index("帳號與角色")
     ai = dict(sidebar_groups(html))["AI 與 Agent"]
     # 11-30 加「資管科最新活動 Agent」（排程抓官網最新活動）
-    assert ai == ["AI 總覽", "AI 設定", "AI 模型設定", "小助手", "升學管道與簡章 Agent", "資管科最新活動 Agent", "AI 執行紀錄與額度"]
+    # 12-23 加「Agent 照什麼規則做」（唯讀的規則公開頁）
+    assert ai == ["AI 總覽", "AI 設定", "AI 模型設定", "小助手", "升學管道與簡章 Agent", "Agent 組織圖", "Agent 照什麼規則做",
+                  "資管科最新活動 Agent", "AI 執行紀錄與額度"]
 
 
 def test_ai_items_not_duplicated_in_other_groups(app):
@@ -170,7 +172,7 @@ def test_models_page_shows_models_notes_and_ollama_list(app, monkeypatch):
     html = login(app, "adm").get("/admin/ai-models").get_data(as_text=True)
     for name in ("gemini", "openai", "anthropic", "ollama", "chatgpt"):
         assert f'data-provider="{name}"' in html
-    assert "gemini-2.5-flash" in html and "OLLAMA_MODEL" in html and "qwen2.5-coder:7b" in html
+    assert "gemini-2.5-flash" in html and "自傳和其他功能一樣" in html  # 12-17：沒設自傳專用模型就照實寫
     assert "qwen2.5:14b" in html and "mystery:1b" in html and "還沒有用途說明" in html
     assert "適合做什麼" in html
 
@@ -249,3 +251,18 @@ def test_brick_css_is_grid_one_two_four_columns():
     assert "min-width: 700px" in css and "repeat(2, 1fr)" in css   # 平板兩欄
     assert "min-width: 1100px" in css and "repeat(4, 1fr)" in css  # 電腦四欄
     assert "span 2" in css                               # 大小不一
+
+
+def test_model_name_refuses_chinese_and_spaces(app):
+    """12-02 使用者：「這個怎麼可以打中文」。AI 模型名稱打中文原本照存，之後呼叫 AI 全部失敗。
+    前端只收英數與 . _ : / -，伺服器再擋一次並用中文說明。僅為測試資料。"""
+    from app.services import ai_gateway
+    admin = login(app, "adm")
+    page = admin.get("/admin/ai-models").get_data(as_text=True)
+    assert 'name="model_gemini"' in page and r'pattern="[A-Za-z0-9._:\/\-]+"' in page
+    res = admin.post("/admin/ai-models", data={"model_gemini": "雙子 模型"})
+    assert res.status_code == 400 and "模型名稱只能" in res.get_data(as_text=True)
+    with app.app_context():
+        assert ai_gateway.model("gemini") != "雙子 模型"
+    ok = admin.post("/admin/ai-models", data={"model_gemini": "gemini-2.5-pro"})
+    assert ok.status_code == 200

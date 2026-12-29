@@ -57,7 +57,8 @@ def test_ai_category_is_used_only_when_rules_do_not_match():
         {"date": "2025/06/11", "name": "嘉獎", "count": 1, "reason": "1132其他", "category": "不存在"},
     ])
 
-    assert [row["category"] for row in draft["rows"]] == ["activity", "service", ""]
+    # 12-03 使用者：規則和 AI 都判斷不出來的列，不再留「請選擇」，直接預選「獎狀」（頁面本來就說沒選的先放獎狀）
+    assert [row["category"] for row in draft["rows"]] == ["activity", "service", "award"]
 
 
 def _upload(client, name="award.pdf"):
@@ -143,7 +144,8 @@ def test_confirm_twice_does_not_duplicate(tmp_path, monkeypatch):
         assert Portfolio.query.count() == 1
 
 
-def test_confirm_rejects_row_without_valid_category(tmp_path, monkeypatch):
+def test_confirm_puts_row_without_category_into_award(tmp_path, monkeypatch):
+    """12-01 使用者：分不出類別的列不要擋下「請選擇類別」，先放「獎狀」、之後可改，並在頁首說明。"""
     monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
     app = records_app(tmp_path)
     client = app.test_client()
@@ -153,12 +155,13 @@ def test_confirm_rejects_row_without_valid_category(tmp_path, monkeypatch):
     response = client.post(confirm_url, data={
         "include": ["0"], "reason": ["某事由"], "category": [""],
         "school_year": [""], "semester": [""], "detail": [""],
-    })
+    }, follow_redirects=True)
 
-    assert response.status_code == 400
-    assert "請選擇類別" in response.get_data(as_text=True)
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "已新增 1 筆經歷" in page and "先放在「獎狀」" in page and "找不到也可以不補" in page
     with app.app_context():
-        assert Portfolio.query.count() == 0
+        assert [p.category for p in Portfolio.query.all()] == ["award"]
 
 
 def test_other_student_cannot_open_review(tmp_path):
@@ -381,8 +384,8 @@ def test_paste_route_shows_error_and_keeps_text(tmp_path):
     assert "表頭" in page and "亂貼的內容" in page
 
 
-def test_upload_page_only_offers_paste_without_pdf_upload(tmp_path):
-    # 2026-11-26 使用者：獎懲只用貼上，拿掉 PDF／截圖上傳（會送 Gemini）
+def test_upload_page_offers_paste_first_and_local_screenshot(tmp_path):
+    # 2026-11-26 拿掉會送 Gemini 的上傳；2026-12-17 使用者決定加回截圖，改成全程本機辨識
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
@@ -390,7 +393,8 @@ def test_upload_page_only_offers_paste_without_pdf_upload(tmp_path):
     page = client.get("/student/award-records").get_data(as_text=True)
 
     assert "data-award-paste" in page and "不會送給 AI" in page
-    assert "Google Gemini" not in page and "或上傳 PDF" not in page and 'type="file"' not in page
+    assert "Google Gemini" not in page and page.index("data-award-paste") < page.index("data-award-screenshot")
+    assert 'action="/student/award-records/screenshot"' in page and "不會送給外部 AI" in page
     assert 'href="/student/discipline-records"' in page
     assert "查看已保存的懲處紀錄" in page
 
@@ -486,3 +490,75 @@ def test_external_next_is_ignored_after_delete(tmp_path):
         document_id = SourceDocument.query.filter_by(document_type="award_record").one().id
     response = client.post(f"/student/learning-profile/documents/{document_id}/delete", data={"next": "https://evil.example"})
     assert response.headers["Location"].endswith("/student/files")
+
+
+def test_confirm_ignores_absurd_school_year_and_overlong_key(tmp_path, monkeypatch):
+    """12-01 防呆：學年度填超大數字、來源指紋被改成超長字串，以前會讓資料庫溢位或超長而當掉。（僅為測試資料）"""
+    monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    confirm_url = _upload(client).headers["Location"].replace("/review", "/confirm")
+
+    response = client.post(confirm_url, data={
+        "include": ["0", "1"], "reason": ["防呆事由一", "防呆事由二"], "category": ["activity", "activity"],
+        "school_year": ["99999999999999999999", "999"], "semester": ["1", "7"], "detail": ["", ""],
+        "key": ["k" * 500, ""],
+    })
+
+    assert response.status_code == 302
+    with app.app_context():
+        rows = Portfolio.query.order_by(Portfolio.id).all()
+        assert [(p.school_year, p.semester) for p in rows] == [(None, 1), (None, None)]
+        assert all(len(r.record_key) <= 64 for r in SchoolAwardRecord.query.all())
+
+
+import pytest
+
+
+@pytest.mark.parametrize("year, semester, message", [
+    ("一一四", "1", "學年度只能填數字"),
+    ("114", "上", "學期只能填 1 或 2"),
+    ("abc", "", "學年度只能填數字"),
+    ("²", "", "學年度只能填數字"),  # 上標數字 isdigit 為真但 int() 會出錯
+])
+def test_confirm_rejects_text_in_year_and_semester_with_chinese_message(tmp_path, monkeypatch, year, semester, message):
+    """12-02 使用者「這個怎麼可以打中文」：學年度、學期打中文原本被默默清空，改成擋下並說明，填的內容保留。（僅為測試資料）"""
+    monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    confirm_url = _upload(client).headers["Location"].replace("/review", "/confirm")
+
+    response = client.post(confirm_url, data={
+        "include": ["0"], "reason": ["某事由"], "category": ["award"],
+        "school_year": [year], "semester": [semester], "detail": [""],
+    })
+
+    assert response.status_code == 400
+    page = response.get_data(as_text=True)
+    assert message in page and "某事由" in page
+    with app.app_context():
+        assert Portfolio.query.count() == 0
+
+
+def test_semester_is_found_inside_the_reason_or_from_the_date():
+    """12-03 使用者：獎懲匯入有幾筆判斷不出來（學期代號不在最前面、或事由沒寫學期）。"""
+    assert service.parse_semester("參加111(1)通識中心健康人文書院-詩與畫的依戀創作競賽", "2022/12/25") == (111, 1)
+    assert service.parse_semester("本學年1112學期升旗全勤(個人)") == (111, 2)
+    assert service.parse_semester("協助活動", "2023/05/30") == (111, 2)   # 2～7 月是下學期
+    assert service.parse_semester("協助活動", "2023/01/10") == (111, 1)   # 1 月還在上學期
+    assert service.parse_semester("協助活動", "2023/10/02") == (112, 1)   # 8 月起是新學年度上學期
+    assert service.parse_semester("2021全國技藝競賽獲得佳作", "2021/11/03") == (110, 1)  # 西元年不當成學期代號
+    assert service.parse_semester("協助活動", "看不懂的日期") == (None, None)
+
+
+def test_unknown_reason_is_preselected_as_award_and_attendance_stays_unchecked():
+    draft = service.build_draft([
+        {"date": "2023/05/30", "name": "小功", "count": 1, "reason": "1112學期升旗全勤(個人)"},
+        {"date": "2022/12/25", "name": "嘉獎", "count": 1, "reason": "參加111(1)通識中心健康人文書院-詩與畫的依戀創作競賽"},
+    ])["rows"]
+    attendance, contest = draft
+    assert attendance["category"] == "award" and attendance["include"] is False   # 不再是「請選擇」，仍預設不勾
+    assert (attendance["school_year"], attendance["semester"]) == (111, 2)
+    assert contest["category"] == "competition" and (contest["school_year"], contest["semester"]) == (111, 1)

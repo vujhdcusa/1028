@@ -1,3 +1,10 @@
+{# 功能 A-35 管理員登入｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：admin_login.html、login.html、login_staff.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 登入頁與管理員登入頁共用的零件。 #}
 
 {% macro google_button(enabled, href, label) %}
@@ -8,30 +15,52 @@
 {% if not enabled %}<p class="small" id="google-unavailable">Google 登入尚未設定，請聯絡管理員。</p>{% endif %}
 {% endmacro %}
 
-{% macro password_form(action, next_path, username_label="帳號", username_hint="") %}
+{% macro password_form(action, next_path, username_label="帳號", username_hint="", google_enabled=False) %}
+{% set show_forgot = action != url_for('main.admin_login') %}{# 管理員頁不放：管理員密碼由主管理員處理 #}
 <form method="post" action="{{ action }}" class="form-stack" data-tour="填帳號與密碼後按登入。" data-tour-order="2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
-  <label class="field">{{ username_label }}{% if username_hint %} <small>{{ username_hint }}</small>{% endif %}<input name="username" autocomplete="username" maxlength="100" required></label>
+  <label class="field">{{ username_label }}{% if username_hint %} <small>{{ username_hint }}</small>{% endif %}<input data-ascii="account" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" name="username" autocomplete="username" maxlength="100" required pattern="[A-Za-z0-9._@\-]+" title="只能打英文字母和數字（學生請填學號）" data-login-account aria-describedby="login-account-error"></label>
+  {# 12-02 使用者：帳號欄打得進中文。打到不能用的字（中文、空白、符號）直接拿掉並在這裡說明；伺服器也會再擋一次。
+     第二次修正：改用全站共用的 data-ascii（app/static/js/ascii-fields.js），選字到一半離開欄位、送出前也會再清 #}
+  <p class="small field-error" id="login-account-error" data-login-account-error data-ascii-error role="status" data-no-tip hidden>帳號只能打英文字母和數字（學生請填學號），中文、空白和符號已拿掉。</p>
   <label class="field">密碼<span class="password-field"><input name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="button" class="password-field__toggle" data-password-toggle aria-label="顯示密碼" aria-pressed="false" title="顯示密碼"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="password-field__slash" d="M4 4l16 16"/></svg></button></span></label>
   <button class="button" type="submit">登入 →</button>
+  {# 12-01 使用者：「怎麼沒有做忘記密碼的功能？」系統沒有寄信設定，不做自己收信重設；改成說明找誰重設 #}
+  {% if show_forgot %}
+  {# 12-02 使用者：「我們的忘記密碼呢？」原本收在「忘記密碼？」裡面要先點開才看得到，改成直接顯示連結；其他方式仍收起來 #}
+  {# 12-02 晚 使用者：忘記密碼收進管理員的功能開關（預設關）；關著時不顯示連結，只留「找導師或管理員重設」的說明 #}
+  {% if show_forgot_password %}<p class="forgot-password__link" data-no-tip><a href="{{ url_for('password_reset.start') }}" data-forgot-link>忘記密碼？用信箱收驗證碼重設 →</a></p>{% endif %}
+  <details class="forgot-password" data-forgot-password data-no-tip>
+    <summary>{{ "信箱也收不到？" if show_forgot_password else "忘記密碼？" }}</summary>
+    {% if google_enabled %}<p>有學校 Google 帳號：直接按上面的 Google 登入，不用密碼。</p>{% endif %}
+    <p>{% if google_enabled %}Google 也登不進去、{% endif %}信箱都收不到：請找導師或系統管理員幫你重設密碼，會拿到一組臨時密碼，登入後到「修改密碼」換成自己的。</p>
+  </details>
+  {% endif %}
 </form>
 {% endmacro %}
 
 {# 兩頁同一條規則（2026-11-25 測試報告 T02）：Google 登入有設定時帳密欄收起、Google 優先；
    沒設定（或管理員本來就沒有 Google）時帳密欄直接展開。送出失敗回來時一律展開。 #}
 {% macro password_section(google_enabled, action, next_path, username_label="帳號", username_hint="", reopen=False) %}
-<details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="沒有學校帳號時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
-  <summary>{% if google_enabled %}沒有學校帳號？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
-  {{ password_form(action, next_path, username_label, username_hint) }}
+<details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="Google 沒辦法一鍵登入時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
+  {# 12-01 使用者：「沒有學校帳號？」改成「Google 沒辦法一鍵登入？」——有學校帳號但 Google 登不進去的人也知道要用這裡 #}
+  <summary>{% if google_enabled %}Google 沒辦法一鍵登入？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
+  {{ password_form(action, next_path, username_label, username_hint, google_enabled) }}
 </details>
+{# 12-28 測試報告 F002：收起來時帳密欄位先停用，打開才能填；沒有 JavaScript 時照常可用 #}
+<script>(function () {
+  var box = document.currentScript.previousElementSibling;
+  function sync() { box.querySelectorAll("input:not([type=hidden]), button").forEach(function (el) { el.disabled = !box.open; }); }
+  box.addEventListener("toggle", sync); sync();
+})();</script>
 {% endmacro %}
 
 {% macro demo_accounts(action, roles, next_path=None) %}
 {# 沒附密碼的帳號（管理員，2026-11-28 風險評鑑 R1）不列在快速登入，要自己輸入密碼並通過第二步驗證 #}
 {% set accounts = (config.get("DEMO_ACCOUNTS") or []) | selectattr("role", "in", roles) | selectattr("password") | list %}
 {# 例外：在伺服器電腦上直接開（localhost、沒經過對外通道）時，管理員也列出（2026-11-28 使用者要求） #}
-{% if "admin" in roles and local_admin_quick() %}{% set accounts = accounts + [local_admin_quick()] %}{% endif %}
+{# 12-01 使用者：「管理者」快速登入拿掉（原本在伺服器電腦上直接開時會列出）；管理員一律自己輸入帳號密碼 #}
 {% if accounts and config.get("FLASK_ENV") != "production" %}
 <section class="demo-login" aria-labelledby="demo-login-title">
   <h3 id="demo-login-title">Demo 快速登入</h3>
@@ -45,7 +74,7 @@
         <input type="hidden" name="username" value="{{ account.username }}">
         <input type="hidden" name="password" value="{{ account.password }}">
         <button class="demo-login__account demo-login__account--{{ account.role }}" type="submit">
-          <span class="demo-login__role">{{ account.label }}</span>
+          <span class="demo-login__role" data-busy-label="登入中…">{{ account.label }}</span>
           <span class="demo-login__who">
             <strong>{{ account.name }}</strong>
             {% if account.note %}<small>{{ account.note }}</small>{% endif %}

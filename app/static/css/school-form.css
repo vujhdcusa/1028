@@ -1,0 +1,139 @@
+/* 線上填學校指定表件。白紙（.sf-paper）照學校官網 Word 原檔的實際數字做，不跟網站的字體和顏色走：
+   A4、邊界 2／2.2／1.8 公分，中文標楷體、英數 Times New Roman，表名 16 級粗體、內文 12 級、備註 11 級、紅字 13 級、「表 A」18 級，行高 18 點。
+   學校改版時照新的原檔改數字；不要加學校沒有的裝飾。 */
+.sf-lead { max-width: 794px; margin: 0 auto var(--space-3); }
+
+/* 紙外面：還差哪幾格、有沒有存、按鈕 */
+.sf-bar { position: sticky; top: 76px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); box-sizing: border-box;
+  max-width: 794px; margin: 0 auto var(--space-4); padding: var(--space-2) var(--space-4); background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); }
+.sf-bar .button { white-space: nowrap; }
+.sf-bar__left { flex: 1 1 14rem; margin: 0; }
+.sf-jump { margin: 0 var(--space-2) 0 0; padding: var(--space-1) 0; background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.sf-bar__saved { font-size: var(--fs-sm); color: var(--muted); }
+.sf-bar__team { max-width: 794px; margin: 0 auto var(--space-3); }
+.sf-bar__team[hidden] { display: none; }
+.sf-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); max-width: 794px; margin: var(--space-4) auto 0; }
+
+/* 白紙 */
+.sf-paper { position: relative; box-sizing: border-box; width: 794px; max-width: 100%; min-height: 1123px; margin: 0 auto; padding: 75px 78px 68px 83px;
+  background: #fff; color: #000; box-shadow: var(--shadow-sheet); }
+.sf-paper, .sf-paper :is(h2, h3, p, label, input, textarea, mark, u, b) { font-family: "Times New Roman", "標楷體", DFKai-SB, BiauKai, "TW-Kai", serif; letter-spacing: 0; text-autospace: normal; }
+.sf-paper :is(h2, h3, p, label) { margin: 0; padding: 0; color: #000; font-size: 12pt; font-weight: 400; line-height: 24px; }
+.sf-paper .sf-tag { position: absolute; top: 30px; left: 83px; box-sizing: border-box; width: 66px; height: 33px; padding-left: 1px; border: 1px solid #000; font-size: 18pt; word-spacing: 6px; font-weight: 700; line-height: 31px; white-space: nowrap; }
+.sf-paper .sf-title { font-size: 16pt; font-weight: 700; line-height: 33.33px; text-align: center; position: relative; top: 3px; }
+.sf-table { border: 1px solid #000; }
+.sf-table > section { box-sizing: border-box; min-height: 64px; padding: 7px 7px 8px; }
+.sf-table > section + section { border-top: 1px solid #000; }
+.sf-table > .sf-h3 { min-height: 122px; }
+.sf-table > .sf-h6 { min-height: 73px; }
+.sf-paper h3, .sf-paper h3 label { font-weight: 700; }
+.sf-paper mark { margin-left: 4px; padding: 2px 0; background: #d2d2d2; color: #000; font-weight: 400; }
+.sf-paper .sf-dot { padding-left: 16px; position: relative; }
+.sf-paper .sf-dot::before { content: ""; position: absolute; left: 1px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #000; }
+.sf-fixed { display: inline-block; min-width: var(--w); height: 17px; line-height: 17px; text-decoration: none; border-bottom: 1px solid #000; }
+.sf-paper .sf-line { display: flex; align-items: center; min-height: 24px; white-space: nowrap; }
+.sf-paper .sf-in { padding-left: 16px; }
+.sf-paper .sf-note { font-size: 11pt; }
+.sf-paper .sf-tall { line-height: 36px; }
+.sf-sign { display: flex; flex-wrap: wrap; gap: 0 49px; }
+.sf-paper .sf-red { color: #c00000; font-size: 13pt; font-weight: 700; }
+.sf-red__box { border: 1px solid #000; }
+
+/* 空格：沒填時和學校的底線一樣長，字多就自己變長 */
+html body .sf-paper :is(.sf-blank, .sf-text) { box-sizing: border-box; min-height: 0; margin: 0; padding: 0; background: transparent; color: #000; border: 0; border-radius: 0; box-shadow: none;
+  font-size: 12pt; font-weight: 400; line-height: 18px; field-sizing: content; }
+html body .sf-paper .sf-blank { flex: 0 1 auto; width: auto; min-width: min(var(--w), 100%); height: 18px; line-height: 17px; border-bottom: 1px solid #000; }
+/* 可能寫到兩行的空格：每一行下面都有底線 */
+html body .sf-paper textarea.sf-blank { height: auto; min-height: 24px; border: 0; line-height: 24px; resize: none; overflow: hidden;
+  background-image: repeating-linear-gradient(transparent 0 20px, #000 20px 21px, transparent 21px 24px); }
+.sf-blank::-webkit-calendar-picker-indicator { display: none !important; }
+html body .sf-paper .sf-text { display: block; width: 100%; min-height: 24px; line-height: 24px; resize: none; overflow: hidden; }
+html body .sf-paper .sf-text:not(:placeholder-shown) { text-decoration: underline; text-underline-offset: 3px; }
+html body .sf-paper .sf-text--line:placeholder-shown { width: 219px; height: 21px; min-height: 21px; line-height: 20px; border-bottom: 1px solid #000; }
+.sf-paper :is(.sf-blank, .sf-text)::placeholder { color: #a6a6a6; opacity: 1; text-align: center; }
+html body .sf-paper :is(.sf-blank, .sf-text):is(:hover, :focus) { background-color: #eef3ff; }
+html body .sf-paper :is(.sf-blank, .sf-text):focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sf-box { display: inline-flex; align-items: center; cursor: pointer; }
+.sf-box + .sf-box { margin-left: 16px; }
+html body .sf-paper .sf-box input { appearance: none; box-sizing: border-box; flex: none; width: 14px; height: 14px; min-width: 0; min-height: 0; margin: 0 1px; padding: 0; background: #fff; border: 1px solid #000; border-radius: 0; box-shadow: none; }
+html body .sf-paper .sf-box input:checked { background: #000; }
+html body .sf-paper .sf-box input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 表 B（北商）：同一份官網 Word 原檔量的數字；表格欄寬 38／94／435／85，標題列高 33、每列 56、總計列 33 */
+.sf-paper--b { padding-left: 76px; padding-right: 76px; }
+.sf-paper[hidden], .sf-more[hidden] { display: none; }
+.sf-paper--b + .sf-paper--b { margin-top: var(--space-4); }
+.sf-more { max-width: 794px; margin: var(--space-4) auto; }
+.sf-more .button { margin-left: var(--space-2); }
+.sf-paper--b .sf-tag { left: 76px; width: 53px; padding-left: 0; word-spacing: 2px; }
+.sf-paper--b .sf-title { line-height: 34px; margin-bottom: 11px; }
+.sf-paper .sf-second { margin-top: 24px; white-space: nowrap; }
+.sf-paper .sf-members { width: 653px; margin: 8px 0 0 -10px; border-collapse: collapse; table-layout: fixed; background: none; }
+.sf-paper .sf-members :is(th, td) { box-sizing: border-box; padding: 0 7px; border: 1px solid #000; background: none; color: #000; font: 400 12pt/24px "Times New Roman", "標楷體", DFKai-SB, BiauKai, "TW-Kai", serif; text-align: left; vertical-align: middle; letter-spacing: 0; }
+.sf-paper .sf-members thead :is(th, td) { height: 33px; background: #d9d9d9; text-align: center; }
+.sf-paper .sf-members tbody td { height: 56px; }
+.sf-paper .sf-members .sf-members__total td { height: 33px; white-space: nowrap; }
+.sf-paper .sf-members .sf-members__no { text-align: center; }
+html body .sf-paper .sf-members .sf-blank { width: auto; min-width: 72px; max-width: 100%; field-sizing: content; }
+html body .sf-paper .sf-members .sf-members__share .sf-blank { width: 48px; min-width: 0; text-align: center; }
+html body .sf-paper .sf-members .sf-text { align-content: center; line-height: 24px; min-height: 48px; padding: 0; }
+html body .sf-paper .sf-members .sf-text:not(:placeholder-shown) { text-decoration: none; }
+.sf-paper .sf-after { margin-top: 3px; }
+.sf-paper .sf-sign--b { margin-top: 25px; }
+.sf-paper .sf-sign--b + .sf-sign--b { margin-top: 28px; }
+.sf-paper .sf-red--b { margin-top: 23px; white-space: nowrap; }
+
+/* 其他學校：底圖是學校的那一頁，空格用學校的座標（單位：點）疊上去，紙多寬就等比例放大 */
+.sp-scroll { max-width: 794px; margin: 0 auto; overflow-x: auto; }
+.sp-page { container-type: inline-size; position: relative; width: 794px; aspect-ratio: var(--pw) / var(--ph); background: #fff; box-shadow: var(--shadow-sheet); }
+.sp-page + .sp-page { margin-top: var(--space-4); }
+.sp-page img { display: block; width: 100%; height: 100%; max-width: none; }
+html body .sp-page :is(.sp-field, .sp-check) { --u: calc(100cqw / var(--pw)); position: absolute; box-sizing: border-box; margin: 0;
+  left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); min-width: 0; min-height: 0; }
+html body .sp-page .sp-field { padding: calc(var(--pad, 2) * var(--u)) calc(2 * var(--u)) 0; background: rgba(60, 110, 220, .09); color: #000; border: 0; border-radius: 0; box-shadow: none; resize: none; overflow: hidden;
+  font: 400 calc(var(--size, 12) * var(--u)) / calc(var(--lead, 16.8) * var(--u)) "Times New Roman", "標楷體", DFKai-SB, BiauKai, "TW-Kai", serif; letter-spacing: 0; text-autospace: normal; }
+html body .sp-page input.sp-field { padding-top: 0; line-height: calc(var(--h) * var(--u)); }
+html body .sp-page textarea.sp-field { white-space: pre-wrap; }
+html body .sp-page textarea.sp-field[data-gap] { padding-top: 0; }
+html body .sp-page .sp-field[data-fit="more"] { overflow-y: auto; scrollbar-width: thin; }
+html body .sp-page .sp-field[data-fit="long"] { outline: 2px solid #b3261e; }
+/* 稿紙：一格一個字 */
+html body .sp-page .sp-field--grid { padding-left: calc(((var(--cell) - var(--size, 12)) / 2 - 4) * var(--u)); padding-right: 0; letter-spacing: calc((var(--cell) - var(--size, 12)) * var(--u)); line-break: anywhere; }
+html body .sp-page .sp-field--grid:not(:focus) { color: transparent; }
+.sp-cells { --u: calc(100cqw / var(--pw)); position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); display: grid; grid-template-columns: repeat(var(--across), calc(var(--cell) * var(--u))); grid-auto-rows: calc(var(--gap) * var(--u)); pointer-events: none;
+  color: #000; font: 400 calc(12 * var(--u)) / calc(var(--gap) * var(--u)) "Times New Roman", "標楷體", DFKai-SB, BiauKai, "TW-Kai", serif; text-align: center; }
+.sp-field--grid:focus + .sp-cells { visibility: hidden; }
+html body .sp-page .sp-field:hover { background-color: rgba(60, 110, 220, .16); }
+html body .sp-page .sp-field:focus { background-color: rgba(60, 110, 220, .05); outline: 2px solid var(--accent); outline-offset: 0; }
+.sp-check { cursor: pointer; }
+html body .sp-page .sp-check input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; background: rgba(60, 110, 220, .12); border: 0; border-radius: 0; box-shadow: none; }
+html body .sp-page .sp-check input:checked { background: linear-gradient(#000, #000) center / 60% 60% no-repeat; }
+html body .sp-page .sp-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* 打字時儲存列不黏在上面，多留一點空間給正在填的格子 */
+html[data-kb-open] .sf-bar { position: static; }
+
+/* 手機放不下整張 A4：字一樣大，紙變窄，字自己換行 */
+@media (max-width: 860px) {
+  .sf-paper { min-height: 0; padding: 72px 10px 24px; }
+  .sf-paper .sf-tag { left: 10px; }
+  .sf-paper .sf-line { flex-wrap: wrap; min-height: 36px; white-space: normal; }
+  html body .sf-paper .sf-blank { max-width: 100%; height: 30px; }
+  html body .sf-paper p.sf-line .sf-blank { flex: 1 1 0; min-width: 0; }
+  .sf-paper p.sf-line { flex-wrap: nowrap; }
+  .sf-paper mark { display: inline-block; margin-left: 0; padding: 0; }
+  html body .sf-paper textarea.sf-blank { height: auto; }
+  .sf-paper label.sf-line .sf-blank { flex: 1 1 100%; }
+  .sf-box { min-height: 44px; }
+  .sf-paper .sf-second, .sf-paper .sf-red--b { white-space: normal; }
+  .sf-paper .sf-members { width: 100%; margin-left: 0; }
+  .sf-paper .sf-members col:nth-child(1) { width: 20px !important; }
+  .sf-paper .sf-members col:nth-child(2) { width: 90px !important; }
+  .sf-paper .sf-members col:nth-child(4) { width: 76px !important; }
+  .sf-paper .sf-members :is(th, td) { padding: 0 4px; }
+  html body .sf-paper .sf-members td:nth-child(2) .sf-blank { width: 100%; }
+  .sf-paper .sf-members .sf-members__total td { padding: 0; font-size: 11pt; }
+  .sf-bar { top: 68px; padding-inline: var(--space-3); }
+  .sf-bar__left { flex-basis: 100%; }
+  .sf-bar__saved { flex: 1; }
+}

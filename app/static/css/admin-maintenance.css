@@ -1,0 +1,60 @@
+/* 系統維護頁（2026-12-01）：管理後台以效率為主；按鈕至少 44px；手機一欄。 */
+.maint-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.maint-card__text { flex: 1 1 320px; }
+.maint-card__text h2 { margin: 0 0 6px; }
+.maint-card.is-on { border-color: #fda29b; background: color-mix(in srgb, #fef3f2 70%, var(--card, #fff)); }
+.maint-card.is-on h2 { color: #b42318; }
+.maint-card__btn { min-height: 44px; padding: 0 20px; }
+/* 後台佈景主題的 .button 規則權重較高，這顆「切換成維護中」一定要是紅色才看得出後果，所以用 !important */
+.maint-card .maint-card__btn--danger { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+.maint-card .maint-card__btn--danger:hover { background: #912018 !important; }
+
+.maint-locate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 8px 0 12px; }
+.maint-locate .field { flex: 1 1 280px; margin: 0; }
+.maint-locate input { width: 100%; min-height: 44px; font-size: 16px; }
+.maint-locate .button { min-height: 44px; }
+
+.maint-found { border: 1px solid var(--line, #d5dbe3); border-radius: 10px; padding: 12px 14px; }
+.maint-found__head { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+.maint-code { font-variant-numeric: tabular-nums; color: var(--accent, #2563eb); }
+.maint-files { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.maint-file { display: grid; grid-template-columns: 6em 1fr; gap: 8px; align-items: start; }
+.maint-file__kind { color: var(--soft, #5b6675); font-size: .9rem; padding-top: 10px; }
+.maint-file__path { min-height: 44px; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; overflow-wrap: anywhere; cursor: copy; }
+.maint-file__path:hover, .maint-file__path:focus-visible { border-color: var(--line, #d5dbe3); background: var(--sheet, #fff); }
+.maint-file__note { color: var(--soft, #5b6675); }
+
+.maint-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 4px; }
+.maint-counts a { display: inline-flex; align-items: center; min-height: 44px; gap: 4px; }
+.maint-counts a[aria-current="true"] { font-weight: 700; text-decoration: underline; }
+.maint-table td { vertical-align: top; }
+.maint-table code { overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .maint-file { grid-template-columns: 1fr; }
+  .maint-file__kind { padding-top: 0; }
+  .maint-table thead { display: none; }
+  .maint-table tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #d5dbe3); }
+  .maint-table td { border: 0; padding: 0; }
+  .maint-table td:nth-child(2) { grid-column: 2; }
+  .maint-table td:nth-child(5) { grid-column: 2; font-size: .9rem; }
+  /* 手機只留編號、功能、後端程式：全站的表格轉卡片會把每格加標題，187 列會變得很長 */
+  .work-panel .maint-table td:nth-child(3), .work-panel .maint-table td:nth-child(4) { display: none !important; }
+  .work-panel .maint-table td::before { content: none !important; display: none !important; }
+}
+
+/* 12-02 使用者（審核用電腦展示）：最近的維護紀錄放在狀態卡裡；功能總覽預設收起，只一層 */
+.maint-recent { flex: 1 1 100%; border-top: 1px solid var(--line, #d5dbe3); padding-top: 10px; }
+.maint-recent__title { margin: 0 0 6px; }
+.maint-recent ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.maint-recent li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.maint-recent__time { color: var(--soft, #5b6675); font-variant-numeric: tabular-nums; min-width: 9.5em; }
+.maint-recent a { display: inline-flex; align-items: center; min-height: 44px; }
+.maint-features__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; cursor: pointer;
+  font-size: 1.25rem; font-weight: 700; list-style: none; }
+.maint-features__summary::-webkit-details-marker { display: none; }
+.maint-features__summary::before { content: "▸"; font-size: 1rem; transition: transform .15s; }
+.maint-features[open] > .maint-features__summary::before { transform: rotate(90deg); }
+.maint-features__hint { font-weight: 400; font-size: .9rem; }
+.maint-table tr[hidden] { display: none !important; }

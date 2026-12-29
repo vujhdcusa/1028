@@ -8,6 +8,7 @@ from app.services.journey_service import academic_year_of
 TAIPEI = timezone(timedelta(hours=8))
 
 
+# 很多功能都會用到（共 31 個功能），改這裡會影響全站，改之前先跑完整測試
 def effective_school_year():
     return academic_year_of(datetime.now(TAIPEI).date())
 
@@ -27,6 +28,9 @@ def _advised_class_query(teacher):
     return classes.filter_by(teacher_id=teacher.id).filter(_is_teacher(teacher))
 
 
+# 這位導師帶哪些班
+# 讀寫的資料表：導師班級關係、使用者身分組
+# 功能 T-02、T-03、T-04、T-05、T-06、T-07、T-09｜共用程式
 def advised_classes(teacher):
     return sorted({name for (name,) in _advised_class_query(teacher)})
 
@@ -37,14 +41,28 @@ def _student_scope(teacher):
                     StudentProfile.class_name.in_(_advised_class_query(teacher).statement)))
 
 
+# 這位導師可以看的學生
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-04、C-06、C-11、F-28、T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-18｜共用程式
+# 功能 T-23｜共用程式
 def students_for_teacher(teacher):
     return _student_scope(teacher).order_by(StudentProfile.student_no).all()
 
 
+# 這位導師能不能看這位學生（不是自己班的就不行）
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-06、C-09、C-15、S-70、S-75、T-01、T-09、T-10、T-11、T-12、T-13、T-14｜共用程式
+# 功能 T-15、T-16、T-17、T-18、T-19、T-20、T-21、T-22｜共用程式
 def can_view_student(teacher, student):
     return _student_scope(teacher).filter(User.id == student.id).first() is not None
 
 
+# 12-28 大測試 T-09：導師開別班（或不存在）的學生，各頁統一用這一句，不再有的說「沒有權限」、有的說「找不到」
+NOT_YOUR_STUDENT = "這位學生不在你帶的班級，所以看不到這一頁。請回「學生名單」，從名單點選你班上的學生。"
+
+
+# 讀寫的資料表：導師班級關係、使用者帳號、使用者身分組
+# 功能 C-15、S-59｜共用程式
 def advisors_for_student(student):
     profile = student.student_profile
     if student.role != "student" or not student.is_active or not profile or not profile.class_name:

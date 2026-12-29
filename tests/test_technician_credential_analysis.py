@@ -482,3 +482,12 @@ def test_confirmed_human_issuer_is_preserved_while_old_ocr_error_is_flagged():
     assert review["credential_analysis"]["fields"]["issuer"]["value"] == "勞動部"
     assert review["credentials"][0]["issuing_organization"] == "勞動部"
 
+
+
+def test_issuer_drops_printed_field_label():
+    """12-24 回報：證照印「發證機關：勞動部」時，發證單位只留「勞動部」。"""
+    from app.services.credential_analysis import _issuer_candidate
+    for text in ("發證機關：勞動部", "發證單位: 勞動部", "核發機關 勞動部發", "勞動部發", "勞動部"):
+        assert _issuer_candidate(text) == "勞動部", text
+    assert _issuer_candidate("財團法人中華民國電腦技能基金會") == "財團法人中華民國電腦技能基金會"
+    assert _issuer_candidate("發證機關：") is None

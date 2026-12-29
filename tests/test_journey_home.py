@@ -85,7 +85,7 @@ def test_home_school_import_links_reach_student_import_pages(app):
 
     for label, path in (
         ("從學校缺曠記錄匯入", "/student/attendance-records"),
-        ("整理活動與學校獎懲", "/student/portfolio#school-awards-title"),
+        ("從學校獎懲記錄匯入", "/student/award-records"),
     ):
         assert page.count(f'href="{path}">{label}</a>') == 1
         assert client.get(path).status_code == 200
@@ -143,7 +143,8 @@ def test_summary_stats_and_today_tasks(app):
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/dashboard").get_data(as_text=True)
     assert "今天先完成哪一步" in page
-    assert "五年累積" in page and "待確認" in page and "最近成果" in page
+    assert "五年累積" in page and "待確認" in page
+    assert "最近成果" not in page.split('class="today__stats"', 1)[1].split("</p>", 1)[0]  # 12-01 使用者：字太多，拿掉
     assert "只是累積比例，不是錄取機率" in page
 
 
@@ -291,7 +292,9 @@ def test_grade_one_assemble_button_shows_open_note(app, monkeypatch):
                         lambda user, journey=None, now=None: journey_home(user, journey=_journey_full(1, 1), now=now))
     page = _dashboard(app)
     assert "專五開放" in page
-    assert not re.search(r"<a\b[^>]*\bdata-assemble\b", page)
+    # 自傳還沒開放，按鈕停用；12-01 使用者決定實習履歷從專一就開放，做出拼圖後會多一顆整理實習履歷的按鈕
+    assert re.search(r'<span\b[^>]*aria-disabled="true"[^>]*>請小助手拼好拼圖、生成自傳', page)
+    assert not re.search(r'<a\b[^>]*href="/student/autobiography[^>]*\bdata-assemble\b', page)
     assert 'href="/student/autobiography/batch"' not in page
 
 

@@ -1,3 +1,12 @@
+{# 功能 T-06 學生自傳｜畫面
+   誰會看到：導師
+   網址：/teacher/autobiographies
+   程式在：app/routes/main.py 的 teacher_autobiographies()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 導師「學生自傳」：本班每位學生、每個目標校系的自傳一覽（2026-11-29）。
    全文、送審內容與修改都在學生個人頁；這頁只負責「找得到」。#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -9,13 +18,14 @@
 {% block navigation %}{{ masthead(user, nav_active) }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-lists.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="每位學生、每個目標校系各有一份自傳；點「看全文」進學生頁。" data-tour-order="1">
+  <header class="work-heading" data-tour="按「看完整備審」看整份；按「修改、留意見」審閱。" data-tour-order="1">
     <div><h1>學生自傳</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}自傳跟著目標校系，一個校系一份。{% if items %}{{ counts.written }} 位學生寫了自傳{% if counts.waiting %}，{{ counts.waiting }} 份等你確認{% endif %}。{% endif %}</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
   {% if items %}
-  <section class="work-panel" data-teacher-autobiographies>
+  <section class="work-panel teacher-cards" data-teacher-autobiographies>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>學生</th><th>目標校系</th><th>自傳</th><th>送審</th><th></th></tr></thead>
@@ -24,15 +34,15 @@
           {% set s = item.student %}
           {% set who %}<b>{{ s.display_name }}</b><br><span class="small muted">{{ s.student_profile.student_no if s.student_profile else "" }}　{{ s.student_profile.class_name if s.student_profile else "" }}</span>{% endset %}
           {% for e in item.entries %}
-          <tr{% if e.waiting %} data-waiting{% endif %}>
+          <tr{% if e.waiting %} data-waiting{% endif %}{% if not loop.first %} class="is-cont"{% endif %}>
             {% if loop.first %}<td rowspan="{{ item.entries|length }}">{{ who }}</td>{% endif %}
-            <td>{{ e.program.school_name }} {{ e.program.department_name }}</td>
-            <td>{% if e.draft %}第 {{ e.version }} 版<br><span class="small muted">{{ e.editor }}　{{ e.draft.created_at|taipei_time("%m/%d %H:%M") }}</span>{% else %}<span class="muted">還沒寫</span>{% endif %}</td>
-            <td>{% if e.review %}{% if e.waiting %}<b>{{ e.review }}</b>{% else %}{{ e.review }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
-            <td class="nowrap">{% if e.draft %}<a class="button button--small button--line" href="{{ url_for('teacher.student_detail', student_id=s.id) }}#teacher-target-{{ e.program.id }}">看全文</a> <a class="button button--small button--line" href="{{ url_for('teacher.autobiography_edit', student_id=s.id, output_id=e.draft.id) }}">修改、留意見</a>{% endif %}</td>
+            <td data-label="目標校系">{{ e.program.school_name }} {{ e.program.department_name }}</td>
+            <td data-label="自傳">{% if e.draft %}第 {{ e.version }} 版<br><span class="small muted">{{ e.editor }}　{{ e.draft.created_at|taipei_time("%m/%d %H:%M") }}</span>{% elif e.waiting %}<span class="muted">送審時沒有附自傳</span>{% else %}<span class="muted">還沒寫</span>{% endif %}</td>
+            <td class="teacher-cards__state" data-label="送審">{% if e.review %}{% if e.waiting %}<b>{{ e.review }}</b>{% else %}{{ e.review }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="nowrap">{% if e.draft %}<a class="button button--small button--line" href="{{ url_for('teacher.portfolio_preview', student_id=s.id, output_id=e.draft.id) }}" title="用備審資料的樣子看整份自傳與佐證（組員 11-30 做的審閱頁）">看完整 A4 備審</a> <a class="button button--small button--line" href="{{ url_for('teacher.autobiography_edit', student_id=s.id, output_id=e.draft.id) }}">修改、留意見</a>{% elif e.waiting %}<a class="button button--small" href="{{ url_for('teacher.student_detail', student_id=s.id) }}" title="送審時沒有附自傳，到這位學生的頁面確認這份送審">去確認送審</a>{% endif %}</td>
           </tr>
           {% else %}
-          <tr><td>{{ who }}</td><td colspan="4" class="muted">還沒選目標校系，所以還沒有自傳。</td></tr>
+          <tr><td>{{ who }}</td><td colspan="4" class="muted" data-label="目標校系">還沒選目標校系，所以還沒有自傳。</td></tr>
           {% endfor %}
           {% endfor %}
         </tbody>

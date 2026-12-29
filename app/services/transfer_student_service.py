@@ -12,10 +12,12 @@ from app.services import password_policy
 
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
 # 學校學號規則：9 碼數字（前三碼入學年度、第四碼 5 五專部、第五至六碼 34 資管科、第七碼班級、第八至九碼座號）
-STUDENT_NO = re.compile(r"\d{9}")
+STUDENT_NO = re.compile(r"[0-9]{9}")  # 12-02：\d 也收全形數字「１１３…」，改成只收半形
 SCHOOL_DOMAIN = "@stu.ukn.edu.tw"
 
 
+# 讀寫的資料表：操作稽核紀錄、學生基本資料、轉學生抵免進度紀錄、使用者帳號
+# 功能 A-42｜共用程式
 def create(actor, form, create_credit=True):
     """建立轉學生帳號；輸入錯誤丟 ValueError。呼叫端 commit。"""
     student_no = (form.get("student_no") or "").strip()
@@ -38,8 +40,8 @@ def create(actor, form, create_credit=True):
     if not 90 <= admission_year <= 200:
         raise ValueError("請填入學學年度（例如 113，轉入哪一學年就填哪一學年）。")
     if email:
-        if not email.endswith(SCHOOL_DOMAIN):
-            raise ValueError(f"學校信箱須為 {SCHOOL_DOMAIN}。")
+        if not email.endswith(SCHOOL_DOMAIN) or not re.fullmatch(r"[a-z0-9._-]+", email[:-len(SCHOOL_DOMAIN)], re.ASCII):
+            raise ValueError(f"學校信箱須為 {SCHOOL_DOMAIN}，@ 前面只能打英文字母、數字和 . _ -。")  # 12-02：以前中文也收
         if User.query.filter(db.func.lower(User.email) == email).first():
             raise ValueError("此學校信箱已綁定其他帳號。")
     password = form.get("password") or ""
@@ -65,6 +67,8 @@ def create(actor, form, create_credit=True):
 
 
 # 記錄科辦核對結果，學籍與抵免核定依校方程序。
+# 讀寫的資料表：操作稽核紀錄、轉學生抵免進度紀錄
+# 功能 F-22｜共用程式
 def confirm(actor, student, confirmed):
     """科主任或科辦確認（或取消確認）抵免進度；沒有紀錄回傳 None。呼叫端 commit。"""
     record = TransferCreditRecord.query.filter_by(student_id=student.id).first()
@@ -73,11 +77,13 @@ def confirm(actor, student, confirmed):
     record.teacher_confirmed = bool(confirmed)          # 欄位沿用舊名；現在是「科主任或科辦」確認
     record.teacher_id = actor.id if confirmed else None
     record.teacher_confirmed_at = datetime.now(timezone.utc) if confirmed else None
-    db.session.add(AuditLog(user_id=actor.id, action="staff.transfer_credit.confirm", target_type="user", target_id=student.id,
+    db.session.add(AuditLog(user_id=actor.id, action="staff.transfer_credit.confirm" if confirmed else "staff.transfer_credit.unconfirm", target_type="user", target_id=student.id,
                             detail_json={"confirmed": bool(confirmed)}))
     return record
 
 
+# 讀寫的資料表：轉學生抵免進度紀錄、使用者帳號
+# 功能 F-22｜共用程式
 def rows():
     """所有有轉學抵免紀錄的學生（含科辦剛建立的）。"""
     records = (TransferCreditRecord.query.join(User, User.id == TransferCreditRecord.student_id)

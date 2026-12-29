@@ -21,13 +21,15 @@ def test_chief_students_status_filter_counts_add_up_and_filter_rows(app):  # noq
     chief = login(app_, "chief")
     html = chief.get("/staff/students").get_data(as_text=True)
     counts = counts_of(bar_of(html))
-    assert set(counts) == {"全部", "有缺口", "已達門檻", "資料待確認", "修課中"}
-    assert counts["全部"] == 3 == sum(counts[name] for name in ("有缺口", "已達門檻", "資料待確認", "修課中"))
+    # 12-02 篩選連動：0 位的狀態不列（目前選的保留）
+    assert "全部" in counts and set(counts) <= {"全部", "有缺口", "已達門檻", "資料待確認", "修課中"}
+    assert all(counts[name] for name in counts)
+    assert counts["全部"] == 3 == sum(counts.get(name, 0) for name in ("有缺口", "已達門檻", "資料待確認", "修課中"))
     assert f"共 {counts['全部']} 位" in html
     for label, key in (("有缺口", "gap"), ("已達門檻", "ok"), ("資料待確認", "check"), ("修課中", "progress")):
         page = chief.get(f"/staff/students?status={key}").get_data(as_text=True)
         assert re.search(rf'is-current"[^>]*aria-current="true"[^>]*>{label}', bar_of(page))
-        assert f"共 {counts[label]} 位" in page
+        assert f"共 {counts.get(label, 0)} 位" in page
     # 其他條件保留在連結裡；件數依目前的班級篩選重算
     page = chief.get("/staff/students?class_name=甲班").get_data(as_text=True)
     assert counts_of(bar_of(page))["全部"] == 2 and "class_name=" in bar_of(page)
@@ -36,7 +38,8 @@ def test_chief_students_status_filter_counts_add_up_and_filter_rows(app):  # noq
 def test_chief_students_empty_result_explains_and_offers_a_way_back(app):  # noqa: F811
     app_, _ = app
     html = login(app_, "chief").get("/staff/students?q=不存在的人").get_data(as_text=True)
-    assert 'class="empty-state"' in html and "沒有符合條件的學生" in html and "清除篩選" in html
+    # 12-02 篩選連動：說清楚是哪個條件（搜尋）造成 0 位、怎麼放寬
+    assert 'class="empty-state"' in html and "找不到「不存在的人」" in html and "清除搜尋" in html
     assert "empty-row" not in html
 
 
@@ -46,8 +49,9 @@ def test_transfer_students_status_filter_and_empty_state(app):  # noqa: F811
     empty = assist.get("/staff/transfer-students").get_data(as_text=True)
     assert 'class="empty-state"' in empty and "還沒有轉學生" in empty and "empty-row" not in empty
     with app_.app_context():
-        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="not_started"))
-        db.session.add(TransferCreditRecord(student_id=ids["s2"], status="not_started", teacher_confirmed=True))
+        # 12-02 走查第 33 項：「待確認」只算學生已申請、還沒確認的
+        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="submitted"))
+        db.session.add(TransferCreditRecord(student_id=ids["s2"], status="submitted", teacher_confirmed=True))
         db.session.commit()
     html = assist.get("/staff/transfer-students").get_data(as_text=True)
     assert counts_of(bar_of(html)) == {"全部": 2, "待確認": 1, "已確認": 1}
@@ -88,7 +92,8 @@ def test_admin_audit_logs_role_filter_with_counts_and_empty_state():
     html = client.get("/admin/audit-logs").get_data(as_text=True)
     counts = counts_of(bar_of(html))
     # 管理員自己登入也會留一筆紀錄
-    assert counts == {"全部": 6, "學生": 3, "導師": 0, "科辦": 1, "管理者": 1, "系統": 1}
+    # 12-02 篩選連動：0 筆的角色（導師）不列；網址直接帶 role=teacher 時仍保留並說明原因
+    assert counts == {"全部": 6, "學生": 3, "科辦": 1, "管理者": 1, "系統": 1}
     only_students = client.get("/admin/audit-logs?role=student").get_data(as_text=True)
     assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>學生', bar_of(only_students))
     body = only_students.split("<tbody>")[1]

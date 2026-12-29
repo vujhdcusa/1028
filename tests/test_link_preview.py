@@ -147,4 +147,5 @@ def test_w7_r22_r3c_edit_page_link_area(tmp_path):
 def test_w4_link_mode_has_parentheses():
     from pathlib import Path
     text = Path("app/templates/student_portfolio_form.html").read_text(encoding="utf-8")
-    assert 'portfolio and (portfolio.category == "project" or portfolio.category in LEARNING_OUTCOME_CATEGORIES)' in text
+    # 作品集（works）後來也改用連結模式：括號仍要包住整個 or，避免 portfolio 是 None 時出錯
+    assert 'portfolio and (portfolio.category in ("project", "works") or portfolio.category in LEARNING_OUTCOME_CATEGORIES)' in text

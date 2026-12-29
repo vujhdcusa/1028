@@ -27,6 +27,7 @@ def _items_for(choices, key):
     return lines
 
 
+# 功能 S-26｜共用程式
 def collect(choices):
     """每段要整理的原料：{key: {"typed": 學生寫的字, "items": [已確認資料一行一筆]}}。"""
     return {key: {"typed": (choices["texts"].get(key) or "").strip(),
@@ -62,13 +63,20 @@ def _prompt(material):
             "只輸出 JSON，欄位為 family、study、skill、future。\n\n" + "\n\n".join(blocks))
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-26｜共用程式
 def generate(student, choices):
     """回傳 {"sections": {key: 文字}, "hints": {key: 提示}, "provider": 來源, "note": 給學生看的說明}。"""
     from app.services import ai_gateway
     material = collect(choices)
     names = [(student.display_name or "", "〔姓名〕")] if student.display_name else []
     provider, note = "rules", "AI 目前沒有開啟，先把你寫的和勾選的資料排好，請自己再修。"
+    from app.services import assistant_guard
     try:
+        if not assistant_guard.writing_is_safe(*(data["typed"] for data in material.values()),
+                                               *(line for data in material.values() for line in data["items"])):
+            note = assistant_guard.WRITING_MESSAGE
+            raise ValueError(note)  # 照 AI 不能用的做法，改用規則整理
         ai_gateway.require("internship_resume_bio")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, used = ai_gateway.generate_json(_prompt(material), SCHEMA, known=names)
         sections = {key: str(result.get(key, "")).strip()[:MAX_CHARS * 2] for key in SECTION_KEYS}

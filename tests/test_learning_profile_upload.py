@@ -71,7 +71,7 @@ def test_student_upload_creates_private_source_document_and_extraction(tmp_path)
         "/student/learning-profile/documents",
         data={
             "document_type": "transcript",
-            "file": (io.BytesIO(b"demo transcript"), "transcript.pdf"),
+            "file": (io.BytesIO(b"%PDF-1.4 demo transcript"), "transcript.pdf"),
         },
         content_type="multipart/form-data",
     )
@@ -99,7 +99,7 @@ def test_student_upload_records_ocr_processing_trace(tmp_path):
         "/student/learning-profile/documents",
         data={
             "document_type": "transcript",
-            "file": (io.BytesIO(b"demo transcript"), "transcript.pdf"),
+            "file": (io.BytesIO(b"%PDF-1.4 demo transcript"), "transcript.pdf"),
         },
         content_type="multipart/form-data",
     )
@@ -122,7 +122,7 @@ def test_learning_profile_rejects_unapproved_document_type(tmp_path):
         "/student/learning-profile/documents",
         data={
             "document_type": "identity_card",
-            "file": (io.BytesIO(b"private"), "card.png"),
+            "file": (io.BytesIO(b"\x89PNG\r\n\x1a\nprivate"), "card.png"),
         },
         content_type="multipart/form-data",
     )

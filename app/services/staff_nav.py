@@ -4,6 +4,8 @@
 電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列（2026-11-24 使用者決定：開關打開也不列）；
 開關打開時入口只在科辦工作台。開關頁：系統設定 →「功能開關」（2026-11-25）。
 """
+import re
+
 from flask import url_for
 from werkzeug.routing import BuildError
 
@@ -27,6 +29,7 @@ def _chief_or_assistant(user):
     return staff_roles.is_chief(user) or staff_roles.is_assistant(user)
 
 
+# 功能 S-11、S-15、S-36｜共用程式
 def student_grade(user):
     """學生目前年級（1～5）；沒有入學年度時回傳 None。"""
     from app.services.journey_service import current_grade
@@ -36,20 +39,27 @@ def student_grade(user):
 
 # 還沒到年級的項目：側欄顯示鎖頭，點了跳出說明（2026-11-28 使用者：要寫原因，並給快速連結）
 STUDENT_LOCKS = {
-    "企業實習": (4, "實習在專四：專四上學期交實習志願序與實習履歷，專四下學期到企業實習一整學期（資訊產業實務實習 9 學分）。"),
+    "企業實習": (4, "實習在專四：專四上學期交實習志願序與實習履歷，專四下學期到企業實習一整學期（資訊管理企業實習 9 學分）。"),
     "實習履歷": (4, "實習履歷在專四上學期才能產生，系統會把「我的五年」的資料帶進來。"),
     "實務專題": (5, "實務專題在專五，照學校規範一路做下來；專題成果也能放進二技備審。"),
 }
 
 
+UNLOCK_ALL = True  # 12-01 使用者決定：「鎖頭拿掉，全部都開給學生用」。STUDENT_LOCKS 保留，改回 False 就恢復上鎖
+
+
+# 功能 S-11、S-15、S-36｜共用程式
 def student_locks(user):
-    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。"""
+    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。UNLOCK_ALL 打開時一律回傳空的（全部開放）。"""
+    if UNLOCK_ALL:
+        return {}
     grade = student_grade(user)
     if grade is None:
         return {}
     return {label: info for label, info in STUDENT_LOCKS.items() if grade < info[0]}
 
 
+# 功能 S-11、S-15｜共用程式
 def student_nav_groups(user, has_transfer_record=False):
     """學生的新版左側欄（2026-11-28 使用者自己排的結構，新版版面開關打開時才用）。
     兩層：大類＋子項目；子項目第三個欄位是圖示，還沒到年級的改成 "lock"。"""
@@ -86,11 +96,18 @@ def student_nav_groups(user, has_transfer_record=False):
         ("學校獎懲和缺曠", "award", school),
         ("我要升學！", "target", [
             ("二技", url_for("student.target_list", track="twotech"), "grad"),
+            # 12-02 使用者定案：收藏與志願序各自一頁
+            ("志願序", url_for("student.preferences_page"), "checklist"),
+            # 12-27 使用者：選完學校之後要有地方回報有沒有上榜
+            ("放榜結果", url_for("admission_result.results"), "check"),
+            ("收藏", url_for("student.favorites_page"), "spark"),
             ("插大", url_for("student.target_list", track="transfer"), "school"),
             ("地圖找學校", url_for("student.target_list", view="map"), "map"),
             ("推薦排序", url_for("student.matching"), "chart"),
             ("升學路線比較", url_for("student.pathways"), "split"),
             ("升學時程", url_for("student.schedule"), "calendar"),
+            # 12-02 使用者：二技簡章入口只放一個；優待加分、統測重點從這頁進
+            ("二技簡章怎麼看", url_for("technical_bonus.guide_page"), "book"),
             ("插大準備", url_for("student.transfer_plans"), "clipboard"),
             # 「目標校系與志願序」和「二技」是同一頁同一個分頁，拿掉重複的一項（11-28 逐項檢查）
             # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁
@@ -116,6 +133,18 @@ STUDENT_EXTRA_PATHS = {
 }
 
 
+def _document_type(document_id):
+    """側欄判斷用：上傳文件是成績單還是證照；查不到或資料庫有問題就回傳 None（照原本規則）。"""
+    try:
+        from app.extensions import db
+        from app.models import SourceDocument
+        document = db.session.get(SourceDocument, document_id)
+        return document.document_type if document else None
+    except Exception:  # noqa: BLE001  只是決定側欄亮哪一項，不能讓頁面壞掉
+        return None
+
+
+# 讀寫的資料表：原始文件
 def student_current_href(groups, full_path):
     """學生側欄要亮哪一項：先比完整網址（含 ?category=），再比路徑前綴，最後看補充表。新增、編輯經歷頁看 category 參數。"""
     from urllib.parse import parse_qs, urlsplit
@@ -126,6 +155,13 @@ def student_current_href(groups, full_path):
         if href == full_path:
             return href
     if path == "/student/learning-profile/upload" and (query.get("type") or [None])[0] == "credential":
+        for href in items:
+            if "credential" in href:
+                return href
+    # 12-01：證照的辨識中、確認頁和成績單共用 /student/learning-profile/documents/<id>/… 網址，
+    # 原本一律亮「成績單」，學生以為「在證照頁上傳後自己跳到成績單」。依文件類型亮「檢定證照」。
+    match = re.match(r"^/student/learning-profile/documents/(\d+)(/|$)", path)
+    if match and _document_type(int(match.group(1))) == "credential":
         for href in items:
             if "credential" in href:
                 return href
@@ -159,6 +195,7 @@ def student_current_href(groups, full_path):
     return None
 
 
+# 讀寫的資料表：原始文件
 def student_crumb(groups, full_path):
     """麵包屑用：目前頁屬於哪個側欄大類、哪一項。大類只有一項的（首頁、畢業門檻）不列大類。對不到回傳 None。"""
     href = student_current_href(groups, full_path)
@@ -171,6 +208,13 @@ def student_crumb(groups, full_path):
     return None
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15｜共用程式
+def _is_top_admin(user):
+    from app.services import staff_accounts  # 放函式裡匯入，避免載入順序互卡
+    return staff_accounts.is_primary_admin(user)
+
+
 def staff_nav_groups(user):
     """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
     if user.role == "teacher":
@@ -180,25 +224,33 @@ def staff_nav_groups(user):
                 ("學生名單", url_for("main.teacher_roster"), "list"),
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
+                ("升學統計", url_for("admission_result.teacher_stats"), "chart"),
             ] + (_optional("學期回顧", "term_review.teacher_page", "chart") if teacher_permissions.allowed(user, "term_review") else [])),
             # 2026-11-29 使用者：老師找不到學生自傳（只在學生個人頁裡），另開一類放自傳與實習履歷
             ("自傳與履歷", "book", [
                 ("學生自傳", url_for("main.teacher_autobiographies"), "book"),
                 ("實習履歷", url_for("main.teacher_internship_resumes"), "file"),
             ]),
-            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
+            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file"),
+                              ("查各校配分", url_for("scoring_lookup.page"), "school"),
+                              # 2026-12-23：老師和科辦看得到招生 Agent 現在照什麼規則做（唯讀）
+                              ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
         data = [("年級總覽", url_for("main.grade_overview"), "chart")] if assistant_permissions.allowed(user, "grade_overview") else []
         if _chief_or_assistant(user) and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
+            data.append(("各班證照張數", url_for("staff.credential_classes"), "check"))  # 12-28 照科辦牆上的統計表
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
         elif user.job_title == "科助" and assistant_permissions.allowed(user, "student_view"):
             # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
+        if _chief(user) or (user.job_title == "科助" and assistant_permissions.allowed(user, "student_view")):
+            # 12-28 使用者決定：側欄拿掉「匯入全班缺曠」（12-03 加的）。頁面與路由保留，網址 /staff/attendance-import 仍可開
+            data.append(("升學統計", url_for("admission_result.staff_stats"), "chart"))  # 12-27 放榜結果的全科統計
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
         if _chief_or_assistant(user) and assistant_permissions.allowed(user, "transfer_review"):
@@ -219,6 +271,8 @@ def staff_nav_groups(user):
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
+                ("查各校配分", url_for("scoring_lookup.page"), "school"),
+                ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
         return groups
@@ -232,6 +286,8 @@ def staff_nav_groups(user):
                 ("AI 模型設定", url_for("admin.ai_models_page"), "spark"),
                 ("小助手", url_for("admin.ai_assistant_page"), "spark"),
                 ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
+                ("Agent 組織圖", url_for("admin.agent_org_page"), "spark"),
+                ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule"),
                 ("資管科最新活動 Agent", url_for("admin.im_news_page"), "spark"),
             ] + _optional("AI 執行紀錄與額度", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [
@@ -240,9 +296,13 @@ def staff_nav_groups(user):
                 ("Google 登入設定", url_for("admin.google_workspace_page"), "key"),
             ] + _optional("批次新增學生", "admin.student_batch_page", "people")),
             ("課程與升學", "book", [
+                ("年度資料檢查", url_for("admin.year_data_page"), "calendar"),
+                ("規則與年度資料", url_for("admin.upkeep_page"), "rule"),
                 ("修業科目表", url_for("admin.curriculum_home"), "book"),
                 ("課程規則", url_for("admin.course_rules"), "rule"),
                 ("二技升學校系", url_for("admin.programs"), "school"),
+                ("核准附錄表件", url_for("admin.school_forms"), "school"),
+                ("查各校配分", url_for("scoring_lookup.page"), "school"),
                 ("升學學校與地圖", url_for("admin_schools.schools_page"), "school"),
                 # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
                 # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）
@@ -252,6 +312,8 @@ def staff_nav_groups(user):
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
                 ("登入紀錄", url_for("admin_security.login_logs"), "log"),
+                ("使用者回報", url_for("feedback.admin_list"), "log"),  # 12-01 頂端列信封按鈕送來的問題
+                ("系統更新", url_for("system_updates.admin_page"), "log"),  # 12-24 公告修好哪些功能
             ] + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("一般設定", url_for("main.admin_settings"), "gear"),
@@ -260,7 +322,10 @@ def staff_nav_groups(user):
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("資安檢查", url_for("admin_security.security_check_page"), "key"),
                 ("功能開關", url_for("admin.feature_switches_page"), "rule"),
-            ]),
+            ] + (
+                # 2026-12-01 使用者：維護中開關、貼網址找程式、功能總覽集中一頁
+                # 2026-12-03 使用者：只有最高管理員有這一項，一般管理員不列
+                [("系統維護", url_for("admin_maintenance.page"), "gear")] if _is_top_admin(user) else [])),
         ]
     return []
 

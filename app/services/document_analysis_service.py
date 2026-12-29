@@ -52,6 +52,7 @@ def _patch_rapidocr_directml_options():
 FIELD_LABELS = ("課程", "學分", "分數", "證照名稱", "等級", "發證單位", "日期")
 
 
+# 功能 S-15、S-31、S-62｜共用程式
 class RapidOcrEngine:
     """離線 OCR（RapidOCR PP-OCRv5，在本機執行，圖片不離開伺服器）。
 
@@ -119,6 +120,7 @@ class RapidOcrEngine:
         return "\n".join("  ".join(text for _x, text in sorted(line)) for line in lines)
 
 
+# 功能 S-15、S-31｜共用程式
 class NotConfiguredOcrEngine:
     """尚未選定離線 OCR 套件（RapidOCR 待使用者確認）前的預設值：一律失敗，不猜測。"""
 
@@ -133,6 +135,7 @@ def _field(line, label):
     return match.group(1) if match else ""
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_candidates(text, document_type):
     """把 OCR 文字轉成候選欄位；查不到的欄位留空，不推測。"""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -162,6 +165,8 @@ def parse_candidates(text, document_type):
 _NUMBER = r"\d+(?:\.\d+)?"
 
 
+# 把辨識信心分數分成高、中、低三級
+# 功能 S-15、S-31｜共用程式
 def score_band(score):
     if score is None:
         return "未辨識／待確認"
@@ -417,6 +422,8 @@ def _parse_transcript_text(raw_text):
         _without_marker, makeup_season = split_makeup_marker(match.group("course"))
         course_name = _repair_ocr_course_name(match.group("course"))
         course_name, _season = split_makeup_marker(course_name)
+        from app.services.ocr_pipeline import split_course_mark
+        course_name, course_mark = split_course_mark(course_name)
         credits = float(match.group("credits"))
         score = float(match.group("score"))
         if credits < 0 or credits > 10 or score < 0 or score > 100:
@@ -427,6 +434,7 @@ def _parse_transcript_text(raw_text):
             "score": int(score) if score.is_integer() else score,
             "score_band": score_band(score),
             "makeup_season": makeup_season,
+            **({"course_mark": course_mark} if course_mark else {}),
             "source_page": 1,
             "source_line": line_number,
         })
@@ -745,6 +753,7 @@ def _ocr_quality(document_type, raw_text):
     return sum("證" in line and re.search(r"[甲乙丙丁A-D]\s*級?", line) is not None for line in raw_text.splitlines())
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_ocr_text(document_type, raw_text):
     if document_type == "transcript":
         courses = _parse_transcript_text(raw_text)
@@ -759,116 +768,101 @@ def parse_ocr_text(document_type, raw_text):
     raise ValueError("unsupported document type")
 
 
-def _analyze_image_with_ocr(document_type, file_path):
-    suffix = Path(file_path).suffix.lower()
-    if suffix not in {".jpg", ".jpeg", ".png"}:
-        raise RuntimeError("OCR 目前只支援 JPG、JPEG、PNG；PDF 尚未設定影像轉換")
-    try:
-        with Image.open(file_path) as image:
-            image, alignment_trace = _align_image_for_ocr(image)
-            processing_steps = [
-                {"step": "file_loaded", "width": image.width, "height": image.height},
-                alignment_trace,
-            ]
-            panel_candidates = []
-            candidates = []
-            if document_type == "transcript":
-                rotations = (270,) if image.height > image.width else (0,)
-            else:
-                rotations = (0,)
-            for rotation in rotations:
-                rotated = image.rotate(rotation, expand=True) if rotation else image
-                ocr_variants = (
-                    (rotated, _prepare_ocr_image(rotated))
-                    if document_type == "transcript"
-                    else (rotated,)
-                )
-                for variant_index, ocr_input in enumerate(ocr_variants):
-                    if document_type == "transcript":
-                        panel_courses = _extract_transcript_panels(ocr_input)
-                        panel_candidates.append((len(panel_courses), rotation, panel_courses, variant_index))
-                    ocr_image = ocr_input.resize((ocr_input.width * 3, ocr_input.height * 3)) if document_type == "credential" else ocr_input
-                    text = pytesseract.image_to_string(
-                        ocr_image,
-                        lang="chi_tra+eng",
-                        config="--psm 3" if document_type == "credential" else "--psm 6",
-                    )
-                    candidates.append((
-                        _ocr_quality(document_type, text),
-                        rotation,
-                        text,
-                        variant_index,
-                    ))
-            if document_type == "transcript" and panel_candidates:
-                processing_steps.append({"step": "transcript_panels_scanned", "panel_count": 5})
-                panel_quality, rotation, panel_courses, panel_variant = max(
-                    panel_candidates, key=lambda item: item[0]
-                )
-            else:
-                panel_quality, panel_courses = 0, []
-            quality, text_rotation, raw_text, text_variant = max(candidates, key=lambda item: item[0])
-            processing_steps.append({"step": "ocr_text_extracted", "rotation": text_rotation, "character_count": len(raw_text)})
-            academic_summary = _extract_transcript_summary(rotated) if document_type == "transcript" else []
-            if document_type == "credential":
-                parsed = None
-                for candidate_image in (rotated, ocr_image):
-                    for psm in (3, 6, 11, 12):
-                        candidate_text = pytesseract.image_to_string(
-                            candidate_image, lang="chi_tra+eng", config=f"--psm {psm}"
-                        )
-                        try:
-                            parsed = parse_ocr_text(document_type, candidate_text)
-                        except RuntimeError:
-                            continue
-                        raw_text = candidate_text
-                        quality = 1
-                        break
-                    if parsed is not None:
-                        break
-                if parsed is None:
-                    raise RuntimeError("OCR 未辨識到可確認的證照資料，請改用清晰的匿名證照或手動校正")
-                rotation = text_rotation
-            elif panel_quality > quality:
-                quality, rotation = panel_quality, rotation
-                parsed = {"courses": panel_courses, "credentials": []}
-            else:
-                rotation = text_rotation
-                parsed = parse_ocr_text(document_type, raw_text)
-                if parsed.get("courses") or parsed.get("credentials"):
-                    quality = max(quality, 1)
-    except Exception as exc:
-        raise RuntimeError(f"OCR 讀取檔案失敗：{exc}") from exc
-    if quality <= 0:
-        raise RuntimeError("OCR 未辨識到可確認的課程資料，請使用正向且清晰的匿名成績單或手動校正")
-    parsed.update({
-        "document_type": document_type,
-        "academic_summary": academic_summary if document_type == "transcript" else [],
-        "warnings": ["此資料由本機 OCR 產生，請學生逐項核對原始檔案後再確認。"],
-        "source": {
-            "file_name": Path(file_path).name,
-            "document_type": document_type,
-            "page": 1,
-                "engine": "tesseract",
-                "language": "chi_tra+eng",
-                "rotation": rotation,
-            },
-        "source_file_available": True,
-        "raw_text": raw_text,
-        "processing_steps": processing_steps + [{
-            "step": "fields_parsed",
-            "course_count": len(parsed.get("courses", [])),
-            "credential_count": len(parsed.get("credentials", [])),
-        }],
-    })
-    return parsed
-
-
+# 功能 S-15、S-31｜共用程式
 def require_real_provider(config):
     """拒絕在要求真實辨識的展示站產生模擬草稿。"""
     if config.get("REQUIRE_REAL_DOCUMENT_OCR") and config["DOCUMENT_ANALYSIS_PROVIDER"] != "rapidocr":
         raise RuntimeError("本機證照與成績單辨識暫時未啟用。請聯絡管理員啟用 RapidOCR 後重試。")
 
 
+# 12-01 使用者：「成績單可以上傳證照、證照也是如此，請修正」。辨識完依結果與整頁文字判斷是不是放錯格。
+TRANSCRIPT_WORDS = ("學分", "成績", "學年度", "必修", "選修", "科目", "平均", "名次", "學期")
+CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號", "發證", "核發", "認證", "勞動部", "職類",
+                    "甲級", "乙級", "丙級", "Certificate", "CERTIFICATE")
+
+
+ID_CARD_WORDS = ("全民健康保險", "健保卡", "國民身分證", "身分證字號", "出生年月日", "役別", "配偶", "出生地")
+# 12-02 使用者回報：身分證傳到證照那一格被當成證照（身分證有「發證日期」，碰到 CREDENTIAL_WORDS 的「發證」）。
+# 技術士證本身也印「身分證統一編號」，所以只有讀不到下面這些「證照才有的字」時，才依證件用字判定是身分證或健保卡。
+STRONG_CREDENTIAL_WORDS = ("技術士", "勞動部", "職類", "甲級", "乙級", "丙級", "證書", "檢定", "Certificate", "CERTIFICATE")
+ID_CARD_MESSAGE = "這張看起來是身分證或健保卡，不是成績單或證照。證件上有個資，請不要上傳；請刪除這個檔案，改傳正確的檔案。"
+
+
+# 功能 S-15、S-31｜共用程式
+def wrong_slot_message(document_type, result):
+    """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。
+
+    依 docs/OCR測試資料 的真實檔實測（12-01）：證照整頁讀得到「勞動部、職類、丙級、技術士」；成績單讀得到「成績、學分、學期」；
+    證照放進成績單那一格時，最多誤讀出 1 門課；成績單放進證照那一格時，可能誤讀出 1 張證照，但讀不到任何證照用字。"""
+    text = (result or {}).get("raw_text") or ""
+    courses = (result or {}).get("courses") or []
+    credentials = (result or {}).get("credentials") or []
+    transcript_hits = sum(word in text for word in TRANSCRIPT_WORDS)
+    credential_hits = sum(word in text for word in CREDENTIAL_WORDS)
+    if (any(word in text for word in ID_CARD_WORDS) and transcript_hits == 0
+            and not any(word in text for word in STRONG_CREDENTIAL_WORDS)):
+        return ID_CARD_MESSAGE
+    if document_type == "transcript" and len(courses) <= 1 and (credentials or credential_hits):
+        return WRONG_TRANSCRIPT_SLOT
+    if document_type == "credential" and credential_hits == 0 and transcript_hits:
+        return "這份看起來是成績單，不是證照，請改到「成績單」那一格上傳。"
+    # 12-01 排練：老師把健保卡傳到成績單那一格，系統沒有說不是成績單。
+    # 讀得到字、卻沒有任何成績單或證照用字時：是身分證件就明講（含個資，不要上傳）；成績單那一格再擋一般無關圖片。
+    # 證照那一格不擋一般圖片：國際證照、英文證書可能讀不到這些中文用字，擋錯比放過更糟。
+    if text.strip() and transcript_hits == 0 and credential_hits == 0:
+        # 12-13 實測：菜單、收據的「品名＋價錢」會被當成課名，但學分、成績、學期全是空的；
+        # 真的成績單就算拍得很糊，也一定有幾門讀得到其中一項。
+        if document_type == "transcript" and not any(
+                course.get(field) not in (None, "") for course in courses for field in ("credits", "score", "semester")):
+            return "這份看起來不是成績單（讀不到課程、學分或成績），請確認檔案後重新上傳。"
+    return None
+
+
+WRONG_TRANSCRIPT_SLOT = "這份看起來是證照，不是成績單，請改到「證照」那一格上傳。"
+CERTIFICATE_KINDS = ("taiwan_technician_certificate", "possible_taiwan_technician_certificate")
+
+
+def _looks_like_certificate(file_path, engine):
+    """成績單那一格只讀到 0～1 門課時，再用證照的方式重讀一次；讀得出技術士證或證照用字才算放錯格。
+    （實測：證照用成績單方式讀，整頁只讀到幾個字、誤讀出 1 門課，看不出是證照）"""
+    from app.services.ocr_pipeline import analyze
+    try:
+        second = analyze("credential", file_path, engine)
+    except RuntimeError:
+        return False
+    if wrong_slot_message("credential", second) == ID_CARD_MESSAGE:
+        raise RuntimeError(ID_CARD_MESSAGE)  # 身分證印有「發證日期」，不能叫學生改傳到證照那一格
+    kind = (second.get("credential_analysis") or {}).get("document_kind")
+    return kind in CERTIFICATE_KINDS or any(word in (second.get("raw_text") or "") for word in CREDENTIAL_WORDS)
+
+
+def _unreadable_transcript_reason(file_path, engine):
+    """成績單那一格整份讀不到課程時，用證照的方式重讀一次，看得出是什麼就回傳說明；看不出來回傳 None。
+    （12-01 實測：傳無關照片或證件，只顯示「未辨識到可確認的資料」，學生不知道是傳錯東西）"""
+    from app.services.ocr_pipeline import analyze
+    try:
+        second = analyze("credential", file_path, engine)
+    except RuntimeError:
+        return None
+    text = second.get("raw_text") or ""
+    if wrong_slot_message("credential", second) == ID_CARD_MESSAGE:
+        return ID_CARD_MESSAGE
+    kind = (second.get("credential_analysis") or {}).get("document_kind")
+    if kind in CERTIFICATE_KINDS or any(word in text for word in CREDENTIAL_WORDS):
+        return WRONG_TRANSCRIPT_SLOT
+    return wrong_slot_message("transcript", {"raw_text": text, "courses": []})
+
+
+def _checked_slot(document_type, result, text=None):
+    message = wrong_slot_message(document_type, {**result, "raw_text": result.get("raw_text") or text or ""})
+    if message:
+        raise RuntimeError(message)
+    return result
+
+
+# 辨識上傳的成績單或證照（依設定用本機 OCR 或 AI）
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=None):
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         raise ValueError("unsupported document type")
@@ -879,7 +873,7 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         result["warnings"] = [CANDIDATE_WARNING]
         result["source_file_available"] = bool(file_path)
         result["simulation"] = False
-        return result
+        return _checked_slot(document_type, result, text)
     if provider_name == "demo":
         warning = "本機模擬 OCR：這些是假辨識資料，請先修正欄位；不會連接外部服務。"
         if document_type == "transcript":
@@ -903,7 +897,20 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         }
     if provider_name in {"ocr", "tesseract", "paddleocr", "rapidocr"}:
         from app.services.ocr_pipeline import analyze
-        return analyze(document_type, file_path, "tesseract" if provider_name == "ocr" else provider_name)
+        engine = "tesseract" if provider_name == "ocr" else provider_name
+        try:
+            result = analyze(document_type, file_path, engine)
+        except RuntimeError:
+            # 整份讀不到課程時，若其實是證照、證件或無關的圖，明講原因（比「未辨識到資料」清楚）
+            if document_type == "transcript":
+                reason = _unreadable_transcript_reason(file_path, engine)
+                if reason:
+                    raise RuntimeError(reason) from None
+            raise
+        if (document_type == "transcript" and len(result.get("courses") or []) <= 1
+                and _looks_like_certificate(file_path, engine)):
+            raise RuntimeError(WRONG_TRANSCRIPT_SLOT)
+        return _checked_slot(document_type, result)
     if provider_name != "fake":
         raise RuntimeError("目前尚未設定可用的文件分析服務")
 

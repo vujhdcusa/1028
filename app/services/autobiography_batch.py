@@ -27,6 +27,8 @@ def _purge():
         _JOBS.pop(job_id, None)
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-69｜共用程式
 def collect_answers(student, program):
     """這所校系要用的回答：先用這所校系上次草稿的回答，沒有的題目再用其他校系草稿的回答（題目 key 共通）。"""
     outputs = (LearningProfileOutput.query
@@ -45,17 +47,16 @@ def collect_answers(student, program):
 def _run_one(student, program):
     """產生一所校系的草稿；回傳 (狀態, 訊息)。呼叫端要在 app context 裡。"""
     answers = collect_answers(student, program)
-    problem = autobiography_service.own_words_problem(program, answers)
-    if problem:
-        return FAILED, problem
+    # 12-02 使用者：學生還沒用自己的話寫過的校系不再失敗，改用「AI 一鍵寫初稿」（只用已確認資料，缺的留【請補】）
+    auto = bool(autobiography_service.own_words_problem(program, answers))
     try:
         from app.services import ai_catalog
         if ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(student)
-        output = autobiography_service.generate_draft(student, program, answers)
+        output = autobiography_service.generate_draft(student, program, answers, auto=auto)
         audit_service.record(student, "autobiography.generate", "learning_profile_output", output.id,
                              detail={"program_id": program.id, "provider": output.content_json.get("provider"),
-                                     "batch": True}, commit=True)
+                                     "batch": True, "auto": auto}, commit=True)
         return DONE, ""
     except ai_quota_service.QuotaExceeded as exc:
         db.session.rollback()
@@ -87,6 +88,9 @@ def _work(app, job_id, student_id, program_ids):
             job["status"] = DONE if all(i["status"] == DONE for i in job["items"]) else FAILED
 
 
+# 列出批次產生自傳要用的目標校系
+# 讀寫的資料表：招生規則版本、學生升學目標
+# 功能 S-66、S-68、S-69｜共用程式
 def target_programs(student, track, *, locked=False):
     if track == "transfer":
         return [row.program for row in target_preferences.rows(student, locked=locked)
@@ -95,6 +99,8 @@ def target_programs(student, track, *, locked=False):
     return [row.program for row in formal] if len(formal) <= target_preferences.LIMIT else []
 
 
+# 讀寫的資料表：招生規則版本、AI 每日用量、操作稽核紀錄、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料……
+# 功能 S-69｜共用程式
 def start(app, student, programs, inline=False):
     """建立工作並開始產生；inline=True（測試用）在同一個執行緒做完。回傳 job_id。"""
     job_id = uuid4().hex
@@ -111,6 +117,8 @@ def start(app, student, programs, inline=False):
     return job_id
 
 
+# 查批次產生自傳的進度
+# 功能 S-69｜共用程式
 def status(job_id, student):
     with _LOCK:
         job = _JOBS.get(job_id)
@@ -121,6 +129,8 @@ def status(job_id, student):
                           for i in job["items"]]}
 
 
+# 讀寫的資料表：招生規則版本、AI 每日用量、操作稽核紀錄、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料……
+# 功能 S-69｜共用程式
 def retry(app, job_id, student, program_id, inline=False):
     """把某一所失敗的校系重新排進同一個工作；回傳是否接受。"""
     with _LOCK:

@@ -1,5 +1,13 @@
+{# 功能 T-18 審閱學生自傳｜畫面
+   誰會看到：導師
+   網址：/teacher/students/<int:student_id>/autobiography/<int:output_id>/edit
+   程式在：app/routes/teacher.py 的 autobiography_edit()、app/routes/teacher.py 的 autobiography_comment()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
-{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% import "partials/autobiography_comments.html" as cm with context %}
 {% set page_name = "teacher-autobiography-edit" %}
@@ -9,44 +17,32 @@
 {% block navigation %}{{ masthead(user, "工作台") }}{% endblock %}
 
 {% block content %}
-<section class="work-shell" data-work-role="teacher">
-{{ viewing_student(student, (program.school_name ~ " " ~ program.department_name) if program else None) }}
+<section class="work-shell tsd" data-work-role="teacher">
   <header class="work-heading">
     <div class="page" data-page="teacher-autobiography-edit"
       style="max-width:1320px; margin:0 auto; padding:12px 16px;">
 
-      <!-- 頂部導航資訊與手機換人列 -->
-      <header
-        style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <div>
-          <p class="small" style="margin:0 0 2px;">
-            <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 回{{ student.display_name }}資料</a>
-            {% if program %} · {{ program.school_name }} {{ program.department_name }} · <a
-              href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>{%
-            endif %}
-          </p>
-          <h1 class="h2" style="margin:0;">{{ student.display_name }}的自傳審閱（第 {{ version }} 版）</h1>
+      {# 2026-11-30 改版：「正在查看」條和返回列合成一個頁首（同學生個人頁），其他頁面改成小按鈕 #}
+      {% set sp = student.student_profile %}
+      <header class="tbe-head" data-viewing-student data-no-tip aria-label="目前查看的學生">
+        <div class="tbe-head__who">
+          <a class="tsd-head__back" href="{{ url_for('teacher.student_detail', student_id=student.id) }}">‹ {{ student.display_name }}</a>
+          <h1 class="tbe-head__title">{{ student.display_name }}的自傳（第 {{ version }} 版）</h1>
+          {# 12-02：學生用「AI 一鍵寫初稿」產生、還沒自己改過的版本，讓導師一眼看得出來 #}
+          {% if output.content_json.get("start_mode") == "auto" and not output.content_json.get("edited") %}<p class="notice notice--warn small" data-bio-auto-flag>這一版是 AI 一鍵初稿，學生還沒改過。</p>{% endif %}
+          <p class="tbe-head__meta">{% if program %}<span>{{ program.school_name }} {{ program.department_name }}</span>{% endif %}<span>學號 {{ sp.student_no if sp and sp.student_no else "未填" }}</span>{% if sp and sp.class_name %}<span>{{ sp.class_name }}</span>{% endif %}</p>
+        </div>
+        <nav class="tsd-head__links" aria-label="這份自傳的其他頁面">
           {% if program %}
-          <a class="button button--line button--small" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">查看完整備審資料</a>
+          <a class="tsd-headbtn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">看完整 A4 備審</a>
+          <a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>
           {% endif %}
-          <details class="small teacher-bio-howto"><summary>怎麼審？（選取文字提建議、段落下加註解、最後按通過或請修改）</summary>
-          <p class="small">改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p></details>
-        </div>
-
-        <!-- 上一位／下一位學生（手機與平板便利用） -->
-        <div style="display:flex; gap:8px; align-items:center;">
-          {% if prev_student %}
-          <a class="button button--line button--small" style="min-height:44px;"
-            href="{{ url_for('teacher.autobiography_latest', student_id=prev_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=prev_student.id) }}">‹
-            上一位：{{ prev_student.display_name }}</a>
-          {% endif %}
-          {% if next_student %}
-          <a class="button button--line button--small" style="min-height:44px;"
-            href="{{ url_for('teacher.autobiography_latest', student_id=next_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=next_student.id) }}">下一位：{{
-            next_student.display_name }} ›</a>
-          {% endif %}
-        </div>
+          {% if prev_student %}<a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_latest', student_id=prev_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=prev_student.id) }}">‹ 上一位：{{ prev_student.display_name }}</a>{% endif %}
+          {% if next_student %}<a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_latest', student_id=next_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=next_student.id) }}">下一位：{{ next_student.display_name }} ›</a>{% endif %}
+        </nav>
       </header>
+      <details class="small teacher-bio-howto tbe-howto"><summary>怎麼審？（選取文字提建議、段落下加註解、最後按通過或請修改）</summary>
+      <p class="small">改文字請切到「編輯」，改完按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p></details>
 
       {# 設計評審 R1：導師和學生看同一條送審進度 #}
       {% from "partials/review_track.html" import review_track with context %}
@@ -69,9 +65,11 @@
           action="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=output.id) }}">
 
           <!-- 三欄式佈局：左學生佇列、中自傳紙張、右建議修改與註解 -->
-          <div class="teacher-bio-layout">
+          {% set show_queue = queue|length > 1 %}
+          <div class="teacher-bio-layout{% if not show_queue %} teacher-bio-layout--solo{% endif %}">
 
-            <!-- 左：班級學生佇列 -->
+            <!-- 左：班級學生佇列（2026-11-30：只有這一位學生時不顯示） -->
+            {% if show_queue %}
             <aside class="teacher-queue-col" aria-label="待審學生佇列">
               <div
                 style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:8px;">
@@ -106,6 +104,7 @@
                 AI 摘要只提示疑點，不決定通過與否；意見可以空白，直接按「通過」。
               </p>
             </aside>
+            {% endif %}
 
             <!-- 中：自傳紙張（白底黑字標楷體） -->
             <main class="teacher-paper-col">
@@ -120,7 +119,7 @@
 
                 <!-- 模式切換膠囊（檢視／建議／編輯） -->
                 {# 設計評審 T6：改用全站共用的分段控制 .seg（選中那段用 aria-pressed 標示） #}
-                <div role="group" aria-label="模式" class="seg teacher-mode-seg">
+                <div role="group" aria-label="模式" class="seg teacher-mode-seg" data-tour="看自傳時選取文字可提建議；要改字切到「編輯」。" data-tour-order="0">
                   {% for key, label in (("view", "檢視"), ("suggest", "建議"), ("edit", "編輯")) %}
                   <button type="button" class="{% if mode == key %}is-active{% endif %}" aria-pressed="{{ 'true' if mode == key else 'false' }}"
                     data-mode-btn="{{ key }}">{{ label }}</button>
@@ -211,7 +210,7 @@
 
                   <!-- 編輯模式下的底端儲存按鈕 -->
                   <div class="record-card__actions mt-1" id="teacher-edit-actions"
-                    style="{% if mode != 'edit' %}display:none;{% endif %} display:flex; gap:10px;">
+                    style="{% if mode != 'edit' %}display:none;{% else %}display:flex;{% endif %} gap:10px;">
                     <button class="button" type="submit" data-tour="儲存成新版本，保留原本內容。" data-tour-order="3"
                       style="min-height:44px;">儲存成新的一版</button>
                     <a class="button button--line" href="{{ url_for('teacher.student_detail', student_id=student.id) }}"
@@ -235,7 +234,8 @@
             <!-- 右：建議與註解面板 -->
             <aside class="teacher-aside-col" aria-label="建議與註解">
               <!-- 導師建議修改卡片列表 -->
-              <div
+              {# 12-02 使用者截圖：建議內容被全站「長說明收進？」收走，只剩「第 1 段」和一個問號；data-no-tip 讓內容一直顯示 #}
+              <div data-no-tip
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <strong style="font-size:var(--fs-sm);">建議修改</strong>
@@ -260,7 +260,7 @@
               </div>
 
               <!-- 段落註解列表 -->
-              <div
+              <div data-no-tip
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
                 <strong style="font-size:var(--fs-sm);">段落註解</strong>
                 {% for paragraph in output.content_json.paragraphs %}
@@ -358,15 +358,32 @@
           </form>
           {% endif %}
 
-          <!-- 浮動選取操作列（Popover） -->
+          <!-- 浮動選取操作列（Popover）
+               12-02 修正：改成橫排、放在選取範圍上方（放不下才放下方），不再蓋住選取的字；
+               按鈕顏色用下面的變數，深淺兩種模式字色與底色對比都至少 4.5:1。 -->
+          <style>
+            #text-popover {
+              --bio-pop-suggest-bg: #2f6672; --bio-pop-suggest-fg: #ffffff;
+              --bio-pop-ai-bg: #3b5998; --bio-pop-ai-fg: #ffffff;
+              --bio-pop-comment-bg: #fffdf8; --bio-pop-comment-fg: #2b2622; --bio-pop-comment-line: #2f6672;
+              flex-direction: row; flex-wrap: wrap; max-width: calc(100vw - 16px); box-sizing: border-box;
+              -webkit-user-select: none; user-select: none;
+            }
+            html[data-theme="dark"] #text-popover {
+              --bio-pop-suggest-bg: #7cb8c4; --bio-pop-suggest-fg: #171411;
+              --bio-pop-ai-bg: #a9bdf0; --bio-pop-ai-fg: #171411;
+              --bio-pop-comment-bg: #28231e; --bio-pop-comment-fg: #ece3d6; --bio-pop-comment-line: #7cb8c4;
+            }
+            #text-popover .button { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+            #text-popover #popover-btn-suggest { background: var(--bio-pop-suggest-bg); border-color: var(--bio-pop-suggest-bg); color: var(--bio-pop-suggest-fg); }
+            #text-popover #popover-btn-ai-rewrite { background: var(--bio-pop-ai-bg); border-color: var(--bio-pop-ai-bg); color: var(--bio-pop-ai-fg); }
+            #text-popover #popover-btn-comment { background: var(--bio-pop-comment-bg); border: 1px solid var(--bio-pop-comment-line); color: var(--bio-pop-comment-fg); }
+          </style>
           <div id="text-popover" class="teacher-selection-popover" style="display:none;" role="toolbar"
             aria-label="選取操作">
-            <button type="button" class="button button--small button--accent" id="popover-btn-suggest"
-              style="min-height:44px; padding:0 12px;">建議修改</button>
-            {% if teacher_can("bio_ai") %}<button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite"
-              style="min-height:44px; padding:0 12px; background:var(--theme, #3b5998);">小助手幫我改</button>{% endif %}
-            <button type="button" class="button button--small button--line" id="popover-btn-comment"
-              style="min-height:44px; padding:0 12px;">加上註解</button>
+            <button type="button" class="button button--small button--accent" id="popover-btn-suggest">建議修改</button>
+            {% if teacher_can("bio_ai") %}<button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite">小助手幫我改</button>{% endif %}
+            <button type="button" class="button button--small button--line" id="popover-btn-comment">加上註解</button>
           </div>
 
           <!-- 彈出輸入對話框（建議修改） -->
@@ -475,10 +492,59 @@
           text: ""
         };
 
+        // 12-02 修正抖動：原本每次 selectionchange（拖曳時每移動一點就觸發）都把工具列放到選取處，
+        // 工具列跑到滑鼠底下 → 選取被延伸進工具列而失效 → 工具列隱藏 → 滑鼠又回到字上 → 又出現，一直循環。
+        // 現在拖曳中（滑鼠按著）不顯示，放開後才定位；鍵盤或手機調整選取則稍等一下再定位。
+        var pointerSelecting = false;
+        var popoverTimer = 0;
+        function schedulePopover() {
+          clearTimeout(popoverTimer);
+          popoverTimer = setTimeout(updatePopover, 120);
+        }
+        if (popover) {
+          // 按工具列的按鈕時不要把選取清掉
+          popover.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        }
+        document.addEventListener("pointerdown", function (e) {
+          if (popover && popover.contains(e.target)) return;
+          pointerSelecting = true;
+          clearTimeout(popoverTimer);
+          if (popover && !(sugDialog && sugDialog.open)) popover.style.display = "none";
+        });
+        function endPointerSelect() {
+          if (!pointerSelecting) return;
+          pointerSelecting = false;
+          schedulePopover();
+        }
+        document.addEventListener("pointerup", endPointerSelect);
+        document.addEventListener("pointercancel", endPointerSelect);
         document.addEventListener("selectionchange", function () {
+          if (pointerSelecting) return; // 拖曳中不動工具列
+          schedulePopover();
+        });
+
+        // 工具列放在選取範圍上方置中；上方被頂端列擋住或超出畫面就放下方，左右不超出畫面
+        function placePopover(rect) {
+          popover.style.visibility = "hidden";
+          popover.style.display = "flex";
+          var w = popover.offsetWidth, h = popover.offsetHeight, gap = 8;
+          var vw = document.documentElement.clientWidth;
+          var head = document.querySelector(".masthead");
+          var minTop = head && getComputedStyle(head).position === "sticky" ? head.getBoundingClientRect().bottom + gap : gap;
+          var top = rect.top - h - gap;
+          if (top < minTop) top = rect.bottom + gap;
+          if (top + h > window.innerHeight - gap && rect.top - h - gap < minTop) top = minTop; // 選很長一段：上下都放不下，貼在畫面上緣
+          var left = rect.left + rect.width / 2 - w / 2;
+          left = Math.max(gap, Math.min(left, vw - w - gap));
+          popover.style.top = Math.round(window.scrollY + top) + "px";
+          popover.style.left = Math.round(window.scrollX + left) + "px";
+          popover.style.visibility = "";
+        }
+
+        function updatePopover() {
           var sel = window.getSelection();
           if (!sel || sel.isCollapsed || !sel.rangeCount) {
-            if (popover && !sugDialog.open) popover.style.display = "none";
+            if (popover && !(sugDialog && sugDialog.open)) popover.style.display = "none";
             return;
           }
 
@@ -516,13 +582,8 @@
             text: text
           };
 
-          var rect = range.getBoundingClientRect();
-          if (popover) {
-            popover.style.display = "flex";
-            popover.style.top = (window.scrollY + rect.top - 44) + "px";
-            popover.style.left = (window.scrollX + rect.left) + "px";
-          }
-        });
+          if (popover) placePopover(range.getBoundingClientRect());
+        }
 
         // 點擊「建議修改」
         var btnSug = document.getElementById("popover-btn-suggest");
@@ -549,7 +610,8 @@
             btnAiRewrite.disabled = true;
             fetch("{{ url_for('teacher.autobiography_teacher_assistant_rewrite', student_id=student.id, output_id=output.id) }}", {
               method: "POST",
-              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+              // 12-01 修正：防偽驗證碼要放在標頭（伺服器只讀表單欄位或 X-CSRFToken），放在 JSON 內容裡會被擋成 400
+              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": "{{ csrf_token() }}" },
               body: JSON.stringify({
                 paragraph: currentSelection.paragraph,
                 start: currentSelection.start,
@@ -557,7 +619,12 @@
                 csrf_token: "{{ csrf_token() }}"
               })
             })
-              .then(function (r) { return r.json(); })
+              .then(function (r) {
+                // 伺服器擋下時不一定回 JSON：把狀態碼講清楚，不要只說「稍後再試」
+                return r.json().catch(function () {
+                  return { ok: false, error: r.status === 400 ? "頁面已過期，請重新整理後再試。" : "小助手暫時沒有回應（代碼 " + r.status + "），請稍後再試。" };
+                });
+              })
               .then(function (data) {
                 btnAiRewrite.disabled = false;
                 if (!data.ok) {
@@ -578,7 +645,14 @@
         if (btnComm) {
           btnComm.addEventListener("click", function () {
             if (popover) popover.style.display = "none";
-            var formInput = document.querySelector('textarea[form="cform-new-' + currentSelection.paragraph + '"]');
+            // 同一段的註解框在頁面上有兩份（段落下方那份依版面隱藏、右側那份收在摺疊區），
+            // 要找看得到的那一份，收合的就先展開，不然按了沒反應
+            var formInput = Array.prototype.filter.call(
+              document.querySelectorAll('textarea[form="cform-new-' + currentSelection.paragraph + '"]'),
+              function (t) { return t.getClientRects().length > 0; }
+            )[0];
+            var foldBox = formInput && formInput.closest("details");
+            if (foldBox && !foldBox.open) foldBox.open = true;
             if (formInput) {
               formInput.value = "針對「" + currentSelection.text + "」：";
               formInput.scrollIntoView({ behavior: "smooth", block: "center" });

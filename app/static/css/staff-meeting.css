@@ -2,7 +2,7 @@
 
 .meeting-table td { vertical-align: top; }
 .meeting-rate { display: block; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
-.meeting-count { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.meeting-count { display: block; font-size: var(--fs-sm); color: var(--muted); }
 .meeting-bar { display: block; height: 5px; margin-top: 4px; background: var(--paper-deep); border-radius: var(--radius); overflow: hidden; }
 .meeting-bar::after { content: ""; display: block; height: 100%; width: var(--v, 0%); background: var(--accent); }
 .meeting-total th, .meeting-total td { border-top: 2px solid var(--line-strong); font-weight: 600; }
@@ -24,3 +24,137 @@
 .meeting-exports__list a { padding: .55rem .7rem; border-radius: 8px; text-decoration: none; color: inherit; }
 .meeting-exports__list a:hover, .meeting-exports__list a:focus-visible { background: var(--surface, rgba(0,0,0,.05)); }
 @media (max-width: 640px) { .meeting-exports__list { width: auto; } }
+
+/* 12-01 走查 X08：手機上 13 班各一張 5 列高的卡，要捲 10.9 屏，最重要的「合計」排在最後。
+   ≤640px：合計排第一張；每張卡四個比率排成 2×2，標題（班級）橫跨整列。只影響這張表（.meeting-table）。 */
+@media (max-width: 640px) {
+  .meeting-table.table--stack tbody { display: flex; flex-direction: column; }
+  .meeting-table.table--stack tr.meeting-total { order: -1; border-width: 2px; }
+  .meeting-table.table--stack tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: .75rem; }
+  .meeting-table.table--stack tr > th { grid-column: 1 / -1; display: block; padding: 0 0 .25rem; border: 0; text-align: start; }
+  .meeting-table.table--stack td { grid-template-columns: 1fr; gap: .1rem; }
+  .meeting-table.table--stack td + td { border-top: 0; }
+}
+
+/* 2026-12-14：「二技目標分布」只有兩欄，手機上不用排成卡片，但不能套 36rem 最小寬度，否則學生數在畫面外 */
+@media (max-width: 720px) {
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] { min-width: 0; }
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] td { min-width: 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] td:last-child { white-space: nowrap; }
+}
+
+/* 12-01 走查：篩選區在手機收成一顆「篩選▾」（staff_meeting.html）。電腦、平板照舊：摘要列與開關鈕不顯示、表單一直展開。 */
+.meeting-filter-bar { display: none; }
+.meeting-filter-toggle::after { content: " ▾"; }
+.meeting-filter-toggle[aria-expanded="true"]::after { content: " ▴"; }
+@media (max-width: 640px) {
+  .meeting-filter-panel { padding-block: .6rem; }
+  .meeting-filter-bar { display: flex; align-items: center; gap: .75rem; }
+  .meeting-filter-bar p { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .meeting-filter-toggle { flex: 0 0 auto; white-space: nowrap; }
+  .meeting-filter { margin-top: .75rem; }
+  .meeting-filter[data-collapsed] { display: none; }
+}
+
+/* 12-01 達成率與預警頁的統計圖（partials/meeting_charts.html）：整體預警圓餅＋各分組橫條 */
+.mchart h2 { margin: 0 0 .6rem; }
+.mchart__top { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-bottom: .9rem; }
+.mchart__pie { margin: 0; flex: none; }
+.mchart__pie svg { display: block; width: 8rem; height: 8rem; }
+.mchart__ring { fill: none; stroke: rgba(128, 138, 148, .25); stroke-width: 6; }
+.mchart__alert { fill: none; stroke: var(--danger, #c2412d); stroke-width: 6; }
+.mchart__num { font-size: 8px; font-weight: 700; fill: var(--ink, #1c2230); }
+.mchart__cap { font-size: 3px; fill: var(--muted, #6a6f78); }
+.mchart__say { flex: 1 1 15rem; margin: 0; font-size: 1.05rem; line-height: 1.7; }
+.mchart__legend { display: flex; gap: 1rem; margin: 0 0 .4rem; font-size: .9rem; }
+.mchart__dot { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 2px; vertical-align: -1px; }
+.mchart__dot--alert, .mchart__fill--alert { background: var(--danger, #c2412d); }
+.mchart__dot--cert, .mchart__fill--cert { background: var(--ok, #1f8a7a); }
+.mchart__row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .6rem; align-items: center; padding: .3rem 0; border-top: 1px solid var(--line, #d6cdbb); }
+.mchart__label { font-weight: 700; overflow-wrap: anywhere; }
+.mchart__pair { display: grid; gap: .2rem; }
+.mchart__bar { position: relative; display: block; height: 1.15rem; background: rgba(128, 138, 148, .18); border-radius: 4px; overflow: hidden; }
+.mchart__fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; opacity: .85; }
+.mchart__bar b { position: absolute; right: .4rem; top: 0; font-size: .8rem; line-height: 1.15rem; color: var(--ink, #1c2230); }
+/* 12-01 改成半圓儀表＋分組直條 */
+.mchart__gauge { margin: 0; flex: none; }
+.mchart__gauge svg { display: block; width: 11rem; height: auto; }
+.mchart__arc { fill: none; stroke: rgba(128, 138, 148, .22); stroke-width: 6; stroke-linecap: round; }
+.mchart__arc--alert { stroke: var(--danger, #c2412d); }
+.mchart__gauge .mchart__num { font-size: 10px; }
+.mchart__gauge .mchart__cap { font-size: 4px; }
+.mchart__cols-wrap { overflow-x: auto; }
+.mchart__cols { display: flex; align-items: stretch; gap: .5rem; min-height: 11rem; padding-top: .3rem; border-bottom: 1px solid rgba(128, 138, 148, .45); }
+.mchart__col { flex: 1 0 2rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.mchart__col .mchart__pair { flex: none; height: 7rem; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; }
+.mchart__colbar { display: block; width: .8rem; min-height: 2px; border-radius: 3px 3px 0 0; opacity: .9; }
+.mchart__collabel { flex: none; height: 5.2rem; overflow: hidden; writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; }
+/* 12-02 篩選連動：「班級已改回全部」的說明佔整列，不要擠進一個選單的欄寬 */
+.meeting-filter [data-cascade-note] { grid-column: 1 / -1; flex-basis: 100%; margin: 0; }
+
+/* 12-28 統計圖改成「一句大字＋色塊表」（partials/meeting_charts.html；主任首頁、科助首頁、達成率與預警頁共用）。
+   上面舊的半圓、直條規則畫面已經不用，留著不刪。
+   改顏色：下面 --alert-1 到 5（紅）、--cert-1 到 5（綠）各五級，數字越大人越多；深色主題另有一組。字的顏色要跟著底色換，對比不能低於 4.5。 */
+.mchart .mchart__say { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .4rem; margin: 0 0 .9rem; font-size: 1.35rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.mchart .mchart__big { font-size: 3rem; line-height: 1; color: #b3341f; font-variant-numeric: tabular-nums; }
+.mchart .mchart__list { margin-left: .6rem; font-size: 1rem; font-weight: 400; min-height: 44px; display: inline-flex; align-items: center; }
+.mchart__scroll { position: relative; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.mchart__scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.mchart table.mchart__heat { display: table; width: 100%; min-width: 0; margin: 0; border-collapse: separate; border-spacing: 4px; table-layout: auto; background: none; border: 0; }
+.mchart table.mchart__heat thead, .mchart table.mchart__heat tbody { display: table-row-group; }
+.mchart table.mchart__heat thead { display: table-header-group; }
+.mchart table.mchart__heat tr { display: table-row; background: none; border: 0; }
+.mchart table.mchart__heat th, .mchart table.mchart__heat td { display: table-cell; border: 0; padding: .5rem .5rem; text-align: center; vertical-align: middle; white-space: nowrap; background: none; font-size: 1rem; line-height: 1.3; }
+.mchart table.mchart__heat thead th { font-weight: 700; color: inherit; }
+.mchart table.mchart__heat tbody th { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 700; padding-left: 0; background: var(--mchart-head-bg, #f6f2eb); color: inherit; }
+.mchart table.mchart__heat tbody th small { display: block; font-size: .875rem; font-weight: 400; }
+.mchart table.mchart__heat td.mchart__cell { min-width: 4.25rem; height: 3rem; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--heat-ink, inherit); background: var(--heat-bg, transparent); box-shadow: inset 0 0 0 1px rgba(128, 138, 148, .45); }
+.mchart table.mchart__heat td.mchart__cell a { display: block; margin: -.5rem; padding: .5rem; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.mchart table.mchart__heat td.mchart__cell a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.mchart__cell--alert-1 { --heat-bg: #fbe4df; --heat-ink: #1c2230; }
+.mchart__cell--alert-2 { --heat-bg: #f3bdb2; --heat-ink: #1c2230; }
+.mchart__cell--alert-3 { --heat-bg: #e58f7e; --heat-ink: #1c2230; }
+.mchart__cell--alert-4 { --heat-bg: #c2412d; --heat-ink: #fff; }
+.mchart__cell--alert-5 { --heat-bg: #8f2a1b; --heat-ink: #fff; }
+.mchart__cell--cert-1 { --heat-bg: #dcefeb; --heat-ink: #1c2230; }
+.mchart__cell--cert-2 { --heat-bg: #aedbd2; --heat-ink: #1c2230; }
+.mchart__cell--cert-3 { --heat-bg: #6fbfb0; --heat-ink: #1c2230; }
+.mchart__cell--cert-4 { --heat-bg: #1f7a6c; --heat-ink: #fff; }
+.mchart__cell--cert-5 { --heat-bg: #12564c; --heat-ink: #fff; }
+.mchart .mchart__note { margin: .6rem 0 0; }
+html[data-theme="dark"] .mchart .mchart__big { color: #ff9a86; }
+html[data-theme="dark"] .mchart table.mchart__heat tbody th { background: var(--mchart-head-bg, #25201c); }
+html[data-theme="dark"] .mchart__cell--alert-1 { --heat-bg: #4d2a24; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-2 { --heat-bg: #6a2d23; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-3 { --heat-bg: #883022; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-4 { --heat-bg: #ab3726; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-5 { --heat-bg: #d0402a; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-1 { --heat-bg: #1d423c; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-2 { --heat-bg: #1b5149; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-3 { --heat-bg: #1a6156; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-4 { --heat-bg: #197263; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-5 { --heat-bg: #178370; --heat-ink: #fff; }
+/* 12-28 大測試 F-14：組數超過 8（例如按班級 12 個班）時，1280 寬右邊幾班被切掉。
+   這種表格（.mchart__heat--dense，由 partials/meeting_charts.html 加上）格子與字縮一級，組名可以折成兩行；
+   字是 .875rem（14px），不要再改小於 12px。手機（640 以下）照下面原本的規則，不受這段影響。 */
+@media (min-width: 641px) {
+  .mchart table.mchart__heat--dense { border-spacing: 3px; }
+  .mchart table.mchart__heat--dense th, .mchart table.mchart__heat--dense td { padding: .35rem .2rem; font-size: .875rem; }
+  .mchart table.mchart__heat--dense thead th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 3.2rem; }
+  .mchart table.mchart__heat--dense tbody th { padding-right: .35rem; }
+  .mchart table.mchart__heat--dense tbody th small { font-size: .8125rem; }
+  .mchart table.mchart__heat--dense td.mchart__cell { min-width: 3.2rem; }
+  .mchart table.mchart__heat--dense td.mchart__cell a { margin: -.35rem -.2rem; padding: .35rem .2rem; }
+}
+@media (max-width: 640px) {
+  .mchart .mchart__say { font-size: 1.15rem; }
+  .mchart .mchart__big { font-size: 2.5rem; }
+  .mchart table.mchart__heat { border-spacing: 2px; }
+  .mchart table.mchart__heat th, .mchart table.mchart__heat td { padding: .4rem .05rem; font-size: .82rem; }
+  .mchart table.mchart__heat tbody th { padding-right: .15rem; }
+  .mchart table.mchart__heat tbody th small { font-size: .8rem; white-space: normal; }
+  .mchart table.mchart__heat td.mchart__cell { min-width: 2.6rem; }
+  .mchart table.mchart__heat thead th { white-space: normal; min-width: 2.6rem; word-break: keep-all; }
+  /* 12-28：手機格子裡的連結上下加高到 44px 好點（原本約 30px） */
+  .mchart table.mchart__heat td.mchart__cell a { margin: -.4rem -.05rem; padding: .85rem .05rem; }
+}

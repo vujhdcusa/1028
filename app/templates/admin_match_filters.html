@@ -1,3 +1,12 @@
+{# 功能 A-02 排行篩選選項｜畫面
+   誰會看到：系統管理員
+   網址：/admin/match-filters
+   程式在：app/routes/admin.py 的 match_filters()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理目標校系頁能使用的篩選選項。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -18,9 +27,9 @@
     <form class="admin-inline-form" method="post" action="{{ url_for('admin.match_filters') }}" data-tour="填寫分類與名稱，新增學生可用的篩選。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>類別<select name="category">{% for key, name in category_labels.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
-      <label>顯示名稱<input name="label" required></label>
-      <label>值<input name="value" required></label>
-      <label>排序<input type="number" name="sort_order" value="0"></label>
+      <label>顯示名稱<input name="label" required maxlength="100"></label>
+      <label>值<input name="value" required maxlength="100"></label>
+      <label>排序<input type="number" name="sort_order" min="0" max="999" value="0"></label>
       <button class="button" type="submit">新增選項</button>
     </form>
     <p class="muted small">「是否可報」的值只能填：{% for code, name in eligible_values.items() %}<span class="mono">{{ code }}</span>（{{ name }}）{{ "、" if not loop.last }}{% endfor %}。</p>
@@ -34,7 +43,7 @@
         <tbody>
           {% for option in options %}
           <tr>
-            <td>{{ category_labels.get(option.category, option.category) }}</td><td><form id="edit-{{ option.id }}" method="post" action="{{ url_for('admin.edit_match_filter', option_id=option.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="label" value="{{ option.label }}" maxlength="100" required aria-label="顯示名稱"></form></td><td class="mono">{{ option.value }}</td><td><input form="edit-{{ option.id }}" type="number" name="sort_order" value="{{ option.sort_order }}" aria-label="排序"></td>
+            <td>{{ category_labels.get(option.category, option.category) }}</td><td><form id="edit-{{ option.id }}" method="post" action="{{ url_for('admin.edit_match_filter', option_id=option.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="label" value="{{ option.label }}" maxlength="100" required aria-label="顯示名稱"></form></td><td class="mono">{{ option.value }}</td><td><input form="edit-{{ option.id }}" type="number" name="sort_order" min="0" max="999" value="{{ option.sort_order }}" aria-label="排序"></td>
             <td><span class="tag {{ 'tag--ok' if option.is_active else '' }}">{{ "啟用" if option.is_active else "停用" }}</span></td>
             <td><button class="button button--small" type="submit" form="edit-{{ option.id }}">儲存</button> <form style="display:inline" method="post" action="{{ url_for('admin.toggle_match_filter', option_id=option.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "停用" if option.is_active else "啟用" }}</button></form></td>
           </tr>

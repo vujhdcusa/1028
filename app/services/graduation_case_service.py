@@ -30,11 +30,15 @@ _NOT_GAP = ("met", "progress")
 logger = logging.getLogger(__name__)
 
 
+# 讀寫的資料表：導師班級關係、使用者帳號、使用者身分組
+# 功能 C-15｜共用程式
 def advisors_for(student):
     """學生班級的所有導師（啟用中）。"""
     return advisors_for_student(student)
 
 
+# 讀寫的資料表：操作稽核紀錄、畢業門檻案件歷程、通知、系統設定
+# 功能 C-15｜共用程式
 def record_event(case, event_type, actor=None, *, to_status=None, amount_after=None, note="",
                  notify=(), message=""):
     """寫一筆案件事件；有 to_status 時改狀態並寫操作紀錄；對 notify 每人建一則通知（同人去重）。"""
@@ -69,6 +73,7 @@ def record_event(case, event_type, actor=None, *, to_status=None, amount_after=N
     return event
 
 
+# 功能 C-15｜共用程式
 def check_now():
     from app.models.graduation_case import utcnow
     return utcnow()
@@ -229,6 +234,8 @@ def _sync_data_needed(student, item, needed, data, formal, advisors, events):
             f"案件 {case.number}：{_label(item)}資料已補足，已自動結案。"))
 
 
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、證照成果、課程規劃版本、畢業門檻案件、畢業門檻案件歷程、課程與成績紀錄、通知……
+# 功能 C-15｜共用程式
 def sync_student(student, today=None, curriculum=None):
     """依判斷結果同步該生的案件；回傳本次新增的事件。"""
     today = check.check_today() if today is None else today
@@ -264,6 +271,8 @@ def _record_unknown_courses(student, names):
     audit_service.record(None, "graduation.course_unknown", "user", student.id, detail)
 
 
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、證照成果、課程規劃版本、畢業門檻案件、畢業門檻案件歷程、課程與成績紀錄、通知……
+# 功能 C-15｜共用程式
 def sync_all(today=None):
     """同步所有啟用中的學生；回傳新增事件數。"""
     today = check.check_today() if today is None else today
@@ -287,6 +296,7 @@ _SECOND_CHECK = "專五上學期期末考前兩週"
 _AFTER_CHECK = "已過兩次檢核，請向教務處確認"
 
 
+# 功能 T-10｜共用程式
 def next_check_text(stage):
     """下一次檢核時間的說明文字。"""
     grade, semester = stage.get("grade"), stage.get("semester")
@@ -310,6 +320,8 @@ def _hint(case):
     return "請洽科辦確認補修"
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、畢業門檻案件、課程與成績紀錄、原始文件、系統設定、轉學生抵免進度紀錄
+# 功能 T-02、T-03｜共用程式
 def class_overview(students, today=None):
     """一個班級的畢業門檻總覽。不建立案件、不寫事件。"""
     today = check.check_today() if today is None else today

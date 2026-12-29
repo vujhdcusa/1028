@@ -1,0 +1,38 @@
+{# 功能 A-07 升學管道與簡章 Agent｜畫面（Agent 照什麼規則做事，唯讀）
+   誰會看到：導師、科辦、系統管理員
+   網址：/agent/rules
+   程式在：app/routes/admin.py 的 agent_rules_page()；內容來自 app/services/agent_org.py 的 public_rules()
+   現場要改的話：改畫面上的字 → 直接改下面的中文；{{ }}、{% %} 裡的英文不要動。規則本身不在這裡改，要到「規則與年度資料」頁 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "agent-rules" %}
+{% block title %}Agent 照什麼規則做事{% endblock %}
+{% block navigation %}{{ masthead(user, "Agent 照什麼規則做事") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="{{ user.role }}" data-agent-rules>
+  <header class="work-heading">
+    <div><h1>Agent 照什麼規則做事</h1>
+      <p>系統裡會讀招生簡章的 Agent，現在照下面這 {{ rules|length }} 份規則做事。這一頁只能看。規則由系統管理員修改，每次修改都留版本；AI 讀出來的結果，程式會再核對，管理員核准後學生才看得到。</p></div>
+  </header>
+  <nav class="rules-index" aria-label="跳到某一份">{% for rule in rules %}<a href="#rule-{{ rule.slug }}">{{ rule.title }}</a>{% endfor %}</nav>
+  {% for rule in rules %}
+  <section class="work-panel" id="rule-{{ rule.slug }}" data-rule="{{ rule.slug }}">
+    <div class="work-panel__head"><div><h2>{{ rule.title }}</h2><p>{{ rule.description }}</p></div>
+      <p class="small">{% if rule.version %}<span class="tag tag--info">第 {{ rule.version }} 版</span> {{ rule.changed_at|taipei_time if rule.changed_at else "" }}{% if rule.note %}　{{ rule.note }}{% endif %}{% else %}<span class="tag">原版</span>{% endif %}</p></div>
+    {% if rule.definition %}<div class="table-wrap"><table class="data-table">
+      <tbody>{% for name, parts in rule.definition %}<tr><th scope="row">{{ name }}</th><td>{% for text, is_code in parts %}{% if is_code %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}</td></tr>{% endfor %}
+      {% if rule.search %}<tr><th scope="row">搜尋關鍵字</th><td>{{ rule.search }}</td></tr>{% endif %}</tbody>
+    </table></div>{% endif %}
+    <details{% if loop.first %} open{% endif %}><summary>給 AI 的指示（原文）</summary><pre class="rules-pre">{{ rule.instructions }}</pre></details>
+    {% if user.role == "admin" %}<p class="small"><a href="{{ url_for('admin.upkeep_file', kind='skill', name=rule.slug) }}">修改這一份（系統管理員）</a></p>{% endif %}
+  </section>
+  {% endfor %}
+</section>
+<style>
+  .rules-index { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1rem; }
+  .rules-pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; border: 1px solid var(--line); margin: .5rem 0 0; }
+  [data-agent-rules] th[scope="row"] { width: 9em; white-space: nowrap; text-align: left; }
+  [data-agent-rules] details summary { cursor: pointer; padding: .5rem 0; }
+</style>
+{% endblock %}

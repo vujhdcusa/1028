@@ -15,7 +15,9 @@
   var KEY = "ui-perf", AUTO = "ui-perf-auto", STRIKE = "ui-perf-strike";
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) { /* 存不了就只在這一頁生效 */ } }
-  function mode() { var m = get(KEY); return m === "full" || m === "lite" ? m : "auto"; }
+  // 12-28：管理員沒開放「特效」設定（<html> 沒有 data-effects-menu）時，不看個人以前選過的，一律自動
+  function menuOpen() { return root.hasAttribute("data-effects-menu"); }
+  function mode() { var m = menuOpen() ? get(KEY) : null; return m === "full" || m === "lite" ? m : "auto"; }
   function autoLite() { var t = +get(AUTO); return t > 0 && Date.now() - t < 7 * 864e5; }
   // 管理員在「功能開關」打開省效能模式（伺服器在 <html> 加 data-perf-saver）：每一台都用精簡特效，不看個人選擇
   function saver() { return root.hasAttribute("data-perf-saver"); }
@@ -59,9 +61,11 @@
     var close = document.createElement("button");
     close.type = "button"; close.textContent = "知道了";
     close.addEventListener("click", function () { box.remove(); });
-    box.appendChild(undo); box.appendChild(close);
+    if (menuOpen()) { box.appendChild(undo); }
+    box.appendChild(close);
     document.body.appendChild(box);
-    window.setTimeout(function () { if (box.parentNode) { box.remove(); } }, 15000);
+    // 12-01 使用者：報告投影時不要一直卡在畫面上，6 秒自己消失（原本 15 秒）
+    window.setTimeout(function () { if (box.parentNode) { box.remove(); } }, 6000);
   }
 
   function degrade() {

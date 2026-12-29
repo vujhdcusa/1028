@@ -1,3 +1,12 @@
+{# 功能 A-09 修業科目表｜畫面
+   誰會看到：系統管理員
+   網址：/admin/curriculum
+   程式在：app/routes/admin.py 的 curriculum_home()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理各入學年度的修業科目表與資料來源。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -22,13 +31,24 @@
       <form method="post" action="{{ url_for('admin.curriculum_check') }}" data-tour="需要更新科目表時，先檢查學校網站。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="下載與檢查中…（約 10～30 秒）">檢查網站更新</button></form></div>
   </section>
 
+  <section class="work-panel" id="curriculum-upload">
+    <div class="work-panel__head"><div><h2>網站抓不到時，自己上傳</h2><p>選科網下載的電子 PDF（不是掃描或拍照）。讀完一樣先放在「等你處理」，按確認才生效。數字不對可以再按「手動修改」。</p></div></div>
+    <form class="curriculum-upload" method="post" action="{{ url_for('admin.curriculum_upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>幾學年度入學</span><input type="number" name="year" min="109" max="199" required></label>
+      <label class="field"><span>修業科目表 PDF（10 MB 以內）</span><input type="file" name="file" accept=".pdf,application/pdf" required></label>
+      <button class="button" type="submit" data-busy-text="讀取中…">上傳並檢查</button>
+    </form>
+    <style>.curriculum-upload { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; } .curriculum-upload .field { flex: 1 1 12rem; margin: 0; }</style>
+  </section>
+
   <section class="work-panel" id="curriculum-pending" data-tour="核對候選版本差異，再確認或不採用。" data-tour-order="2">
     <div class="work-panel__head"><div><h2>等你處理（{{ pending|length }}）</h2><p>看過檢查結果與差異後，確認或不採用。</p></div></div>
     {% for version in pending %}
     {% set label, tag = status_labels[version.status] %}
     <article class="sheet mb-1" data-curriculum-version="{{ version.id }}">
       <div class="sheet__head"><h3>{{ version.admission_year }} 學年度入學　<span class="tag {{ tag }}">{{ label }}</span></h3>
-        <a class="small" href="{{ version.source_url }}" target="_blank" rel="noopener">原始 PDF</a></div>
+        {% if version.source_url.startswith("http") %}<a class="small" href="{{ version.source_url }}" target="_blank" rel="noopener">原始 PDF</a>{% endif %}</div>
       {% if version.total_credits %}<p>總畢業學分 <b>{{ version.total_credits }}</b>（必修 {{ version.required_credits }}、選修 {{ version.elective_credits }}），共 {{ version.courses|length }} 門科目。</p>{% endif %}
       <h4>檢查結果</h4>
       <ul class="small">
@@ -48,6 +68,7 @@
         <form method="post" action="{{ url_for('admin.curriculum_decide', version_id=version.id, decision='publish') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">確認，畢業門檻改用這一版</button></form>
         {% endif %}
         <form method="post" action="{{ url_for('admin.curriculum_decide', version_id=version.id, decision='reject') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line button--small" type="submit">不採用</button></form>
+        <a class="button button--line button--small" href="{{ url_for('admin.curriculum_edit', version_id=version.id) }}">手動修改</a>
       </div>
     </article>
     {% else %}
@@ -58,7 +79,7 @@
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>目前使用中的版本</h2></div></div>
     {% if published %}
-    <ul>{% for year, version in published|dictsort(reverse=true) %}<li>{{ year }} 學年度：{{ version.total_credits }} 學分（必修 {{ version.required_credits }}、選修 {{ version.elective_credits }}），{{ version.reviewed_at|taipei_time("%Y-%m-%d") if version.reviewed_at else "" }} 確認</li>{% endfor %}</ul>
+    <ul>{% for year, version in published|dictsort(reverse=true) %}<li>{{ year }} 學年度：{{ version.total_credits }} 學分（必修 {{ version.required_credits }}、選修 {{ version.elective_credits }}），{{ version.reviewed_at|taipei_time("%Y-%m-%d") if version.reviewed_at else "" }} 確認　<a href="{{ url_for('admin.curriculum_edit', version_id=version.id) }}">手動修改</a></li>{% endfor %}</ul>
     {% endif %}
     {% if builtin_rules %}
     <p class="small muted mt-1">{% if published %}其他屆別{% else %}還沒有確認過的版本，{% endif %}畢業門檻目前用的是系統內建、人工核對過的數字：</p>

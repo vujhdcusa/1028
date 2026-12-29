@@ -8,6 +8,7 @@ Heavy dependencies and model initialization are deferred until recognize().
 from collections.abc import Mapping
 from importlib import import_module
 import json
+import logging
 import math
 import threading
 
@@ -17,6 +18,10 @@ _paddle_lock = threading.Lock()
 _rapidocr_engines = {}
 _rapidocr_lock = threading.Lock()
 _TESSERACT_TIMEOUT_SECONDS = 60
+_log = logging.getLogger(__name__)
+# 12-02 使用者回報：學生看到「請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔」這種給工程師看的字。
+# 給學生的只說發生什麼、可以怎麼做；套件、模型檔等技術細節只寫進伺服器紀錄（_log.exception）。
+OCR_ENGINE_UNAVAILABLE = "系統的文字辨識暫時有問題，已經記錄下來了。請稍後再按「重新辨識」，或先改用手動輸入。"
 # 回傳整行文字框的引擎（Tesseract 回傳單字）；流程依此決定是否放大裁切區。
 LINE_LEVEL_ENGINES = frozenset({"paddleocr", "paddle", "rapidocr"})
 
@@ -88,11 +93,13 @@ def _recognize_tesseract(image, *, lang="chi_tra+eng", config="--psm 6"):
         ) from None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_tesseract_level(image):
     """Read a tightly cropped grade using Tesseract's Chinese character mode."""
     return _recognize_tesseract(image, lang="chi_sim", config="--psm 10")
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_tesseract_number(image):
     """Read a tightly cropped certificate number as sparse Latin text."""
     return _recognize_tesseract(image, lang="eng", config="--psm 11")
@@ -184,11 +191,14 @@ def _recognize_paddle(image):
             ) from None
 
 
+# 讀寫的資料表：系統設定
 def configured_rapidocr_tier():
     """Flask 設定的模型等級（OCR_MODEL_TIER）；沒有應用程式環境時用伺服器版。"""
     return configured_rapidocr_settings()[0]
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31、S-62｜共用程式
 def configured_rapidocr_settings():
     """回傳 (模型等級, 執行裝置, DirectML 顯示卡編號)；沒有應用程式環境時用伺服器版＋CPU。"""
     from flask import current_app, has_app_context
@@ -213,6 +223,8 @@ def _rapidocr_engine():
     return _rapidocr_engines[settings]
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def recognize_rapidocr_line(image):
     """只做文字辨識（不偵測文字框），用於已切好的一格表格。回傳 (文字, 信心) 或 None。
 
@@ -222,9 +234,8 @@ def recognize_rapidocr_line(image):
         try:
             output = _rapidocr_engine()(image.convert("RGB"), use_det=False, use_cls=False, use_rec=True)
         except Exception:
-            raise RuntimeError(
-                "RapidOCR 文字辨識失敗。請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔。"
-            ) from None
+            _log.exception("RapidOCR 文字辨識失敗：請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔")
+            raise RuntimeError(OCR_ENGINE_UNAVAILABLE) from None
     texts = list(output.txts or ())
     if not texts or not texts[0].strip():
         return None
@@ -241,9 +252,8 @@ def _recognize_rapidocr(image):
             # 明確開啟偵測：rapidocr 會記住上一次呼叫的設定（逐格辨識時關掉了偵測）
             output = _rapidocr_engine()(image.convert("RGB"), use_det=True, use_cls=True, use_rec=True)
         except Exception:
-            raise RuntimeError(
-                "RapidOCR 文字辨識失敗。請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔。"
-            ) from None
+            _log.exception("RapidOCR 文字辨識失敗：請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔")
+            raise RuntimeError(OCR_ENGINE_UNAVAILABLE) from None
     if output.boxes is None or not output.txts:
         return []
     tokens = []
@@ -258,6 +268,8 @@ def _recognize_rapidocr(image):
     return tokens
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31、S-62｜共用程式
 def recognize(image, engine="tesseract") -> list[dict]:
     """Return text, float [left, top, right, bottom], and confidence per region.
 

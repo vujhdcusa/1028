@@ -60,6 +60,27 @@ def test_login_redirects_unset_account_to_setup(app, monkeypatch):
     assert "/account/password?setup=1" in response.headers["Location"]
 
 
+def test_switch_off_skips_backup_password_prompt(app, monkeypatch):
+    """12-02 使用者：「把這個設成開關功能，放在系統管理員裡」。管理員關掉後，登入與看完歡迎頁都不再帶去設備用密碼。"""
+    from app.routes import main as main_routes
+    from app.services import feature_switches
+    admin = User(username="adm2", display_name="adm2", role="admin")
+    admin.set_password("Admin-pass-2026")
+    db.session.add(admin)
+    db.session.commit()
+    assert feature_switches.is_enabled("backup_password_prompt")  # 預設開啟＝和原本一樣
+    feature_switches.save("backup_password_prompt", False, admin)
+    db.session.commit()
+    monkeypatch.setattr(main_routes, "_welcome_done", lambda user: True)
+    with app.test_request_context():
+        response = main_routes._complete_login(User.query.filter_by(username="113534950").one())
+    assert "/account/password" not in response.headers["Location"]
+    location = client_for(app, "113534950").post("/student/welcome/done", data={"to": "upload"}).headers["Location"]
+    assert "/account/password" not in location
+    # 自己到「修改密碼」還是可以設
+    assert User.query.filter_by(username="113534950").one().password_unset is True
+
+
 def test_batch_without_password_marks_unset(app):
     from app.services import student_batch_import as batch
     admin = User(username="adm", display_name="adm", role="admin")

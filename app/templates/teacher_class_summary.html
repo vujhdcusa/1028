@@ -1,7 +1,16 @@
+{# 功能 T-02 工作台、T-12 看學生實習履歷｜畫面
+   誰會看到：導師
+   網址：/teacher/dashboard、/teacher/students/<int:student_id>/internship-resume
+   程式在：app/routes/main.py 的 teacher_class_summary()、app/routes/teacher.py 的 student_summary()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 呈現本班彙整資訊，供導師看班級規模與準備情形。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "teacher-class-summary" %}
-{% block title %}班級資料摘要{% endblock %}
+{% block title %}{{ heading or "班級資料摘要" }}{% endblock %}
 {% block navigation %}{{ masthead(user, "工作台") }}{% endblock %}
-{% block content %}<div class="page page--banded"><section class="sheet"><h1>班級資料摘要</h1><p>{{ selected or "所有負責班級" }}</p><p style="white-space:pre-wrap" data-tour="查看班級摘要，並以已確認資料核對。" data-tour-order="1">{{ result.text }}</p><p>結果僅供參考，請以學生已確認資料及正式規定為準。</p><a href="{{ url_for('main.teacher_dashboard', class_name=selected) }}" data-tour="看完摘要後回工作台。" data-tour-order="2">回工作台</a></section></div>{% endblock %}
+{% block content %}<div class="page page--banded"><section class="sheet"><h1>{{ heading or "班級資料摘要" }}</h1><p>{{ selected or "所有負責班級" }}</p><p style="white-space:pre-wrap" data-tour="查看班級摘要，並以已確認資料核對。" data-tour-order="1">{{ result.text }}</p><p>結果僅供參考，請以學生已確認資料及正式規定為準。</p>{% if back_url %}<a href="{{ back_url }}" data-tour="看完摘要後回這位學生的頁面。" data-tour-order="2">回學生頁</a>{% else %}<a href="{{ url_for('main.teacher_dashboard', class_name=selected) }}" data-tour="看完摘要後回工作台。" data-tour-order="2">回工作台</a>{% endif %}</section></div>{% endblock %}

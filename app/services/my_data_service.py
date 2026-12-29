@@ -22,6 +22,9 @@ def _portfolio_card(key, label, categories, records, category_param=None):
             "latest": mine[0].title if mine else None, "href": href, "add_href": add_href}
 
 
+# 整理學生「我的資料」頁的卡片（經歷、課程、證照）
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果、成果佐證、學校獎懲紀錄
+# 功能 S-18｜共用程式
 def my_data_cards(user):
     records = (Portfolio.active().filter_by(student_id=user.id)
                .order_by(Portfolio.created_at.desc(), Portfolio.id.desc()).all())
@@ -69,6 +72,7 @@ def my_data_cards(user):
     ]
 
 
+# 功能 S-18｜共用程式
 def folder_links():
     """資料夾裡每一類的「看全部」與「新增」連結（分類代號沿用首頁資料夾原本的六類）。"""
     def portfolio(category):
@@ -84,6 +88,8 @@ def folder_links():
     }
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-18｜共用程式
 def my_data_folder(user, requested_grade=None):
     """總覽的五年資料夾：沿用首頁原本的資料來源 build_journey，加上開哪一年與每類連結。"""
     from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, build_journey

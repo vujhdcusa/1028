@@ -1,16 +1,22 @@
-{# 準備度怎麼算（11-29 老師試用：什麼都沒準備卻顯示高分是錯的 → 改成「基本分往上加」）。
+{# 功能 S-48 推薦排序、S-57 備審資料｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_gap.html、student_matching.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 準備度怎麼算（11-29 老師試用：什麼都沒準備卻顯示高分是錯的；12-02 使用者決定拿掉基本分，從 0% 開始、配分完全照簡章）。
    缺件比對頁、推薦排序頁共用，數字都來自 gap_service.analyze_gap，兩頁一定一致。
    用法：{{ readiness_explain(gap) }}；gap.readiness 是 None（簡章項目都還沒對應）時不顯示。 #}
 {% macro readiness_explain(gap, open=False) %}
 {% if gap and gap.readiness is not none %}
 <details class="readiness-explain"{% if open %} open{% endif %}>
   <summary>準備度 {{ gap.readiness }}% 怎麼算？</summary>
-  <p class="small">起點是<b>基本分 {{ gap.base }} 分</b>（選了這個校系、還沒準備任何資料時的分數）。
-    其餘 {{ 100 - gap.base }} 分照這個校系<b>招生簡章的評分項目與配分比例</b>分配，準備一項加一項，全部備齊才是 100%。</p>
+  <p class="small">從 <b>0%</b> 開始，100 分完全照這個校系<b>招生簡章的評分項目與配分比例</b>分配，準備一項加一項，全部備齊才是 100%。</p>
   <table class="readiness-explain__table">
     <thead><tr><th scope="col">簡章評分項目</th><th scope="col">簡章配分</th><th scope="col">你目前得到</th></tr></thead>
     <tbody>
-      <tr><td>基本分</td><td>—</td><td>{{ gap.base }}／{{ gap.base }}</td></tr>
+      {% if gap.base %}<tr><td>基本分</td><td>—</td><td>{{ gap.base }}／{{ gap.base }}</td></tr>{% endif %}
       {% for item in gap["items"] %}
       <tr><td>{{ item.name }}{% if item.fraction is none %} <small class="muted">（系統看不到，要自己準備）</small>{% endif %}</td>
         <td>{{ item.weight }}%</td>
@@ -20,15 +26,17 @@
     <tfoot><tr><th scope="row" colspan="2">合計（四捨五入）</th><td><b>{{ gap.readiness }}</b>／100</td></tr></tfoot>
   </table>
   <p class="small muted">每一項「你目前得到」＝該項可得分 × 你已確認資料的完成比例。
-    這是依簡章配分看你準備了多少，<b>不是錄取機率</b>；統測、面試、筆試成績不在這裡。</p>
+    <b>配分比例來自簡章</b>；每一項怎樣算完成（下面的規則）是<b>本系統的標準</b>。準備度是依簡章配分的準備程度，<b>不是錄取機率</b>；統測、面試、筆試成績不在這裡。</p>
   {# 11-30 使用者：老師會問「這數字怎麼來、依據什麼」→ 完成比例的判斷規則直接列在畫面上（和 gap_service.py 開頭的規則一致） #}
-  <p class="small"><b>完成比例怎麼判斷</b>（只算你已確認的資料）：</p>
+  <p class="small"><b>完成比例怎麼判斷</b>（本系統的標準，只算你已確認的資料）：</p>
   <ul class="small readiness-explain__rules">
-    <li>成績：已確認科目平均 85 分以上算滿、75 以上算 3／4、60 以上算一半、未滿 60 算 1／4</li>
+    <li>成績：已確認科目平均 85 分以上算滿、75 以上算 3／4、60 以上算一半、未滿 60 算 1／4；再乘修課比例：已確認門數 ÷（已修完學期數 × 8 門），最多算 1</li>
     <li>證照、競賽、活動、服務、幹部：1 筆算一半、2 筆以上算滿（外語項目只採計語言檢定）</li>
     <li>自傳與讀書計畫：有草稿算一半、自己改過（第 2 版以上）算滿</li>
     <li>專題作品：有 1 件已確認的專題或作品就算滿</li>
-    <li>簡章配分來源：招生簡章（技優甄審為 116 學年度簡章附錄）；系統看不到的項目記 0 分，要自己準備</li>
+    {# 12-02 使用者：插大頁每張卡都寫「技優甄審為 116 學年度簡章附錄」，二技和插大的說明混在一起；照這個校系的管道寫 #}
+    {% set category = (gap.program.admission_category or "") if gap.program else "" %}
+    <li>簡章配分來源：{% if "插大" in category or "轉學" in category %}這所學校的轉學考（插大）招生簡章{% elif gap.program and gap.program.program_code and gap.program.program_code.isdigit() %}{{ gap.program.admission_year }} 學年度二技技優保送及甄審簡章附錄十二{% else %}這個校系的二技招生簡章{% endif %}；系統看不到的項目記 0 分，要自己準備</li>
   </ul>
 </details>
 {% endif %}

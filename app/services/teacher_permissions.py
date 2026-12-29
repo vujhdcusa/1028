@@ -37,6 +37,8 @@ def _row(key):
     return SystemSetting.query.filter_by(key=KEY_PREFIX + key).first()
 
 
+# 讀寫的資料表：系統設定
+# 功能 F-27｜共用程式
 def settings():
     """目前每個開關的狀態 {key: bool}；沒設定過就是開啟。"""
     from app.models import SystemSetting
@@ -44,6 +46,8 @@ def settings():
     return {key: rows.get(KEY_PREFIX + key, "1") != "0" for key in KEYS}
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-11、S-15、T-09、T-12、T-18、T-23｜共用程式
 def allowed(user, key):
     """導師看開關；其他角色（主任、管理員…）不受這組開關影響。"""
     if user is None:
@@ -54,12 +58,16 @@ def allowed(user, key):
     return not (row and row.value == "0")
 
 
+# 讀寫的資料表：系統設定
+# 功能 T-09、T-12、T-18、T-23｜共用程式
 def require(user, key):
     """後端強制檢查：沒有權限就 403。"""
     if not allowed(user, key):
         abort(403)
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 F-27｜共用程式
 def save(actor, wanted):
     """wanted: {key: bool}。只有狀態真的變了才寫操作紀錄；呼叫端負責 commit。回傳有變動的項目標籤。"""
     from app.models import AuditLog, SystemSetting

@@ -1,3 +1,12 @@
+{# 功能 F-16 操作紀錄｜畫面
+   誰會看到：科辦（科主任、副主任、科助）
+   網址：/staff/activity
+   程式在：app/routes/main.py 的 staff_activity()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 依操作者與動作呈現科辦紀錄，查閱範圍由後端決定。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -16,13 +25,18 @@
   </header>
   {% if see_all %}
   <section class="work-panel">
-    <form data-feature-id="staff-activity-filter" class="admin-inline-form" method="get" data-tour="選要看的動作，按「篩選」。" data-tour-order="2">
+    <form data-feature-id="staff-activity-filter" class="admin-inline-form" method="get" data-tour="選人員、要不要看查看類紀錄，按「篩選」。" data-tour-order="2">
       <label>人員<select name="person">
         <option value="">科辦全部</option>
         {% for member in staff %}<option value="{{ member.id }}"{% if member.id == person %} selected{% endif %}>{{ member.display_name }}{% if member.job_title %}（{{ member.job_title }}）{% endif %}</option>{% endfor %}
       </select></label>
+      {# 12-28 大測試 F-09：點色塊表、開學生資料每次都記一筆，會把核准、上架洗到後面；可以選不看 #}
+      <label>動作<select name="kind" data-activity-kind>
+        <option value="">全部動作</option>
+        <option value="no_view"{% if kind == "no_view" %} selected{% endif %}>不看查看類紀錄（看名單、看學生資料）</option>
+      </select></label>
       <button class="button" type="submit">篩選</button>
-      {% if person %}<a class="button button--line" href="{{ url_for('main.staff_activity') }}">清除</a>{% endif %}
+      {% if person or kind %}<a class="button button--line" href="{{ url_for('main.staff_activity') }}">清除</a>{% endif %}
     </form>
   </section>
   {% endif %}
@@ -36,7 +50,7 @@
             <td class="mono">{{ log.created_at|taipei_time }}</td>
             {% if see_all %}<td>{{ log.user.display_name }}{% if log.user.job_title %} <small class="muted">{{ log.user.job_title }}</small>{% endif %}</td>{% endif %}
             <td>{{ label(log.action) }}</td>
-            <td class="mono">{% if log.target_type == "award_certificate" %}{% if show_e_certificate %}<a href="{{ url_for('certificate.certificate_view', cert_id=log.target_id) }}">獎狀 #{{ log.target_id }}</a>{% else %}獎狀 #{{ log.target_id }}{% endif %}{% elif log.target_type == "user" and people.get(log.target_id) %}{{ people[log.target_id] }}{% elif log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
+            <td class="mono">{% if log.target_type == "award_certificate" %}獎狀 #{{ log.target_id }}{% elif log.target_type == "user" and people.get(log.target_id) %}{{ people[log.target_id] }}{% elif names.get((log.target_type, log.target_id)) %}{{ names[(log.target_type, log.target_id)] }}{% elif names.get(("log", log.id)) %}{{ names[("log", log.id)] }}{% elif log.target_type and log.target_id %}{{ {"form_item": "表單", "form_category": "表單分類", "announcement": "公告"}.get(log.target_type, log.target_type) }} #{{ log.target_id }}{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

@@ -1,0 +1,50 @@
+{# 功能 S-36 活動與經歷｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_portfolio.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 企業實習頁：實習流程與學校公告、參考依據（2026-12-01 使用者：「實習也可以用這種方式介紹」）。
+   整塊收進頁首「?」（data-tip-block）；資料來自 im_news.internship_page_data()，只讀官網公告的本機快取。 #}
+<section class="pf-basis" data-internship-basis data-tip-block aria-label="企業實習流程">
+  <p class="pf-basis__course" data-no-tip>企業實習在修業科目表列為「校外實習」（資訊管理企業實習等課程）。專四上學期交實習申請，下學期到企業全學期實習；實習期間要回學校座談，最後交成果報告書、參加成果發表會。</p>
+  <h2 class="pf-basis__title">實習流程（照學校公告順序）</h2>
+  <ol class="pf-basis__stages">
+    {% for stage in project_basis.stages %}
+    <li><b>{{ stage.label }}</b>
+      {% if stage.item %}<a href="{{ stage.item.url }}" target="_blank" rel="noopener noreferrer">{{ stage.item.title }} ↗</a>
+      {% elif not stage.has_notice %}<a href="https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">資管科實習表格（志願序、實習履歷、填寫說明）↗</a>
+      {% else %}<span class="muted">還沒抓到這一關的公告</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  <p class="pf-basis__lead" data-no-tip>每年的日期、負責老師不一樣，以點進去的學校公告為準。實習履歷可以在左邊選單「實習履歷」用系統產生學校格式。</p>
+
+  <details class="pf-basis__block" data-internship-companies>
+    <summary>有哪些實習公司？（錄取名單公告）</summary>
+    <p data-no-tip>實習單位（公司）的錄取名單由科上公告，最新一年的名單每年約 11 月底～12 月初陸續公告，之後可能再更新一兩次；公司名稱與工作內容請看公告。名單裡有同學姓名，系統只放公告連結。</p>
+    {% if project_basis.placements %}
+    <ul class="pf-basis__sources">{% for item in project_basis.placements %}<li><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }} ↗</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">還沒抓到錄取名單公告，請到<a href="{{ project_basis.official }}" target="_blank" rel="noopener noreferrer">科網最新活動 ↗</a>查看。</p>{% endif %}
+  </details>
+
+  <details class="pf-basis__block" data-internship-matching>
+    <summary>怎麼媒合、怎麼放榜？</summary>
+    <ol class="pf-basis__stages">
+      <li><b>公告實習廠商</b>：科上公告各實習單位的資訊、實習工作內容與需要的專長。</li>
+      <li><b>交實習申請</b>：專四上學期交實習志願序（校外企業實習申請表，可填第一～第五志願的公司名稱與工作項目）與實習履歷。</li>
+      <li><b>媒合與分發</b>：科務會議依廠商人力需求、學生實務專業能力、證照、意願、職涯性向進行媒合。</li>
+      <li><b>公告錄取名單</b>：公布實習單位錄取名單（見上一段的公告連結）。</li>
+    </ol>
+    <p data-no-tip><b>優先錄取條件</b>（實習手冊）：取得符合企業需求的專業證照；各學期操行平均達甲等且沒有記過；核心專業必修學分全數及格。</p>
+    <p class="small muted" data-no-tip>出處：資管科實習表格「04 實習手冊」的校外實習課程計畫書（102 學年度版，日期已過時，流程與條件以當年科上公告為準）、「01 學生實習志願序」。</p>
+  </details>
+  <details class="pf-basis__block">
+    <summary>參考依據</summary>
+    <ul class="pf-basis__sources">
+      <li><a href="https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">資管科實習表格 ↗</a>：實習志願序、實習履歷、成果封面及側標、實習手冊（含實習計畫書、媒合分發與優先錄取條件、請假辦法、週記格式）、申請表填寫說明。</li>
+      <li><a href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php" target="_blank" rel="noopener noreferrer">五專修業科目表 ↗</a>：校外實習課程。</li>
+      <li><a href="{{ project_basis.official }}" target="_blank" rel="noopener noreferrer">資管科最新活動訊息 ↗</a>：上面的實習流程從這裡整理{% if project_basis.fetched_at %}（最後更新 {{ project_basis.fetched_at }}）{% endif %}。</li>
+    </ul>
+  </details>
+</section>

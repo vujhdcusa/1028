@@ -1,7 +1,19 @@
+{# 功能 S-49 排序細項整頁（手機用）｜畫面
+   誰會看到：學生
+   網址：/student/matching/<int:program_id>
+   程式在：app/routes/student.py 的 matching_detail()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 展開單一校系的比對明細及學生準備情形。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/matching_detail.html" import matching_detail %}
+{% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/application_limit.html" import application_limit %}
+{% from "partials/total_scoring.html" import total_scoring %}
 {% set page_name = "student-matching-detail" %}
 
 {% block title %}{{ row.program.school_name }} {{ row.program.department_name }}｜資管科智慧學習歷程系統{% endblock %}
@@ -44,16 +56,24 @@
       </li>{% endfor %}</ul>
     </section>
     {% endif %}
-    {{ matching_detail(row, category_labels) }}
+    {{ matching_detail(row, category_labels, selected) }}
+    {{ total_scoring(row.program) }}
+    {{ application_limit(row.program) }}
+    {{ official_scoring(row.program) }}{# 12-02：簡章官方配分＋頁碼＋截圖 #}
     {% if row.links %}
     <p class="small mt-1">招生資訊：{% for link in row.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>
     {% endif %}
     {% if row.status != "ineligible" %}
-    <div class="record-card__actions mt-1" data-tour="{{ '點這裡查看目標校系還缺什麼。' if row.program.id in selected else '想追蹤這個校系時，設為目標。' }}" data-tour-order="2">
-      {% if row.program.id in selected %}
-      <a class="button button--small" href="{{ url_for('student.target_gap', program_id=row.program.id) }}">已是目標校系，看還缺什麼 →</a>
+    {% set twotech = not transfer_program %}
+    {% set in_prefs = row.program.id in selected and row.program.id not in favorite_ids %}
+    <div class="record-card__actions mt-1" data-tour="{{ '點這裡查看這所學校還缺什麼。' if in_prefs else '喜歡就先收藏；確定要申請、要送導師審，再加入志願序。' }}" data-tour-order="2">
+      {% if in_prefs %}
+      <a class="button button--small" href="{{ url_for('student.target_gap', program_id=row.program.id) }}">{{ "已在志願序" if twotech else "已是插大目標" }}，看還缺什麼 →</a>
       {% else %}
-      <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ row.program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small" type="submit"{% if preference_full %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if preference_full else "設為目標校系" }}</button></form>
+      {% if not preference_full or not twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ row.program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small" type="submit">{{ "加入志願序" if twotech else "加入插大目標" }}</button></form>{% endif %}
+      {% if twotech and row.program.id in favorite_ids %}<span class="small muted">♥ 已收藏</span>
+      {% elif twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ row.program.id }}"><input type="hidden" name="list" value="favorite"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small{{ ' button--line' if not preference_full }}" type="submit">♡ 加入收藏</button></form>{% endif %}
+      {% if twotech and preference_full %}<span class="small muted">志願序已滿 5 所，可以先收藏。</span>{% endif %}
       {% endif %}
     </div>
     {% endif %}

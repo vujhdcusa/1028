@@ -48,7 +48,7 @@ def test_student_can_record_transfer_credit_status_and_staff_can_confirm():
 
     response = student.post("/student/transfer-credit", data={
         "status": "submitted",
-        "submitted_on": "2026-10-13",
+        "submitted_on": "2026-12-10",
         "missing_documents": "前校課程大綱",
         "note": "已在校方系統送出申請",
     })
@@ -62,7 +62,7 @@ def test_student_can_record_transfer_credit_status_and_staff_can_confirm():
         from app.models import TransferCreditRecord
         record = TransferCreditRecord.query.one()
         assert record.status == "submitted"
-        assert record.submitted_on == date(2026, 10, 13)
+        assert record.submitted_on == date(2026, 12, 10)
         assert record.missing_documents == "前校課程大綱"
         assert record.teacher_confirmed is True
         assert record.teacher_id == 4  # 科辦（測試科助）確認
@@ -112,3 +112,15 @@ def test_student_update_clears_previous_teacher_confirmation():
         record = TransferCreditRecord.query.one()
         assert record.teacher_confirmed is False
         assert record.teacher_id is None
+
+
+def test_transfer_credit_date_rejects_unreasonable_years():
+    """12-01 防呆：申請日期不收 9999 年或 2000 年以前。（僅為測試資料）"""
+    app = transfer_app()
+    student = signed_in(app, "transfer-student")
+    for bad in ("9999-12-31", "1800-01-01", "2026-02-30", "2026-11-30"):  # 最後一個：已經過去（12-01 使用者決定）
+        response = student.post("/student/transfer-credit", data={"status": "submitted", "submitted_on": bad})
+        assert response.status_code == 400
+    with app.app_context():
+        from app.models import TransferCreditRecord
+        assert TransferCreditRecord.query.count() == 0

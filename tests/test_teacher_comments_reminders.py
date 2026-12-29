@@ -384,7 +384,7 @@ def test_teacher_reminder_prefilled_editable_and_links_to_target(setup):
     assert "提醒已送出" in teacher.get(response.location).get_data(as_text=True)
     with app.app_context():
         note = Notification.query.filter_by(recipient_id=ids["stu"]).one()
-        assert note.message == "測試導師老師提醒：下週前請補證照影本（測試）"
+        assert note.message == "測試導師提醒：下週前請補證照影本（測試）"
         assert note.link == f"/student/targets/{ids['im']}"
         note_id = note.id
         assert AuditLog.query.filter_by(action="target.teacher_reminder").count() == 1
@@ -396,6 +396,18 @@ def test_teacher_reminder_prefilled_editable_and_links_to_target(setup):
     assert client_for(app, "other").post(url, data={"message": "別班"}).status_code == 403
     assert teacher.post(f"/teacher/students/{ids['stu2']}/targets/{ids['cs']}/remind",
                         data={"message": "沒選這個校系"}).status_code == 404
+
+
+def test_teacher_target_reminder_not_repeated_within_three_days(setup):
+    """12-02 走查第 34 項：校系提醒和工作台提醒同一條規則，3 天內同一校系不重複（連按兩次只一則）。僅為測試資料。"""
+    app, ids = setup
+    teacher = client_for(app, "teacher")
+    url = f"/teacher/students/{ids['stu']}/targets/{ids['im']}/remind"
+    teacher.post(url, data={"message": "第一次（測試）"})
+    second = teacher.post(url, data={"message": "第二次（測試）"}, follow_redirects=True)
+    assert "3 天內已提醒過，不重複發送" in second.get_data(as_text=True)
+    with app.app_context():
+        assert Notification.query.filter_by(recipient_id=ids["stu"]).count() == 1
 
 
 # ---------- 5. 班級進度與目標統計 ----------

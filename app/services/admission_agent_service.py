@@ -14,8 +14,11 @@
 """
 
 import hashlib
+import ipaddress
 import re
+import socket
 import ssl
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from datetime import date, datetime, timezone
@@ -27,6 +30,7 @@ from app.extensions import db
 from app.models import (
     AdmissionEligibilityRule,
     AdmissionProgram,
+    AdmissionRequiredForm,
     AdmissionRequirementItem,
     AdmissionScheduleEvent,
     AgentTask,
@@ -35,6 +39,7 @@ from app.models import (
     PublicSourceSnapshot,
 )
 from app.services.gap_service import ALL_LABELS
+from app.services import agent_skills
 from app.services.gemini_client import AIUnavailable, generate_json, search_web
 
 USER_AGENT = "KNU-IM-Portfolio-Agent/1.0 (school project; yearly admission brochure check)"
@@ -48,6 +53,8 @@ def _now():
 
 # ---------- 來源 ----------
 
+# 讀寫的資料表：公開資料來源
+# 功能 A-07｜共用程式
 def add_source(name, url=None, upload_name=None):
     """登記官方來源。網址只接受 http／https；上傳的檔案用 upload:// 開頭記錄名稱。"""
     name = (name or "").strip()
@@ -57,6 +64,8 @@ def add_source(name, url=None, upload_name=None):
         url = f"upload://{upload_name}"
     elif not re.match(r"^https?://[^\s/]+", url or ""):
         raise ValueError("網址必須以 http:// 或 https:// 開頭")
+    else:
+        check_public_url(url, allow_unresolved=True)  # 12-02 夜間走查（S1-19）：新增時就擋本機與內網
     source = PublicSource(name=name[:150], url=url[:500], source_type="upload" if upload_name else "url")
     db.session.add(source)
     db.session.commit()
@@ -68,16 +77,98 @@ def _ssl_context():
 
     部分學校與政府網站（例如技專校院招生委員會聯合會）的憑證缺少 Subject Key Identifier，
     瀏覽器可以開，但嚴格檢查會拒絕連線。
+    12-24 回報 F-308：Windows 的根憑證是用到才下載，新電腦上沒有招策會網站那一張，Python 就說憑證錯誤；
+    所以除了系統的根憑證，再加上 certifi 附的那一份。
     """
     context = ssl.create_default_context()
+    try:
+        import certifi
+        context.load_verify_locations(cafile=certifi.where())
+    except (ImportError, OSError):
+        pass  # 沒有 certifi 就只用系統的根憑證
     context.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return context
+
+
+def readable_error(exc):
+    """連線失敗換成看得懂的中文（12-24 回報 F-308）；系統自己寫的中文說明照原樣。"""
+    text = str(exc)
+    if isinstance(exc, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in text or "SSL" in text:
+        return "連不到官方網站：對方網站的安全憑證驗證沒通過，請稍後再試；一直失敗請告訴系統維護的人。"
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code in (404, 410):
+            return f"這個網址已經找不到網頁（代碼 {exc.code}），請到官方網站找新的網址再更新。"
+        if exc.code in (401, 403):
+            return f"對方網站不讓系統讀取這個網址（代碼 {exc.code}），請改用瀏覽器查看。"
+        return f"官方網站暫時沒有回應（代碼 {exc.code}），請稍後再試。"
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError)):
+        return "連不到官方網站，請檢查網路或稍後再試。"
+    if "database is locked" in text:       # 12-28：以前把整段英文的資料庫錯誤印在畫面上
+        return "同時有別的工作在存資料，這次沒有存成功，請再按一次。"
+    if "sqlalche" in text.lower() or "Traceback" in text:
+        return "系統存資料時出錯，這次沒有完成，請再按一次；一直失敗請告訴系統維護的人。"
+    return text
+
+
+PRIVATE_URL_MESSAGE = "網址指向本機、內部網路或保留位址，系統不會連線；請填學校或政府的公開網站。"
+
+
+def _addresses(host, port):
+    """主機名稱解析成的所有 IP（測試可替換）。"""
+    return [entry[4][0] for entry in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+
+
+def _public_ip(text):
+    ip = ipaddress.ip_address(text.split("%")[0])
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified)
+
+
+# 功能 A-07、A-27、F-11、F-13｜共用程式
+def check_public_url(url, allow_unresolved=False):
+    """12-02 夜間走查（S1-19，伺服器端請求偽造）：簡章來源網址填 http://127.0.0.1:5000/admin，「立即檢查」會連過去。
+    照 project_link_reader._get 的做法：網址的主機解析出的每個位址都要是公開網路，本機、內網、保留位址一律擋下。
+    allow_unresolved：新增來源時查不到主機先放行（連線前 fetch_url 會再檢查一次）。"""
+    parts = urlsplit(url or "")
+    host = parts.hostname
+    if parts.scheme not in ("http", "https") or not host:
+        raise ValueError("網址必須以 http:// 或 https:// 開頭")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        raise ValueError("網址的連接埠不正確。")
+    if host.lower() == "localhost" or host.lower().endswith((".localhost", ".local", ".internal")):
+        raise ValueError(PRIVATE_URL_MESSAGE)
+    try:
+        addresses = _addresses(host, port)
+    except (OSError, UnicodeError, ValueError):
+        if allow_unresolved:
+            return
+        raise ValueError("找不到這個網址的主機，請確認網址是否正確。")
+    if not addresses or any(not _public_ip(address) for address in addresses):
+        raise ValueError(PRIVATE_URL_MESSAGE)
+
+
+class _PublicOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    """轉址到本機或內網也擋下（不然公開網站一轉址就繞過檢查）。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_url(request, timeout, context):
+    """連線前檢查主機、轉址也檢查；測試可替換。"""
+    check_public_url(request.full_url)
+    opener = urllib.request.build_opener(_PublicOnlyRedirect, urllib.request.HTTPSHandler(context=context))
+    return opener.open(request, timeout=timeout)
 
 
 def fetch_url(url):
     """下載官方網頁或 PDF，回傳 (內容, Content-Type)。"""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=30, context=_ssl_context()) as response:
+    with _open_url(request, timeout=30, context=_ssl_context()) as response:
         content = response.read(MAX_DOWNLOAD + 1)
         if len(content) > MAX_DOWNLOAD:
             raise ValueError("檔案超過 30MB，請改用手動上傳")
@@ -98,6 +189,7 @@ def _folder():
     return folder
 
 
+# 功能 A-07｜共用程式
 def snapshot_file(snapshot):
     matches = sorted(_folder().glob(f"{snapshot.content_hash}.*"))
     return matches[0] if matches else None
@@ -126,6 +218,7 @@ OFFICIAL_SUFFIXES = (".edu.tw", ".gov.tw")
 AGENT_SOURCE_PREFIX = "Agent 找到："
 
 
+# 功能 A-07｜共用程式
 def official_url(url):
     """只有學校（.edu.tw）與政府（.gov.tw）網站算官方來源；看主機名稱結尾，不看網址裡有沒有出現這些字。"""
     parts = urlsplit(url or "")
@@ -146,6 +239,7 @@ def resolve_url(uri):
     return None
 
 
+# 功能 A-07｜共用程式
 def default_search_queries(roc_year=None):
     """預設搜尋：今年與明年的二技技優甄審、日間部申請入學簡章，以及資管系的備審資料準備指引。"""
     year = roc_year or date.today().year - 1911
@@ -159,6 +253,8 @@ def default_search_queries(roc_year=None):
     return queries
 
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、系統設定
+# 功能 A-07｜共用程式
 def discover_sources(requester, queries=None, search=None, resolve=None):
     """讓 Agent 自己上網找官方來源並登記；回傳這次的 agent_task。search／resolve 測試時換成假的。"""
     from app.services import ai_catalog, ai_gateway
@@ -182,7 +278,11 @@ def discover_sources(requester, queries=None, search=None, resolve=None):
                     already += 1
                     continue
                 title = (found.get("title") or urlsplit(url).hostname or url).strip()
-                add_source(AGENT_SOURCE_PREFIX + title, url=url)
+                try:
+                    add_source(AGENT_SOURCE_PREFIX + title, url=url)
+                except ValueError:  # 12-02：指向內網等不安全的網址直接略過
+                    unofficial += 1
+                    continue
                 known.add(url)
                 added.append(url)
     except AIUnavailable as exc:
@@ -195,6 +295,8 @@ def discover_sources(requester, queries=None, search=None, resolve=None):
 
 # ---------- 第二階段：偵測更新 ----------
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照
+# 功能 A-07｜共用程式
 def check_source(source, requester, fetch=fetch_url, content=None, content_type="application/pdf"):
     """抓一次來源並和上次比對。content 有值時（手動上傳）就不連網路。"""
     task = _start_task("admission_source_check", requester, "public_source", source.id)
@@ -226,7 +328,8 @@ def check_source(source, requester, fetch=fetch_url, content=None, content_type=
     except Exception as exc:  # 失敗也要留下紀錄，管理者才知道
         db.session.rollback()
         db.session.add(task)
-        return _finish(task, "failed", error=f"抓取失敗：{exc}")
+        current_app.logger.warning("來源抓取失敗", exc_info=True)     # 英文原因留在紀錄
+        return _finish(task, "failed", error=f"抓取失敗：{readable_error(exc)}")
 
 
 LINK = re.compile(r"""<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>""", re.I | re.S)
@@ -237,6 +340,8 @@ MAX_LINKED = 10
 LINKED_PREFIX = "Agent 從頁面找到："
 
 
+# 讀寫的資料表：公開資料來源
+# 功能 A-07｜共用程式
 def follow_brochure_links(source, content):
     """官方網頁更新時，把頁面上的簡章 PDF 連結登記成新來源（2026-11-10）。
 
@@ -252,7 +357,10 @@ def follow_brochure_links(source, content):
         if (not urlsplit(url).path.lower().endswith(".pdf") or not official_url(url)
                 or not BROCHURE_WORDS.search(text + url) or FORM_WORDS.search(text) or url in known):
             continue
-        add_source((LINKED_PREFIX + (text or url.rsplit("/", 1)[-1]))[:150], url=url)
+        try:
+            add_source((LINKED_PREFIX + (text or url.rsplit("/", 1)[-1]))[:150], url=url)
+        except ValueError:  # 12-02：頁面裡指向內網等不安全的連結直接略過
+            continue
         known.add(url)
         added.append(url)
         if len(added) >= MAX_LINKED:
@@ -260,6 +368,8 @@ def follow_brochure_links(source, content):
     return added
 
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照
+# 功能 A-07｜共用程式
 def check_all(requester, fetch=fetch_url):
     """排程用：檢查所有啟用中的網址來源（flask agent-check、升學 Agent 巡查）。fetch 可換成假的（測試用）。"""
     sources = PublicSource.query.filter_by(is_active=True, source_type="url").all()
@@ -311,6 +421,22 @@ EXTRACT_SCHEMA = {
                             "required": ["name", "weight", "categories"],
                         },
                     },
+                    "required_forms": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "name": {"type": "STRING"},
+                                "appendix": {"type": "STRING"},
+                                "source_page": {"type": "STRING"},
+                                "filled_by": {"type": "STRING"},
+                                "is_required": {"type": "BOOLEAN"},
+                                "download_url": {"type": "STRING"},
+                                "note": {"type": "STRING"},
+                            },
+                            "required": ["name"],
+                        },
+                    },
                     "highlights": {
                         "type": "ARRAY",
                         "items": {
@@ -352,34 +478,9 @@ SCHEDULE_CHANNELS = {"skill_review"}
 
 
 def _extract_prompt(keywords, page_text=None):
-    categories = "、".join(f"{key}（{label}）" for key, label in ALL_LABELS.items())
-    max_highlights = MAX_HIGHLIGHTS
-    prompt = f"""以下是臺灣「二技技優甄審」的招生簡章或其附錄。請擷取科系名稱包含「{'、'.join(keywords)}」的每一個志願：
-- program_code：志願代碼（6 位數字）
-- admission_year：學年度（民國年，例如 116）
-- school_name、department_name、admission_category（招生類別，例如「管理類四」）
-- items：備審資料（第二階段）的每個評分項目名稱與加權百分比（整數，照原文）
-- categories：建議這個項目對應的資料類別，只能從這些代碼選：{categories}
-- requirement：這個評分項目要繳什麼、怎麼評（照簡章的「繳交資料」與「評分標準」整理成一兩句，不要加自己的建議）；簡章沒寫就留空
-- source_page：這個項目在 PDF 檔的第幾頁（從第 1 頁開始數的數字，不是頁面上印的頁碼）
-- highlights：學生準備備審時最容易漏掉的重點，最多 {max_highlights} 條，每條一句話、附 source_page 頁碼。只收簡章明確寫的：
-  要另外下載或親簽的表格（繳交資料欄寫到的也一定要列，例如「自我推薦摘要表」）、字數或頁數上限、必繳與選繳的分別、缺件以零分計、報名前要具備的檢定程度、入學後的畢業門檻。
-  一般說明（例如「資料不退還」）不要列。
-- eligibility_rules：只擷取簡章明確寫出的第一階段報名資格；每筆包含 rule_group（同組條件必須同時符合，不同組是替代資格）、condition_type（student_status、credential、competition）、operator、value_json、description（保留簡章原意）及 source_location（頁碼／章節）。
-- value_json 只使用可直接對照學生結構化資料的欄位：學籍可用 field（class_name 或 admission_year）及 values；證照可用 name、min_level、issuer、issue_date_from、issue_date_to；競賽只可表達是否有已確認競賽經歷。
-
-規則：只擷取文件裡真的有寫的內容，看不清楚或沒有寫的不要猜；不符合關鍵字的科系不要列出。獎項、名次或日期等缺少學生欄位的條件，不得自動判斷；保留原文和頁碼供管理者核對。
-
-另外，如果文件有「重要日程表」，請填 schedule：
-- channel：二技技優保送／技優甄審的日程填 skill_review；其他招生管道填 other
-- admission_year：學年度（民國年，例如 116）
-- events：考生要注意的每一個日程，只取【技優甄審】欄或兩欄共用的項目；學校之間的行政作業（例如寄送錄取名單）不要列
-  - 只出現在【技優保送】欄的項目（例如網路查詢成績排名、成績排名複查、網路選填志願）不要列；日期請對準【技優甄審】欄那一列
-  - name：項目名稱，20 個字以內（例如「網路報名」「登記就讀志願序」）；說明、電話、注意事項一律放 note，不要放進 name
-  - start、end：轉成西元「YYYY-MM-DD HH:MM」（民國年加 1911，例如 115.4.9 → 2026-04-09）；沒寫時間的開始用 00:00、結束用 23:59
-  - 「…前」「…止」這種截止時間只有一個時間點：start 填那個時間、end 留空
-  - note：注意事項（例如「當日只到 17:00」），沒有就留空
-沒有日程表就不要填 schedule。"""
+    # 指示寫在 app/agent_skills/extract-joint-brochure/SKILL.md，管理員可以在網頁上改
+    prompt = agent_skills.instructions("extract-joint-brochure", 關鍵字="、".join(keywords), 重點上限=str(MAX_HIGHLIGHTS),
+                                       資料類別="、".join(f"{key}（{label}）" for key, label in ALL_LABELS.items()))
     if page_text:
         prompt += "\n\n文件內容：\n" + page_text[:200000]
     return prompt
@@ -447,8 +548,75 @@ def _eligibility_candidate(raw, source_url, sort_order):
     }
 
 
+MAX_REQUIRED_FORMS = 12
+_FILLED_BY = {"student": "student", "recommender": "recommender", "school": "school",
+              "考生": "student", "學生": "student", "推薦人": "recommender", "師長": "recommender", "學校": "school"}
+
+
+_PAGE_MARK = re.compile(r"【PDF 第 (\d+) 頁】")
+
+
+def _page_in_text(page_text, program_code, label):
+    """在簡章原文找「同時寫到志願代碼和表件名稱」的那一頁；剛好一頁才回傳，否則回 None。
+
+    12-13 開發機實測：就算每頁都標了頁次，AI 還是把第 77 頁寫成 76，所以找得到時以原文為準。"""
+    name = re.sub(r"[（(【\[].*?[）)】\]]|^[附表錄]*\s*[A-Z一二三四五六七八九十\d]+\s+|\s", "", label or "")
+    if len(name) < 4 or not program_code:
+        return None
+    parts = _PAGE_MARK.split(page_text or "")
+    pages = [int(number) for number, text in zip(parts[1::2], parts[2::2])
+             if program_code in text and name in re.sub(r"\s", "", text)]
+    return pages[0] if len(pages) == 1 else None
+
+
+def _save_required_forms(program, raw_forms, page_text=""):
+    """把 AI 擷取到的簡章指定表件存成「待核准」（2026-12-12 指導老師：各校附錄要用查的）。
+    待核准的表件學生看不到，要管理員在「二技升學校系」核對簡章後按核准才生效。
+    這個志願已經有同名的表件（不管核准了沒）就不再加，Agent 不覆蓋、不刪除任何既有資料。回傳新增幾筆。"""
+    if not isinstance(raw_forms, list):
+        return 0
+    from app.services.admission_forms_agent import _core, _rejected
+    # 表名後面可能有加註（參考格式…），比核心字；管理員退回過的也不再加回來
+    known = {_core(row.label) for row in program.required_form_rows} | _rejected(program)
+    order = max((row.sort_order for row in program.required_form_rows), default=-1)
+    added = 0
+    for raw in raw_forms[:MAX_REQUIRED_FORMS]:
+        if not isinstance(raw, dict):
+            continue
+        label = str(raw.get("name") or "").strip()[:100]
+        if not label or _core(label) in known:
+            continue
+        page = re.search(r"\d+", str(raw.get("source_page") or ""))
+        page = int(page.group()) if page and 0 < int(page.group()) < 2000 else None
+        url = str(raw.get("download_url") or "").strip()
+        order += 1
+        program.required_form_rows.append(AdmissionRequiredForm(
+            label=label, appendix_ref=str(raw.get("appendix") or "").strip()[:50] or None,
+            prospectus_page=_page_in_text(page_text, program.program_code, label) or page,
+            filled_by=_FILLED_BY.get(str(raw.get("filled_by") or "").strip(), "student"),
+            is_required=raw.get("is_required") is not False,
+            download_url=url if official_url(url) else None,   # 只收學校、政府網站的網址
+            note=str(raw.get("note") or "").strip()[:255] or None,
+            sort_order=order, status="pending", data_origin="agent",
+        ))
+        known.add(_core(label))
+        added += 1
+    return added
+
+
 def _normalize_name(text):
     return re.sub(r"[\s　()（）]|臺北校區|台北校區|桃園校區|臺北|台北|桃園", "", text or "").replace("台", "臺")
+
+
+_SOURCE_YEAR = re.compile(r"(?<!\d)(1[0-9]{2})(?=\s*學年度|enter|_?Reg|/enter|/apply)")
+
+
+def _year_from_source(source):
+    """從來源名稱或網址找出學年度（例如「116學年度…簡章」、…/116/enter/116enter_general.pdf）。
+    只有一個學年度時才回傳，找不到或有兩個以上不同的學年度就回 None（交給 AI 判斷）。"""
+    text = f"{getattr(source, 'name', '') or ''} {getattr(source, 'url', '') or ''}"
+    years = {int(y) for y in _SOURCE_YEAR.findall(text)}
+    return years.pop() if len(years) == 1 else None
 
 
 def _code_by_name(school, department):
@@ -459,6 +627,8 @@ def _code_by_name(school, department):
     return codes.pop() if len(codes) == 1 else None
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源檢查快照、系統設定
+# 功能 A-07｜共用程式
 def extract_programs(change, requester, generate=None):
     """把變更的簡章交給 AI 擷取，建立候選校系版本。generate 可以換成假的（測試用）。"""
     task = _start_task("admission_extract", requester, "public_source_change", change.id)
@@ -471,7 +641,7 @@ def extract_programs(change, requester, generate=None):
     # 11-11：AI 不讀檔案，一律先在本機轉成文字（PDF 文字層，掃描檔走系統 OCR），再交給管理員設定的 AI
     from app.services import ai_gateway
     try:
-        page_text = ai_gateway.document_text(path)
+        page_text = ai_gateway.document_text(path, page_marks=True)
     except (AIUnavailable, RuntimeError):
         page_text = ""
     except Exception:  # 壞掉或加密的 PDF
@@ -494,7 +664,7 @@ def extract_programs(change, requester, generate=None):
     except AIUnavailable as exc:
         return _finish(task, "failed", error=str(exc))
 
-    created, skipped = [], []
+    created, skipped, forms_pending = [], [], 0
     for raw in result.get("programs", []):
         code = str(raw.get("program_code", "")).strip()
         department = str(raw.get("department_name", "")).strip()
@@ -502,6 +672,10 @@ def extract_programs(change, requester, generate=None):
             year = int(raw.get("admission_year"))
         except (TypeError, ValueError):
             year = 0
+        # 12-02：AI 曾把 116enter_general.pdf 的 208003 寫成 117 學年度。來源網址或名稱看得出學年度時，以來源為準
+        source_year = _year_from_source(source)
+        if source_year:
+            year = source_year
         # 簡章附錄的志願代碼常印成「--」，AI 還可能自己編一個（11-11 實測編出 108001）：
         # 學校＋科系對得到已有的校系，就一律用已有的代碼
         code = _code_by_name(str(raw.get("school_name", "")), department) or code
@@ -520,7 +694,9 @@ def extract_programs(change, requester, generate=None):
         if not re.fullmatch(r"\d{6}", code) or not 100 <= year <= 200 or not any(k in department for k in keywords):
             skipped.append(code or department)
             continue
-        if AdmissionProgram.query.filter_by(program_code=code, admission_year=year).first():  # 同學年度已有（含人工核對過的）就不重建
+        existing = AdmissionProgram.query.filter_by(program_code=code, admission_year=year).first()
+        if existing:  # 同學年度已有（含人工核對過的）就不重建；指定表件另外存成待核准，不動原本的資料
+            forms_pending += _save_required_forms(existing, raw.get("required_forms"), page_text)
             skipped.append(code)
             continue
         program = AdmissionProgram(
@@ -545,6 +721,7 @@ def extract_programs(change, requester, generate=None):
                 requirement=_requirement_text(item),
             ))
         program.highlights = _highlights(raw.get("highlights"))
+        forms_pending += _save_required_forms(program, raw.get("required_forms"), page_text)
         official_url = None if source.url.startswith("upload://") else source.url
         raw_rules = raw.get("eligibility_rules")
         if not isinstance(raw_rules, list) or not raw_rules:
@@ -562,7 +739,7 @@ def extract_programs(change, requester, generate=None):
                                                         source_text=_source_text(path))
     change.status = "extracted"
     return _finish(task, "succeeded", {"provider": provider, "created": created, "skipped": skipped,
-                                       "schedule_created": schedule_created, "schedule_skipped": schedule_skipped})
+                                       "forms_pending": forms_pending, "schedule_created": schedule_created, "schedule_skipped": schedule_skipped})
 
 
 def _parse_time(text):
@@ -690,6 +867,7 @@ def _highlights(raw):
     return result or None
 
 
+# 讀寫的資料表：招生規則版本
 def compare_with_published(program):
     """和同一志願代碼「最近一年的正式版」比對加權，給管理者核准前看。"""
     previous = (AdmissionProgram.query.filter(

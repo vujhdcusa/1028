@@ -1,0 +1,26 @@
+/* 用學校 Word 做成的填寫頁（12-20）：白紙照 Word 的段落和表格畫，空格直接打字。手機上紙跟著螢幕變窄，不用左右滑。 */
+.wt-paper { box-sizing: border-box; width: 794px; max-width: 100%; margin: 0 auto; padding: 60px 70px; background: #fff; color: #000; box-shadow: var(--shadow-sheet); }
+.wt-paper, .wt-paper :is(p, td, textarea, mark) { font-family: "Times New Roman", "標楷體", DFKai-SB, BiauKai, "TW-Kai", serif; letter-spacing: 0; }
+.wt-paper p { margin: 0; color: #000; font-size: 12pt; line-height: 1.75; overflow-wrap: anywhere; }
+.wt-paper p.is-bold { font-weight: 700; }
+.wt-table { width: 100%; margin: 6px 0; border-collapse: collapse; background: #fff; }
+.wt-table td { padding: 6px 8px; border: 1px solid #000; color: #000; vertical-align: middle; }
+html body .wt-paper .wt-blank { display: inline-block; box-sizing: border-box; width: auto; min-width: min(var(--w), 100%); max-width: 100%; min-height: 24px; margin: 0; padding: 0 2px;
+  background: #eef3ff; color: #000; border: 0; border-bottom: 1px solid #000; border-radius: 0; box-shadow: none; font-size: 12pt; font-weight: 400; line-height: 1.6;
+  vertical-align: bottom; resize: none; overflow: hidden; field-sizing: content; }
+html body .wt-paper .wt-blank--wide { display: block; width: 100%; }
+html body .wt-paper .wt-blank:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wt-blank::placeholder { color: #6b6b6b; opacity: 1; }
+html body .wt-paper .wt-check { width: 18px; height: 18px; min-width: 0; min-height: 0; margin: 0 3px; padding: 0; vertical-align: middle; accent-color: #000; }
+.wt-photo { display: grid; place-items: center; min-width: 110px; min-height: 140px; background: #eef3ff; text-align: center; cursor: pointer; }
+.wt-photo input { max-width: 150px; font-size: .8rem; }
+/* 管理員核對：標記用黃底，勾選綠底 */
+.wt-tag { padding: 0 4px; background: #ffe98a; color: #000; font-size: .8em; overflow-wrap: anywhere; }
+.wt-tag[data-kind="check"] { background: #bfe8c7; }
+.wt-tag[data-kind="photo"] { background: #c9dcff; }
+@media (max-width: 640px) {
+  .wt-paper { padding: 20px 14px; }
+  .wt-table td { padding: 5px 4px; }
+  html body .wt-paper .wt-blank { min-height: 44px; padding-top: 10px; font-size: 16px; }
+  html body .wt-paper .wt-check { width: 26px; height: 26px; }
+}

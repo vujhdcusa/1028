@@ -6,6 +6,7 @@ from app.services import autobiography_service
 CREDENTIAL_GOAL = 3
 
 
+# 讀寫的資料表：證照成果、學習歷程產出、學生升學目標
 def reached(student):
     """回傳學生已達成的里程碑列表（每項 {key, title, text}）。"""
     if student is None or student.role != "student":
@@ -17,7 +18,7 @@ def reached(student):
     if outputs:
         items.append({"key": "first_autobiography", "title": "第一份自傳完成",
                       "text": "你的第一份自傳草稿完成了，改成自己的話就更棒。"})
-    programs = [t.program.id for t in StudentTarget.query.filter_by(student_id=student.id).all()]
+    programs = [t.program.id for t in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).all()]
     if len(programs) >= 2 and all(pid in drafted for pid in programs):
         items.append({"key": "all_targets_drafted", "title": "所有目標校系都有自傳了",
                       "text": f"{len(programs)} 所校系都有自傳草稿，可以逐份檢查再送導師。"})

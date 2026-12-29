@@ -50,3 +50,7 @@
   .wbl__row { animation: none; }
   .wbl__bar::after { animation: none; transform: scaleX(var(--wbl-to, 0)); }
 }
+
+/* 這所學校另外要填的表（12-17）：不用點進去就能直接填 */
+.wbl__forms { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; margin: .5rem 0 0; font-size: var(--fs-sm); }
+.wbl__forms a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }

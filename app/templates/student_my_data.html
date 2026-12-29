@@ -1,3 +1,12 @@
+{# 功能 S-18 我的資料總覽｜畫面
+   誰會看到：學生
+   網址：/student/my-data
+   程式在：app/routes/student.py 的 my_data()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 「我的資料」總覽：依教育部學習歷程檔案的三個區塊列出每一類資料，重點是分類名稱與最新一筆，筆數只是輔助 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -19,6 +28,7 @@
     <a href="{{ url_for('student.my_data', grade=year.grade) }}"{% if selected_year and selected_year.grade == year.grade %} aria-current="page"{% endif %}>{{ year.label }}{% if year.grade == folder.journey.current_grade %}<small>（目前）</small>{% endif %} <span class="md-grade__n">{{ year.count }}</span></a>
     {% endfor %}
   </nav>
+  {% if unknown_grade %}<p class="notice notice--warn" role="status">沒有這個年級的資料可以篩選，先顯示全部。請用上面的年級按鈕選。</p>{% endif %}{# 12-28 測試報告 F033 #}
   {% if selected_year %}{% set year = selected_year %}
   <section class="md-folder" aria-labelledby="md-year-title">
       <div class="folder-panel" style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">
@@ -75,8 +85,9 @@
   {% if folder.journey.unsorted_count %}
   <p class="notice mb-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就能用年級篩選找到。</p>
   {% endif %}
+  <div class="md-groups">
   {% for group in groups %}
-  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
+  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}" style="--n: {{ [group.cards|length, 4]|min }}">
     <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
     <div class="md-grid">
       {% for card in group.cards %}
@@ -96,6 +107,7 @@
     </div>
   </section>
   {% endfor %}
+  </div>
   {% endif %}
 </div>
 {% endblock %}

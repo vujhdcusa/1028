@@ -54,7 +54,7 @@ def app(tmp_path):
         _program("C", [("專業證照", 60, "credential", "必繳：至少一張資訊類證照影本"), ("競賽成果", 40, "competition", None)])
         db.session.add_all([
             LearningCourseRecord(student_id=stu.id, course_name="不想放的會計學", normalized_course_name="不想放的會計學",
-                                 score=55, confirmation_status="confirmed", excluded_from_package=True),
+                                 score=65, confirmation_status="confirmed", excluded_from_package=True),
             LearningCourseRecord(student_id=stu.id, course_name="資料庫管理", normalized_course_name="資料庫管理",
                                  score=90, confirmation_status="confirmed"),
             CredentialRecord(student_id=stu.id, credential_name="不想放的丙級證照", confirmation_status="confirmed",
@@ -149,7 +149,7 @@ def test_excluded_records_stay_out_of_evidence_lists_and_readiness(app):
     by_name = {item["name"]: item for item in gap["items"]}
     assert by_name["證照"]["counts"]["credential"] == 1  # 兩張只算沒排除的一張
     assert by_name["證照"]["percent"] == 50
-    assert gap["readiness"] == 60  # 11-29 基本分：20 + 80×50%
+    assert gap["readiness"] == 50  # 12-02 從 0% 開始：50%
     assert {item["name"]: item for item in gap_required["items"]}["專業證照"]["counts"]["credential"] == 2
 
 

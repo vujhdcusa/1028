@@ -8,21 +8,18 @@ from flask import render_template_string
 
 from app import create_app
 from app.extensions import db
-from app.models import SystemSetting, User
-from app.services.e_certificate_switch import KEY
+from app.models import User
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS = ROOT / "app" / "static" / "css" / "staff-shell.css"
 JS = ROOT / "app" / "static" / "js" / "staff-shell.js"
 
 
-def shell_app(*, e_cert=True, **extra):
+def shell_app(**extra):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
                       "WTF_CSRF_ENABLED": False, **extra})
     with app.app_context():
         db.create_all()
-        if e_cert:
-            db.session.add(SystemSetting(key=KEY, value="1"))  # 開關打開，側欄也不能出現電子獎狀
         for username, role, title in (
             ("st-student", "student", None), ("st-teacher", "teacher", None),
             ("st-staff", "staff", "科助"), ("st-chief", "staff", "主任"), ("st-admin", "admin", None),
@@ -49,11 +46,13 @@ def labels_of(side):
 
 
 ROLES = [
+    # 12-23：導師、科辦、主任的側欄都加「Agent 照什麼規則做」（唯讀的規則公開頁），排在查各校配分後面
     # 11-29：導師側欄新增「自傳與履歷」大類（學生自傳、實習履歷），放在班級照護與資源中間
-    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "學生自傳", "實習履歷", "表單下載", "行事曆"]),
+    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "升學統計", "學期回顧", "學生自傳", "實習履歷", "表單下載", "查各校配分", "Agent 照什麼規則做", "行事曆"]),
+    # 12-28 使用者決定：側欄拿掉「匯入全班缺曠」（頁面與路由保留）
     # 2026-11-26 主任端走查：轉科案件改成側欄一項；科助「全年級學生」、主任「導師權限」是同日其他對話加的
-    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "轉學生", "轉科案件", "發布公告", "表單管理", "操作紀錄", "行事曆"]),
-    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "學期回顧", "轉學生", "轉科案件", "導師班級", "科助權限", "導師權限", "發布公告", "表單管理", "操作紀錄", "行事曆"]),
+    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "各班證照張數", "全年級學生", "升學統計", "轉學生", "轉科案件", "發布公告", "表單管理", "操作紀錄", "查各校配分", "Agent 照什麼規則做", "行事曆"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "各班證照張數", "全年級學生", "學期回顧", "升學統計", "轉學生", "轉科案件", "導師班級", "科助權限", "導師權限", "發布公告", "表單管理", "操作紀錄", "查各校配分", "Agent 照什麼規則做", "行事曆"]),
 ]
 
 
@@ -79,7 +78,7 @@ def test_staff_roles_get_grouped_sidebar_with_current_page_marked(username, path
     assert side.count('aria-current="page"') == 1
     current = re.search(r'<a class="sidebar__link[^"]*"[^>]*aria-current="page"[^>]*>(.*?)</a>', side, re.S)
     assert re.sub(r"<[^>]+>", "", current.group(1)).strip() == "工作台"
-    assert "電子獎狀" not in side  # 已整個拿掉，開關打開也不顯示
+    assert "電子獎狀" not in side  # 12-27 整個功能拿掉
     assert 'data-sidebar-collapse' in side  # 底部收合鈕
     assert '<svg' in side  # 大類圖示
 

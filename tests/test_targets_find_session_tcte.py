@@ -1,19 +1,24 @@
 """11-27 目標校系頁：地圖／清單大入口、日間部／進修部快速篩選、統測時間提醒。"""
 from datetime import date
 
-from app.services.pathways import TCTE_116_APPLY_END, TCTE_116_APPLY_START, TCTE_116_EXAM, tcte_notice
+from app.services.pathways import tcte_notice
+from app.services.upkeep_values import exam_dates
+
+APPLY_START, APPLY_END, EXAM = (exam_dates("two")[key] for key in ("start", "end", "exam"))
 
 
 def test_tcte_notice_phases():
+    # 12-02 最終走查：二技頁提醒改用二技統測日期（簡章第 I 頁：報名 115.11.30～12.07、考試 116.04.25），原本誤用四技二專的日期
     before = tcte_notice(date(2026, 11, 27))
-    assert before["phase"] == "報名還有 12 天開始" and not before["urgent"]
-    during = tcte_notice(TCTE_116_APPLY_START)
+    assert before["phase"] == "報名還有 3 天開始" and not before["urgent"]
+    during = tcte_notice(APPLY_START)
     assert during["urgent"] and "截止" in during["phase"]
+    assert tcte_notice(date(2026, 12, 2))["phase"] == "報名中，5 天後截止"
     after_apply = tcte_notice(date(2027, 1, 4))
     assert after_apply["phase"].startswith("距離考試還有") and not after_apply["urgent"]
-    assert tcte_notice(TCTE_116_EXAM) is not None
-    assert tcte_notice(date(2027, 4, 25)) is None
-    assert TCTE_116_APPLY_START <= TCTE_116_APPLY_END < TCTE_116_EXAM
+    assert tcte_notice(EXAM) is not None
+    assert tcte_notice(date(2027, 4, 26)) is None
+    assert (APPLY_START, APPLY_END, EXAM) == (date(2026, 11, 30), date(2026, 12, 7), date(2027, 4, 25))
 
 
 import pytest

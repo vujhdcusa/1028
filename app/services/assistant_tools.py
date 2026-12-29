@@ -11,7 +11,7 @@ from functools import partial
 
 from app.models import CredentialRecord, Portfolio, StudentTarget
 from app.services import knowledge_service
-from app.services.admission_service import published_programs
+from app.services.admission_service import published_programs, shown_highlights
 from app.services.ai_privacy import outbound_payload
 from app.services.autobiography_service import build_facts, latest_draft
 from app.services.deidentify import known_values_for
@@ -40,7 +40,7 @@ def _overview(student):
     journey = build_journey(student)
     evidence = student_evidence(student)
     targets = []
-    for target in StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at):
+    for target in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.selected_at):
         gap = analyze_gap(student, target.program, journey)
         review = latest_review(student, target.program)
         draft = latest_draft(student, target.program)
@@ -52,8 +52,12 @@ def _overview(student):
             "teacher_review": REVIEW_TEXT.get(review.status, "") if review else "尚未送導師確認",
             "autobiography": ("已修改儲存" if draft.content_json.get("edited") else "有草稿未修改") if draft else "還沒寫",
         })
+    # 12-01：原本沒有畢業門檻現況，AI 只能拿規定條文「至少三張證照」當成學生現況，答成「還差三張」
+    from app.services.graduation_check_service import summary_lines
+    _, graduation = summary_lines(student)
     return outbound_payload({
         "current_grade": f"專{'一二三四五'[journey['current_grade'] - 1]}" if journey.get("current_grade") else "未知",
+        "graduation_status": graduation,
         "record_counts": {CATEGORY_LABELS[k]: evidence["totals"][k] for k in CATEGORY_KEYS},
         "credentials": [c.credential_name + (f"（{c.level}）" if c.level else "")
                         for c in CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")],
@@ -77,7 +81,7 @@ def _gap(student, program):
             "mapping_unconfirmed": item["mapping_pending"],
             "brochure_requirement": item.get("requirement"),  # 簡章原文整理的要繳什麼（2026-11-10）
         } for item in gap["items"]],
-        "highlights": [f"{h['text']}（{h['page']}）" if h.get("page") else h["text"] for h in (program.highlights or [])],
+        "highlights": [f"{h['text']}（{h['page']}）" if h.get("page") else h["text"] for h in shown_highlights(program)],
         "source": program.source_note,
         "source_url": program.source_url,
     }
@@ -108,6 +112,7 @@ def search_department_rules(user, query):
     return {"found": True, "passages": results}
 
 
+# 讀寫的資料表：招生規則版本
 def list_admission_programs(user):
     return {"programs": [{
         "program_code": p.program_code, "admission_year": p.admission_year,
@@ -118,20 +123,25 @@ def list_admission_programs(user):
 
 # ---------- 學生 ----------
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生升學目標
 def get_my_overview(user):
     return _overview(user)
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
 def get_my_target_gap(user, program_code):
     return _gap(user, _program_by_code(program_code))
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
 def check_my_autobiography(user, program_code):
     return _consistency(user, _program_by_code(program_code))
 
 
 # ---------- 導師 ----------
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-06｜共用程式
 def temporary_student_refs(teacher):
     return {f"學生代號{index}": student
             for index, student in enumerate(students_for_teacher(teacher), start=1)}
@@ -144,6 +154,7 @@ def _class_student(teacher, student_ref, student_refs):
     return student
 
 
+# 讀寫的資料表：導師班級關係、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生基本資料……
 def list_my_class_students(user, *, student_refs=None):
     if student_refs is None:
         student_refs = temporary_student_refs(user)
@@ -154,14 +165,17 @@ def list_my_class_students(user, *, student_refs=None):
                          for ref, student in student_refs.items() if student.id in current_ids]}
 
 
+# 讀寫的資料表：導師班級關係、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生基本資料……
 def get_student_overview(user, student_ref, *, student_refs):
     return _overview(_class_student(user, student_ref, student_refs))
 
 
+# 讀寫的資料表：招生規則版本、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、使用者帳號……
 def get_student_target_gap(user, student_ref, program_code, *, student_refs):
     return _gap(_class_student(user, student_ref, student_refs), _program_by_code(program_code))
 
 
+# 讀寫的資料表：招生規則版本、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、使用者帳號……
 def check_student_autobiography(user, student_ref, program_code, *, student_refs):
     return _consistency(_class_student(user, student_ref, student_refs), _program_by_code(program_code))
 
@@ -187,7 +201,7 @@ STUDENT_TOOLS = {
     "search_department_rules": (search_department_rules, SEARCH, "查科上規定"),
     "list_admission_programs": (list_admission_programs, PROGRAMS, "查校系加權"),
     "get_my_overview": (get_my_overview, _decl(
-        "get_my_overview", "查詢目前登入學生自己的資料：年級、六類資料筆數、證照、已選的目標校系、準備度、導師確認與自傳狀態。"),
+        "get_my_overview", "查詢目前登入學生自己的資料：年級、畢業門檻現況（證照已採計幾張、必修／選修／總學分還差多少）、六類資料筆數、證照、已選的目標校系、準備度、導師確認與自傳狀態。"),
         "查你的資料"),
     "get_my_target_gap": (get_my_target_gap, _decl(
         "get_my_target_gap", "查詢目前登入學生對某個校系的缺件比對：每個評分項目的加權、已有與缺少的資料。",
@@ -214,13 +228,18 @@ TEACHER_TOOLS = {
 }
 
 
+# 讀寫的資料表：導師班級關係、學生基本資料、系統設定、使用者帳號、使用者身分組
+# 功能 C-06｜共用程式
 def tools_for(user, student_refs=None):
+    """這個角色現在能用的工具；管理員在「小助手」頁關掉的不會出現（2026-12-01）。"""
+    from app.services.assistant_settings import disabled
+    off = disabled().get(user.role, set())
     if user.role == "student":
-        return STUDENT_TOOLS
+        return {name: entry for name, entry in STUDENT_TOOLS.items() if name not in off}
     if user.role == "teacher":
         if student_refs is None:
             student_refs = temporary_student_refs(user)
         return {name: (partial(function, student_refs=student_refs), declaration, label)
                 if name not in STUDENT_TOOLS else (function, declaration, label)
-                for name, (function, declaration, label) in TEACHER_TOOLS.items()}
+                for name, (function, declaration, label) in TEACHER_TOOLS.items() if name not in off}
     return {}

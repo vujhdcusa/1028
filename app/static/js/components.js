@@ -164,9 +164,70 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const status = field.querySelector(".dropzone__status");
   const maxBytes = Number(zone.dataset.maxBytes);
   const toMB = (bytes) => (bytes / 1024 / 1024).toFixed(1) + "MB";
+  // 12-28 R-06：選檔當下就比對這個上傳框接受的檔案類型（input 的 accept），不合就和「超過大小」一樣當場提醒並清掉
+  const accepts = (input.getAttribute("accept") || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  const mimeExts = { "image/png": ["png"], "image/jpeg": ["jpg", "jpeg"], "image/*": ["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif"], "application/pdf": ["pdf"] };
+  const typeAllowed = (file) => {
+    if (!accepts.length) return true;
+    const ext = (/\.([^.]+)$/.exec(file.name) || ["", ""])[1].toLowerCase();
+    const type = (file.type || "").toLowerCase();
+    return accepts.some((item) => {
+      if (item.startsWith(".")) return item.slice(1) === ext;
+      if (item.endsWith("/*")) return type.startsWith(item.slice(0, -1)) || (mimeExts[item] || []).includes(ext);
+      return item === type || (mimeExts[item] || []).includes(ext);
+    });
+  };
+  const acceptWords = () => {
+    const names = [];
+    accepts.forEach((item) => {
+      let name = item.startsWith(".") ? item.slice(1).toUpperCase() : ({ "image/png": "PNG", "image/jpeg": "JPG", "image/*": "圖片", "application/pdf": "PDF" })[item] || "";
+      if (name === "JPEG") name = "JPG";
+      if (name && !names.includes(name)) names.push(name);
+    });
+    return names.join("、");
+  };
+  // 檔案被清掉時補發一次 change，讓這一頁其他跟著選檔變化的東西（例如送出按鈕的字「先選檔案 ↑」）一起更新；
+  // 補發時欄位已經沒有檔案，show() 會在「沒有檔案」那一行結束，不會重複進來
+  const reject = (message) => {
+    input.value = "";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    zone.classList.add("is-error");
+    if (status) status.textContent = message;
+  };
+
+  // 12-01 使用者：「這裡能做預覽圖片嗎？」選 PDF 時原本只顯示檔名 → 在上傳框下面顯示第一頁（瀏覽器內建的 PDF 檢視）；
+  // 不能在頁面裡顯示 PDF 的手機瀏覽器（例如 Android Chrome）改成「打開 PDF 確認內容」連結
+  let pdfUrl = "";
+  const clearPdf = () => {
+    field.querySelector(".dropzone__pdf")?.remove();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = "";
+  };
+  const showPdf = (file) => {
+    pdfUrl = URL.createObjectURL(file);
+    const box = document.createElement("div");
+    box.className = "dropzone__pdf";
+    box.dataset.pdfPreview = "";
+    if (file.previewFailed) {  // 12-28 測試報告 F035：讀不出頁面的 PDF（有密碼、損壞）不放預覽框，免得整塊空白或跳瀏覽器錯誤
+      box.textContent = "這份 PDF 沒辦法預覽，請先自己打開檔案確認內容，再送出。";
+    } else if (navigator.pdfViewerEnabled !== false) {
+      const frame = document.createElement("iframe");
+      frame.src = `${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0`;
+      frame.title = `PDF 預覽：${file.name}`;
+      box.append(frame);
+    } else {
+      const link = document.createElement("a");
+      link.href = pdfUrl; link.target = "_blank"; link.rel = "noopener";
+      link.className = "button button--line button--small";
+      link.textContent = "打開 PDF 確認內容";
+      box.append(link);
+    }
+    zone.insertAdjacentElement("afterend", box);
+  };
 
   const show = () => {
     const file = input.files[0];
+    clearPdf();
     if (preview?.src) URL.revokeObjectURL(preview.src);
     preview?.removeAttribute("src");
     if (preview) preview.hidden = true;
@@ -174,10 +235,16 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
     zone.classList.remove("is-chosen", "is-error");
     if (status) status.textContent = "";
     if (!file) return;
+    if (!typeAllowed(file)) {
+      const words = acceptWords();
+      reject(`「${file.name}」不是這裡可以上傳的檔案類型。${words ? `只接受 ${words} 檔，` : ""}請換一個檔案再選一次。`);
+      return;
+    }
     if (maxBytes && file.size > maxBytes) {
-      input.value = "";
-      zone.classList.add("is-error");
-      if (status) status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
+      // 12-28 R-05：只超過一點點時兩個數字四捨五入後一樣（「有 30.0MB，超過上限 30.0MB」），改成不寫檔案大小
+      reject(toMB(file.size) === toMB(maxBytes)
+        ? `「${file.name}」比上限 ${toMB(maxBytes)} 還大一點點。請裁切或壓縮後再選一次。`
+        : `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`);
       return;
     }
     zone.classList.add("is-chosen");
@@ -186,6 +253,8 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
       if (tools) tools.hidden = false;
+    } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      showPdf(file);
     }
   };
 
@@ -212,6 +281,28 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   // 有些上傳框沒有旋轉工具（例如批次匯入），沒有就略過，不要每頁報錯（設計評審 X3）
   tools?.querySelectorAll("[data-rotate]").forEach((button) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
+  });
+  // 12-01 使用者：翻面（左右或上下對調），和旋轉一樣直接換掉要上傳的檔案
+  const flip = (axis) => {
+    const file = input.files[0];
+    if (!file || !preview.src) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = preview.naturalWidth;
+    canvas.height = preview.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(axis === "x" ? canvas.width : 0, axis === "y" ? canvas.height : 0);
+    ctx.scale(axis === "x" ? -1 : 1, axis === "y" ? -1 : 1);
+    ctx.drawImage(preview, 0, 0);
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    canvas.toBlob((blob) => {
+      const files = new DataTransfer();
+      files.items.add(new File([blob], file.name, { type }));
+      input.files = files.files;
+      show();
+    }, type, 0.92);
+  };
+  tools?.querySelectorAll("[data-flip]").forEach((button) => {
+    button.addEventListener("click", () => flip(button.dataset.flip));
   });
 
   // 裁切（2026-11-25 使用者要求）：在預覽圖上拖一個框，套用後用畫布裁成新檔案，換掉要上傳的檔案
@@ -298,7 +389,67 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 });
+// 12-02 夜間走查：公告「發布」一按就通知 380 人、「下架」不能復原，都沒有先問。按鈕自己帶 data-confirm 也會先問。
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-confirm], input[type=submit][data-confirm]");
+  if (button && !button.closest("form[data-confirm]") && !window.confirm(button.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 } catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
+
+// 12-02 夜間走查：同一張獎狀連按兩次「送出」建立了兩張、提醒連送兩次學生收到兩則。
+// POST 表單送出後 4 秒內再送一次就擋下（不把按鈕停用，才不會吃掉按鈕的 name／value，例如「發布」）。
+// 表單自己用 fetch 送（已 preventDefault）的不管；要允許連送的表單加 data-allow-repeat。
+try {
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute("data-allow-repeat")) return;
+  const method = (form.getAttribute("method") || "get").toLowerCase();
+  // 12-28 R-03：篩選／搜尋（GET 表單）按下去也要有反應；防連點仍只管 POST。method="dialog"（關視窗）不算送出。
+  if (method === "get") { showBusy(form, event.submitter); return; }
+  if (method !== "post") return;
+  const now = Date.now();
+  if (now - Number(form.dataset.sentAt || 0) < 4000) { event.preventDefault(); return; }
+  form.dataset.sentAt = String(now);
+  showBusy(form, event.submitter);
+});
+// 12-24 回報：很多送出按鈕按下去沒有反應，以為壞掉 → 被按的那顆先變「處理中…」。
+// 只換字、不停用（停用會吃掉按鈕的 name／value）；下載檔案不會換頁，所以 6 秒後恢復，按瀏覽器上一頁回來也恢復。
+const busyButtons = new Map();
+const restoreBusy = (button) => {
+  if (!busyButtons.has(button)) return;
+  const kept = busyButtons.get(button);
+  if (kept) (button.querySelector("[data-busy-label]") || button).replaceChildren(...kept);
+  button.removeAttribute("aria-busy");
+  button.removeAttribute("data-busy");
+  busyButtons.delete(button);
+};
+function showBusy(form, button) {
+  if (!(button instanceof HTMLButtonElement) || button.dataset.busyText || busyButtons.has(button)) return;
+  if (form.target === "_blank" || button.formTarget === "_blank") return;
+  // 12-28 R-02：兩個字以下（「儲存」「確定」「搜尋」「找」）或只有圖示的按鈕不換字，免得撐寬表格；
+  // 改成只標 aria-busy、外觀變淡並閃動（樣式在下面），一樣不停用。
+  const short = button.textContent.trim().length < 3;
+  // 12-28 測試報告 F040：內容很多的按鈕（例如 Demo 快速登入那幾張）只換標了 data-busy-label 的那一小塊字，按鈕大小不變
+  const label = button.querySelector("[data-busy-label]");
+  busyButtons.set(button, short ? null : [...(label || button).childNodes]);
+  button.setAttribute("aria-busy", "true");
+  button.setAttribute("data-busy", "");
+  if (!short) (label || button).replaceChildren(label ? label.dataset.busyLabel : "處理中…");
+  setTimeout(() => restoreBusy(button), 6000);
+}
+const busyStyle = document.createElement("style");
+busyStyle.textContent = "button[data-busy]{cursor:progress;opacity:.55;animation:busy-blink .7s ease-in-out infinite alternate}" +
+  "@keyframes busy-blink{to{opacity:.85}}" +
+  "@media (prefers-reduced-motion:reduce){button[data-busy]{animation:none}}";
+document.head.appendChild(busyStyle);
+const restoreAllBusy = () => [...busyButtons.keys()].forEach(restoreBusy);
+window.addEventListener("pageshow", restoreAllBusy);
+// 12-28 R-07：下載提示（download-hint.js）接手的表單式下載，下載完成或取消時通知這裡，按鈕不必等滿 6 秒
+document.addEventListener("download-hint:done", restoreAllBusy);
+} catch (error) { console.error(error); }
 
 // 自傳小幫手：一次只顯示一題（沒有 JavaScript 時全部題目都會顯示）
 try {
@@ -330,7 +481,9 @@ document.querySelectorAll("form[data-steps]").forEach((form) => {
 // 送出後按鈕改成「處理中」，避免重複按（AI 需要一點時間）
 try {
 document.querySelectorAll("[data-busy-text]").forEach((button) => {
-  button.form.addEventListener("submit", () => {
+  button.form.addEventListener("submit", (event) => {
+    // 12-03：確認視窗按「取消」時送出已被擋下，按鈕不要變成「處理中」（原本會卡住，要重新整理才恢復）
+    if (event.defaultPrevented) return;
     button.disabled = true;
     button.textContent = button.dataset.busyText;
   });
@@ -395,6 +548,13 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
       steps.className = "assistant__steps";
       steps.textContent = "查了：" + extra.steps.join("、");
       box.prepend(steps);
+    }
+    // 12-01 學弟妹以為小助手是真人在回：每則回答上方標「AI 自動回答」
+    if (role !== "user") {
+      const tag = document.createElement("p");
+      tag.className = "assistant__aitag";
+      tag.textContent = "AI 自動回答・不是真人";
+      box.prepend(tag);
     }
     if (extra.sources && extra.sources.length) {
       const list = document.createElement("p");
@@ -515,36 +675,121 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
     input.value = "";
     send.disabled = true;
     input.style.height = "";
-    // 打字中的三個點（螢幕閱讀器念「正在查資料」）
-    const waiting = document.createElement("div");
-    waiting.className = "assistant__msg assistant__msg--bot as-typing is-waiting";
-    waiting.setAttribute("role", "status");
-    waiting.setAttribute("aria-label", "正在查資料");
-    waiting.innerHTML = "<i></i><i></i><i></i>";
-    log.append(waiting);
-    log.scrollTop = log.scrollHeight;
     const data = new FormData();
     data.append("csrf_token", form.querySelector("[name=csrf_token]").value);
     data.append("message", text);
     data.append("history", JSON.stringify(history.slice(-8)));
     data.append("page", document.title);
+    // 12-01 使用者：不要只轉圈，要看到小助手一步一步怎麼查資料、送了什麼給 AI。
+    // 先問 /assistant/process（不呼叫 AI、很快）拿步驟，一行一行顯示；送給 AI 那一步邊等邊計秒。拿不到步驟就照舊顯示三個點。
+    const proc = await showProcess(data);
+    let waiting = null;
+    if (!proc) {
+      waiting = document.createElement("div");
+      waiting.className = "assistant__msg assistant__msg--bot as-typing is-waiting";
+      waiting.setAttribute("role", "status");
+      waiting.setAttribute("aria-label", "正在查資料");
+      waiting.innerHTML = "<i></i><i></i><i></i>";
+      log.append(waiting);
+      log.scrollTop = log.scrollHeight;
+    }
     try {
       const response = await fetch(root.dataset.endpoint, { method: "POST", body: data, credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
       const result = await response.json();
-      waiting.remove();
+      waiting?.remove();
+      proc?.done(true);
       add("bot", result.answer, result);
       if (result.fill) window.dispatchEvent(new CustomEvent("assistant-fill", { detail: result.fill }));  // 實習履歷頁：填進家庭生活
       history.push({ role: "user", text }, { role: "assistant", text: result.answer });
       try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (e) { /* 存不了也沒關係 */ }
     } catch (error) {
-      waiting.remove();
+      waiting?.remove();
+      proc?.done(false);
       add("bot", "小助手暫時連不上，請稍後再試。");
     } finally {
       send.disabled = false;
       input.focus();
     }
   };
+
+  // 處理過程：每一步一行（✓ 標題：摘要），有細節的可以點開看（例如查到的資料、送給 AI 的全文）。
+  // 回傳 {done(ok)}，拿不到步驟回傳 null。
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  async function showProcess(data) {
+    const url = root.dataset.processEndpoint;
+    if (!url) return null;
+    let info;
+    try {
+      const response = await fetch(url, { method: "POST", body: data, credentials: "same-origin" });
+      if (!response.ok) return null;
+      info = await response.json();
+    } catch (error) { return null; }
+    if (!info.steps || !info.steps.length) return null;
+    const box = document.createElement("div");
+    box.className = "assistant__process";
+    // 12-01 使用者：整塊過程要能上下收合，用箭頭圖示（不要文字），才看得出來可以收
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "assistant__process-head";
+    head.setAttribute("aria-expanded", "true");
+    const headText = document.createElement("span");
+    headText.textContent = "小助手的處理過程（點一行可以看細節）";
+    head.append(headText);
+    head.insertAdjacentHTML("beforeend",
+      '<svg class="assistant__process-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+      + '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    const body = document.createElement("div");
+    body.className = "assistant__process-body";
+    body.setAttribute("aria-live", "polite");
+    head.setAttribute("aria-label", "收合或展開小助手的處理過程");
+    head.addEventListener("click", () => {
+      const open = head.getAttribute("aria-expanded") !== "true";
+      head.setAttribute("aria-expanded", String(open));
+      body.hidden = !open;
+      box.classList.toggle("is-collapsed", !open);
+      const count = body.querySelectorAll(".assistant__step").length;
+      headText.textContent = open ? "小助手的處理過程（點一行可以看細節）" : `小助手的處理過程（${count} 步，已收起）`;
+    });
+    box.append(head, body);
+    log.append(box);
+    const line = (step, state) => {
+      const item = document.createElement(step.detail ? "details" : "div");
+      item.className = `assistant__step is-${state}`;
+      const top = document.createElement(step.detail ? "summary" : "p");
+      const title = document.createElement("b");
+      title.textContent = step.title;
+      const note = document.createElement("span");
+      note.textContent = step.summary ? `：${step.summary}` : "";
+      top.append(title, note);
+      item.append(top);
+      if (step.detail) {
+        const pre = document.createElement("pre");
+        pre.textContent = step.detail;
+        item.append(pre);
+      }
+      body.append(item);
+      log.scrollTop = log.scrollHeight;
+      return { item, note };
+    };
+    for (const step of info.steps) {
+      line(step, "done");
+      if (!calm) await pause(420);
+    }
+    if (!info.ai) return { done() {} };
+    const wait = line({ title: "送給 AI，等回答", summary: "0.0 秒" }, "running");
+    const started = performance.now();
+    const seconds = () => ((performance.now() - started) / 1000).toFixed(1);
+    const tick = setInterval(() => { wait.note.textContent = `：${seconds()} 秒`; }, 100);
+    return {
+      done(ok) {
+        clearInterval(tick);
+        wait.item.className = `assistant__step is-${ok ? "done" : "failed"}`;
+        wait.note.textContent = ok ? `：花了 ${seconds()} 秒，AI 回答了（在下面）` : `：${seconds()} 秒後沒有回應`;
+      },
+    };
+  }
   form.addEventListener("submit", (event) => { event.preventDefault(); submit(input.value); });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(input.value); }
@@ -1004,11 +1249,30 @@ try {
   };
   const go = (next) => {
     if (next < 0) return;
-    if (next >= list.length) { close(); return; }
+    if (next >= list.length) { close(); showWhereTourLives("done"); return; }
     index = next;
     const target = list[index];
     target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
     layer.querySelector(".tour__text").textContent = target.dataset.tour;
+    // 12-01：這頁有錄好的滑鼠操作動畫（menu_guide），第一步先播給使用者看；之後的步驟收起來，說明卡不要太大
+    const media = layer.querySelector(".tour__media");
+    const gif = document.body.dataset.guideGif;
+    media.replaceChildren();
+    if (gif && index === 0) {
+      const img = document.createElement("img");
+      img.className = "tour__gif";
+      img.src = gif;
+      img.alt = "這一頁的滑鼠操作動畫";
+      img.addEventListener("load", () => place());
+      media.append(img);
+      if (document.body.dataset.guideUrl) {
+        const more = document.createElement("a");
+        more.className = "tour__gif-link";
+        more.href = document.body.dataset.guideUrl;
+        more.textContent = "看所有選單的操作動畫";
+        media.append(more);
+      }
+    }
     layer.querySelector(".tour__count").textContent = `${index + 1}／${list.length}`;
     layer.querySelector("[data-tour-prev]").hidden = index === 0;
     layer.querySelector("[data-tour-next]").textContent = index === list.length - 1 ? "完成" : "下一步 →";
@@ -1026,7 +1290,7 @@ try {
       buttons[next].focus();
       return;
     }
-    if (event.key === "Escape") close();
+    if (event.key === "Escape") { close(); showWhereTourLives("skip"); }  // 12-02 第二輪：Esc 離開也說收在哪
     if (event.key === "ArrowRight") go(index + 1);
     if (event.key === "ArrowLeft") go(index - 1);
   }
@@ -1043,17 +1307,17 @@ try {
     layer.setAttribute("aria-modal", "true");
     layer.setAttribute("aria-label", "網頁導覽");
     layer.innerHTML = '<div class="tour__spot"></div>'
-      + '<div class="tour__card"><p class="tour__count"></p><p class="tour__text" aria-live="polite"></p>'
+      + '<div class="tour__card"><div class="tour__media"></div><p class="tour__count"></p><p class="tour__text" aria-live="polite"></p>'
       + '<div class="tour__actions">'
       + '<button type="button" class="tour__skip" data-tour-close>略過</button><span class="tour__gap"></span>'
       + '<button type="button" class="tour__prev" data-tour-prev>← 上一步</button>'
       + '<button type="button" class="tour__next" data-tour-next>下一步 →</button></div></div>';
     document.body.appendChild(layer);
-    layer.querySelector("[data-tour-close]").addEventListener("click", close);
+    layer.querySelector("[data-tour-close]").addEventListener("click", () => { close(); showWhereTourLives("skip"); });
     layer.querySelector("[data-tour-prev]").addEventListener("click", () => go(index - 1));
     layer.querySelector("[data-tour-next]").addEventListener("click", () => go(index + 1));
     // 點暗處（說明卡以外）就離開
-    layer.addEventListener("click", (event) => { if (!event.target.closest(".tour__card")) close(); });
+    layer.addEventListener("click", (event) => { if (!event.target.closest(".tour__card")) { close(); showWhereTourLives("skip"); } });
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, { passive: true });
@@ -1067,8 +1331,8 @@ try {
   // 依序試「小助手上方 → 小助手左邊 → 小助手下方」，三處都會蓋到東西就這頁不問，留到下一個有空位的頁面。
   // 11-26：也不能蓋住標題（手機功能開關頁曾蓋住第三個開關的標題），所以 h1～h4、legend 也算
   const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar, h1, h2, h3, h4, legend';
-  const inviteBlockers = () => [...document.querySelectorAll(INVITE_BLOCKERS)]
-    .filter((el) => !invite.contains(el) && !el.closest("[data-assistant], .tour"))
+  const inviteBlockers = (bubble) => [...document.querySelectorAll(INVITE_BLOCKERS)]
+    .filter((el) => !bubble.contains(el) && !el.closest("[data-assistant], .tour"))
     .map((el) => {
       if (!el.matches("h1, h2, h3, h4, legend")) return el.getBoundingClientRect();
       // 標題是整排寬的區塊，只算字實際占的範圍，不然右邊空白處也不能放
@@ -1078,9 +1342,13 @@ try {
     })
     .filter((b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight
       && b.right > 0 && b.left < window.innerWidth);
-  function placeInvite() {
-    if (!invite || !launcher) return false;
-    const box = launcher.getBoundingClientRect();
+  const placeInvite = () => placeBubble(invite);
+  // 小助手旁的泡泡共用這個找位置的規則：導覽邀請與各頁介紹（assistant-intro.js）
+  // anyway＝真的沒有空位時，改放蓋住最少的地方（會自己收起來的泡泡才可以用）
+  window.placeAssistantBubble = (bubble, anyway = false, anchor = launcher) => { loadStyle(); return placeBubble(bubble, anyway, anchor); };
+  function placeBubble(invite, anyway = false, anchor = launcher) {
+    if (!invite || !anchor) return false;
+    const box = anchor.getBoundingClientRect();
     const viewport = window.visualViewport;
     const minX = (viewport?.offsetLeft ?? 0) + 12;
     const minY = (viewport?.offsetTop ?? 0) + 12;
@@ -1096,10 +1364,13 @@ try {
       { placement: "left", left: box.left - 10 - width, top: anchorY - height / 2 },
       { placement: "below", left: besideX, top: box.bottom + 8 },
     ].filter((s) => s.left >= minX && s.left + width <= maxX + 12 && s.top >= minY && s.top + height <= maxY + 12);
-    const blockers = inviteBlockers();
+    const blockers = inviteBlockers(invite);
     const gap = 4;
+    const covered = (s) => blockers.reduce((sum, b) => sum + Math.max(0, Math.min(b.right, s.left + width) - Math.max(b.left, s.left))
+      * Math.max(0, Math.min(b.bottom, s.top + height) - Math.max(b.top, s.top)), 0);
     const spot = spots.find((s) => !blockers.some((b) => b.right > s.left - gap && b.left < s.left + width + gap
-      && b.bottom > s.top - gap && b.top < s.top + height + gap));
+      && b.bottom > s.top - gap && b.top < s.top + height + gap))
+      || (anyway ? spots.sort((a, b) => covered(a) - covered(b))[0] : null);
     if (!spot) return false;
     invite.dataset.placement = spot.placement;
     invite.style.left = `${spot.left}px`;
@@ -1143,24 +1414,32 @@ try {
     fetch(url, { method: "POST", body: data, credentials: "same-origin" }).catch(() => {});
     assistant.setAttribute("data-tour-quiet", "");
   };
-  const showWhereTourLives = () => {
+  // 12-02 使用者：「導完之後，他會說我收在哪裡、你可以從哪裡點開」。原本只有按「不用」才說，而且 9 秒自己消失；
+  // 現在按「不用」、按「完成」、按「略過」都會說，而且要學生自己按「知道了」才關（教東西放在哪裡的提示不自動關）。
+  const showWhereTourLives = (kind = "declined") => {
+    document.querySelectorAll(".tour-where").forEach((old) => old.remove());
+    const heading = [...document.querySelectorAll("[data-tour-heading]")].find((el) => el.offsetParent !== null);
     const avatar = [...document.querySelectorAll(".account-menu__button")].find((el) => el.offsetParent !== null);
+    const anchor = heading || avatar;
+    const first = { declined: "好，之後不會再問。", done: "導覽結束。", skip: "已略過導覽。" }[kind] || "導覽結束。";
+    const where = heading
+      ? "之後想再看：點標題旁的<b>「▶ 這頁怎麼用」</b>。"
+      : "之後想再看：點右上角<b>頭像</b>（登出那裡）→「看這頁的導覽」。";
     const note = document.createElement("div");
     note.className = "tour-where";
     note.setAttribute("role", "status");
-    note.innerHTML = '<p>好，之後不會再問。</p><p>想看導覽時：點右上角<b>頭像</b>（登出那裡）→「看這頁的導覽」。</p>'
-      + '<button type="button" class="tour-where__ok">知道了</button>';
+    note.innerHTML = `<p>${first}</p><p>${where}</p>` + '<button type="button" class="tour-where__ok">知道了</button>';
     document.body.appendChild(note);
-    if (avatar) {
-      const rect = avatar.getBoundingClientRect();
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
       note.style.top = `${Math.round(rect.bottom + 10)}px`;
       note.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
-      avatar.classList.add("tour-where-flash");
-      setTimeout(() => avatar.classList.remove("tour-where-flash"), 2400);
+      anchor.classList.add("tour-where-flash");
+      setTimeout(() => anchor.classList.remove("tour-where-flash"), 2400);
     }
-    const close = () => note.remove();
-    note.querySelector(".tour-where__ok").addEventListener("click", close);
-    setTimeout(close, 9000);
+    const ok = note.querySelector(".tour-where__ok");
+    ok.addEventListener("click", () => note.remove());
+    ok.focus({ preventScroll: true });
   };
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
@@ -1311,8 +1590,22 @@ try {
   const setOpen = (toggle, open) => {
     toggle.setAttribute("aria-expanded", String(open));
     const panel = panelOf(toggle);
-    if (panel && panel.classList.contains("account-menu__panel")) panel.hidden = !open;
+    if (panel && panel.classList.contains("account-menu__panel")) {
+      panel.hidden = !open;
+      if (open) fitToScreen(panel);
+    }
   };
+  // 12-01 學弟妹測試：維護中紅框把頂端列往下推，帳號選單底部（登出）跑到畫面外按不到。
+  // 打開時依面板離畫面頂端的距離算最大高度，底部一定在畫面內，選單內可以捲到「登出」。
+  const fitToScreen = (panel) => requestAnimationFrame(() => {
+    panel.style.maxHeight = "";
+    const top = panel.getBoundingClientRect().top;
+    const room = Math.floor((window.visualViewport ? window.visualViewport.height : window.innerHeight) - top - 12);
+    if (room > 120 && panel.scrollHeight > room) {
+      panel.style.maxHeight = `${room}px`;
+      panel.style.overflowY = "auto";
+    }
+  });
   const inside = (toggle, node) => toggle.contains(node) || (panelOf(toggle) && panelOf(toggle).contains(node));
   toggles.forEach((toggle) => {
     toggle.addEventListener("click", () => {
@@ -1432,7 +1725,9 @@ try {
     const body = box.querySelector(".info-tip-dialog__body");
     body.textContent = "";
     sources.forEach((source) => {
-      const copy = document.createElement("p");
+      // data-tip-block 是整塊說明（清單、可收合區塊），用 div 才不會被 <p> 拆壞
+      const copy = document.createElement(source.matches("[data-tip-block]") ? "div" : "p");
+      if (source.matches("[data-tip-block]")) copy.className = "info-tip-dialog__block";
       copy.innerHTML = source.innerHTML;          // 伺服器輸出的原文，照原樣
       body.append(copy);
     });
@@ -1444,7 +1739,7 @@ try {
   };
 
   document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
-    if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
+    if (p.dataset.tipDone || p.closest("[data-no-tip], [data-tip-block]")) return;
     if (p.closest(userContent)) return;
     if (p.querySelector("button, input, form, select, textarea, time")) return;
     if (p.classList.contains("small") && p.querySelector("a")) return;   // 麵包屑、返回連結那種小段落不動
@@ -1487,12 +1782,14 @@ try {
   // 頁首以外（區塊裡）的小字說明也收：同一個區塊標題底下的說明合成一個「?」，接在那個標題後面；找不到標題就在說明原位放一個「?」。
   // 只收「成句的說明」（有中文標點）；資料名稱、短的狀態數字、表格與卡片裡的字、含按鈕或輸入框的段落都不動。要保留在畫面上的加 data-no-tip。
   const sectionNotes = "p.muted, p.small, p.lead, .hint, .help-text, .work-panel__head p, .section-head p, .card__desc, figcaption, header p";
-  const skipInside = ".info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, .code-loc, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
+  const skipInside = "[data-tip-block], .info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
   const groups = new Map();   // 標題元素 → 說明段落們
   const strays = [];
   const main = document.querySelector("main") || document.body;
   main.querySelectorAll(sectionNotes).forEach((p) => {
     if (p.dataset.tipDone || p.hidden || p.closest("[data-no-tip]") || p.closest(skipInside)) return;
+    // 12-13：框裡只有這一段話（「還沒有學期回顧草稿」這種空狀態），收走會剩一個空白框，留在畫面上
+    if (p.parentElement.matches(".work-panel, .panel, .card") && p.parentElement.children.length === 1) return;
     if (p.querySelector("button, input, form, select, textarea")) return;
     // 11-30 報告書截圖發現：自傳紙張裡的學生內文被當成說明收進「?」藏起來。使用者自己的內容（自傳、A4、預覽、
     // 卡片與清單裡的資料）一律不動；只有卡片的說明文字（.card__desc）照收。
@@ -1508,8 +1805,12 @@ try {
     while (node && node !== main && !anchor) {
       let prev = node.previousElementSibling;
       while (prev && !anchor) {
-        if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
-        else if (prev.querySelector) { const h = prev.querySelector("h1, h2, h3, h4"); if (h && !prev.contains(p)) anchor = [...prev.querySelectorAll("h1, h2, h3, h4")].pop(); }
+        if (prev.matches && prev.matches("[data-tip-block], dialog, [data-no-tip]")) { /* 收進「?」的整塊、對話框、不收說明的區塊：裡面的標題不接別人的說明 */ }
+        else if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
+        else if (prev.querySelector && !prev.contains(p)) {
+          const usable = [...prev.querySelectorAll("h1, h2, h3, h4")].filter((h) => !h.closest("[data-tip-block], dialog, [data-no-tip]"));
+          if (usable.length) anchor = usable.pop();
+        }
         prev = prev.previousElementSibling;
       }
       node = node.parentElement;
@@ -1558,6 +1859,31 @@ try {
     p.classList.add("info-tip__body");
     p.hidden = true;
     button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, [p]); });
+  });
+
+  // 2026-12-01 使用者：「收在這裡（頁首的 ?）吧，其餘類似這種的問題一起用」——
+  // 整塊的介紹（例如實務專題的審查流程、課程檢核、參考依據；企業實習的流程與公告）加 data-tip-block，
+  // 收進頁首標題旁的「?」；標題已經有「?」就併進同一個視窗。找不到頁首標題就留在原位不收。
+  document.querySelectorAll("main [data-tip-block]").forEach((block) => {
+    if (block.dataset.tipDone) return;
+    const title = document.querySelector(".band h1, .work-heading h1");
+    if (!title) return;
+    block.dataset.tipDone = "1";
+    block.hidden = true;
+    let button = title.querySelector(".info-tip__btn");
+    if (button) {
+      button._tipSources = (button._tipSources || []).concat(block);
+      return;
+    }
+    // 標題旁可能還有「▶ 這頁怎麼用」等按鈕（12-01 管理員總覽），只取標題本身的字
+    const plain = title.cloneNode(true);
+    plain.querySelectorAll("button, a, .info-tip").forEach((node) => node.remove());
+    const name = plain.textContent.replace(/\?/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    button = makeButton(`看「${name}」的說明`);
+    button.dataset.tipTitle = `${name}：說明`;
+    button._tipSources = [block];
+    title.append(" ", button);
+    button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, button._tipSources); });
   });
 
   // 標題旁的問號共用說明視窗。沒有 JavaScript 時仍可展開原文。

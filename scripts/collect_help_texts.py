@@ -32,7 +32,7 @@ COLLECT = r"""() => {
   const sel = 'p.muted, p.small, .small:not(a):not(button):not(span), p.lead, .lead, .hint, .help, .help-text, .note, .notice-muted, .work-panel__head p, .section-head p, .card__desc, .desc, figcaption, .caption, .sub, .subtitle, header p';
   const seen = new Set(); const shown = [];
   main.querySelectorAll(sel).forEach(el => {
-    if (el.closest('.info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, form button, .assistant, .code-loc, footer, [role=dialog]')) return;
+    if (el.closest('.info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, form button, .assistant, footer, [role=dialog]')) return;
     if (el.querySelector('input, select, textarea, button')) return;
     if (!visible(el)) return;
     const t = clean(el.textContent);

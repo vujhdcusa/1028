@@ -68,11 +68,13 @@ def test_knowledge_search_finds_graduation_rule():
 
 def test_student_agent_calls_tools_then_answers(app):
     chat = scripted(call("search_department_rules", query="畢業門檻 證照"), call("get_my_overview"),
-                    text("畢業門檻要三張證照，你目前有 1 張（網頁設計丙級），還差 2 張。"))
+                    text("你已有網頁設計丙級，建議下一張先準備資料庫應用乙級。"))
     with app.app_context():
-        result = assistant_service.ask(user(app, "stu"), "我還差幾張證照才能畢業？", chat=chat)
+        # 12-01：問「畢業還差什麼」「證照還差幾張」現在由系統直接算（見 test_assistant_graduation_answer.py），不經過 AI；
+        # 這個測試要測的是「AI 呼叫工具再回答」的流程，所以改用要 AI 給建議、不會被攔下的問法
+        result = assistant_service.ask(user(app, "stu"), "我下一張證照先準備哪一張比較好？", chat=chat)
 
-    assert "還差 2 張" in result["answer"]
+    assert "建議下一張先準備" in result["answer"]
     assert result["steps"] == ["查科上規定", "查你的資料"]
     assert any("畢業門檻" in s["title"] for s in result["sources"])
     tool_reply = chat.seen[2]["contents"][-1]["parts"][0]["functionResponse"]
@@ -394,3 +396,11 @@ def test_teacher_summary_uses_admin_ai_order(app, monkeypatch):
 def test_question_words_do_not_outrank_the_topic(question, title_part):
     """11-27 走查：「轉科要怎麼辦？」的「怎麼」吃到實習文件「怎麼填」的標題分數，轉科規定排到第 4。"""
     assert title_part in search(question, limit=1)[0]["title"]
+
+
+def test_school_core_drops_whole_foundation_prefix():
+    """12-02：法人全名「長庚學校財團法人長庚科技大學」原本被縮成「長庚長庚科技」，學生問長庚科大，小助手找不到。"""
+    from app.services.assistant_service import _school_core
+    assert _school_core("長庚學校財團法人長庚科技大學") == "長庚科技"
+    assert _school_core("德育學校財團法人德育護理健康學院") == "德育護理健康"
+    assert _school_core("國立臺北科技大學") == "臺北科技"

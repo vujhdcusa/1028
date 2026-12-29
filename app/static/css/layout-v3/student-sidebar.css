@@ -406,7 +406,7 @@ html.v3-fog[data-layout="v3"][data-perf="lite"] :is(#main-content, #staff-sideba
 }
 
 /* ===== 11-29 第七輪：上下邊緣「分層漸變模糊」（參考網站模板庫的做法） =====
-   - 好幾層模糊疊在一起：越靠邊緣越糊、越往內越清楚，每層用漸層遮罩接起來，看不到分界線
+   - 兩層模糊疊在一起（12-13 前是四層）：越靠邊緣越糊、越往內越清楚，每層用漸層遮罩接起來，看不到分界線
    - 再蓋一層顏色漸層：邊緣顏色較深，往內慢慢透明
    - 頂端：往下捲才慢慢出現（--v3-edge-t 由 0 到 1）；底部：還沒捲到底時出現，到底就淡掉（--v3-edge-b）
    - 使用者 11-29 決定：不管系統「降低透明度」、省效能、實心玻璃設定，一律保留模糊，所以用 !important 蓋過全站關閉規則 */
@@ -418,11 +418,11 @@ html[data-layout="v3"] .v3-edge {
 html[data-layout="v3"] .v3-edge--top { top: 0; height: calc(var(--top-h, 56px) + var(--sb-gap, 12px) + 34px); opacity: var(--v3-edge-t, 0); }
 html[data-layout="v3"] .v3-edge--bottom { bottom: 0; height: 72px; opacity: var(--v3-edge-b, 0); }
 html[data-layout="v3"] .v3-edge > i { position: absolute; inset: 0; }
-/* 四層模糊：第 1 層最輕、範圍最大；第 4 層最重、只貼著邊緣 */
-html[data-layout="v3"] .v3-edge > i:nth-child(1) { -webkit-backdrop-filter: blur(1px) !important; backdrop-filter: blur(1px) !important; --m0: 70%; --m1: 100%; }
-html[data-layout="v3"] .v3-edge > i:nth-child(2) { -webkit-backdrop-filter: blur(3px) !important; backdrop-filter: blur(3px) !important; --m0: 45%; --m1: 78%; }
-html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; --m0: 25%; --m1: 58%; }
-html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; --m0: 8%; --m1: 38%; }
+/* 兩層模糊：外層輕、範圍大；內層重、只貼著邊緣。
+   12-13 效能：原本疊四層（1、3、7、14px），捲動每秒只剩 44 格；實量減為兩層就回到 59 格，漸層看起來一樣 */
+html[data-layout="v3"] .v3-edge > i:nth-child(-n+2) { display: none; }
+html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(4px) !important; backdrop-filter: blur(4px) !important; --m0: 35%; --m1: 92%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; --m0: 12%; --m1: 60%; }
 html[data-layout="v3"] .v3-edge--top > i:not(.v3-edge__tint) {
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
   mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
@@ -643,7 +643,8 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
   html[data-layout="v3"] .v3-tab-ind {
     background: var(--ink, #2b2622) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .22) !important;
   }
-  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 55%, transparent); transition: color .25s; }
+  /* 12-28 大測試 E-09：沒選到的分頁原本 55%，疊在半透明底上太淡；提高到 78%（選中的仍是深色實心膠囊，分得出來） */
+  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 78%, transparent); transition: color .25s; }
   html[data-layout="v3"] .v3-tab.is-on { color: var(--card, #fff) !important; }
   html[data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.2; }
   html[data-layout="v3"] .v3-tab:active { transform: scale(.92); transition: transform .1s; }
@@ -925,12 +926,8 @@ html[data-layout="v3"] body { display: flow-root; }
   html[data-layout="v3"] body:not(:is([data-page="student-autobiography"], [data-page="student-internship-resume"])) .assistant.as-v2:not(.is-open) > .assistant__toggle {
     display: none !important;
   }
-  /* 「問小助手」排在九宮格下面，佔一整列、橫的，手指好按 */
-  [data-layout="v3"] .v3-bubble--ask {
-    grid-column: 1 / -1; flex-direction: row; min-height: 52px; gap: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-    --fx: 0px; --fy: 70px; --lift: 0px;
-  }
-  [data-layout="v3"] .v3-bubble--ask .v3-bubble__dot { width: 34px; height: 34px; }
+  /* 12-03 使用者：「問小助手」不再佔一整列，縮成和其他格一樣大，排在第四列右邊（左邊是匯入學校獎懲、缺曠課） */
+  [data-layout="v3"] .v3-bubble--ask { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 }
 
 /* 11-30 指導老師：手機底部列只有圖示，看不出哪個回首頁；圖示下面加兩個字 */
@@ -938,5 +935,63 @@ html[data-layout="v3"] body { display: flow-root; }
 @media (max-width: 720px) {
   [data-layout="v3"] .v3-tab { flex-direction: column; gap: 1px; }
   [data-layout="v3"] .v3-tab .sicon { width: 19px; height: 19px; }
-  [data-layout="v3"] .v3-tab__text { display: block; font-size: 11px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+  /* 12-28 大測試 E-09：字 11px 太小，改 12.5px（列高 40px，圖示 19px 加字約 34px，放得下） */
+  [data-layout="v3"] .v3-tab__text { display: block; font-size: 12.5px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
 }
+
+/* 12-01：帳號選單打開時先藏起右下角「我的檔案」浮動鈕，不然會疊在選單最下面的「登出」上 */
+body:has(.account-menu__panel:not([hidden])) .v3-files { visibility: hidden; }
+
+/* ===== 12-28 複評前：頂端搜尋列後面墊不透明底；右下角「我的檔案」不要蓋住頁面上的按鈕 =====
+   1. 頂端列本身仍透明，但後面墊一塊和頁面同色的不透明底（畫面最上緣到頂端列下緣，再往下 14px 淡出），
+      往下捲時紙張、表格的字不會從搜尋列後面透出來。教職員端同一做法在 staff-topbar-fade.css。 */
+html[data-staff-ui][data-layout="v3"] .topbar::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -40px calc(-1px - var(--sb-gap, 12px)) -15px;
+  /* 和頁面背景同一組圖樣、同樣固定在畫面上，所以捲到最上面時看不出接縫 */
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .12), transparent 45%),
+    radial-gradient(rgb(43 38 34 / .06) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #f1ebe2);
+  background-attachment: fixed;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+}
+html[data-theme="dark"][data-staff-ui][data-layout="v3"] .topbar::before {
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .08), transparent 45%),
+    radial-gradient(rgb(255 240 220 / .05) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #1f1b17);
+  background-attachment: fixed;
+}
+@media (max-width: 900px) {
+  html[data-staff-ui][data-layout="v3"] .topbar::before { inset-inline: -9px; }
+}
+html[data-staff-ui][data-layout="v3"][data-focus-menu]:has([data-focus-bar]) .topbar::before { display: none; }
+/* 2. 電腦寬度不到 1500 時，內容會排到最右邊，160px 寬的「＋ 我的檔案」加上它上面的小幫手鈕會蓋掉一大塊（校系搜尋鈕就在下面）。
+      這個寬度改成和小幫手同一欄的小方鈕：上面「＋」、下面兩個字「檔案」（不是只有圖示，找得到）；
+      滑鼠移上去、用鍵盤選到或打開選單時，展開回原本的「＋ 我的檔案」。1500 以上維持原樣。
+      頁尾多留空間，捲到底時最後一排按鈕不會壓在兩顆浮動鈕下面。
+      要退回原樣：刪掉下面 721~1499 那一段即可（頁尾留白可留）。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] main { padding-bottom: 152px; }
+}
+@media (min-width: 721px) and (max-width: 1499px) {
+  [data-layout="v3"] .v3-files { right: 12px; min-width: 52px; }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__face {
+    flex-direction: column; width: 52px; padding: 0; gap: 1px; letter-spacing: 0;
+  }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__face::after {
+    /* 這個假元素在電腦寬度原本被關掉（content: none !important），這裡借來放兩個字，所以要蓋回去 */
+    content: "檔案" !important; position: static; z-index: auto; inset: auto; transform: none; transition: none; background: none;
+    font-size: 12px; line-height: 1.1; font-weight: 700;
+  }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__plus { font-size: 17px; line-height: .9; }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__text {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  /* 校系篩選卡（二技、插大、四技找學校）右邊留一欄給這兩顆浮動鈕：「搜尋」「清除篩選」不管捲到哪都不會被壓住 */
+  [data-layout="v3"] .target-filter { padding-right: 60px; }
+}
+/* 3. 打開「我的檔案」選單時，先藏起右下角的導覽提示泡泡（第一次進每一頁都會跳），不然會蓋住選單最下面兩格；選單關掉就回來 */
+body:has(.v3-files[aria-expanded="true"]) .tour-invite { visibility: hidden; }

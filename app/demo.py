@@ -8,9 +8,8 @@ from sqlalchemy.pool import StaticPool
 
 from app import create_app
 from app.extensions import db
-from app.models import (AuditLog, AwardCertificate, ClassAdvisor, CredentialRecord, LearningCourseRecord, Portfolio,
+from app.models import (AuditLog, ClassAdvisor, CredentialRecord, LearningCourseRecord, Portfolio,
                         StudentProfile, StudentTarget, User)
-from app.services import certificate_service
 from app.services import form_library_service
 from app.services.admission_service import import_seed_programs, published_programs
 from app.services.transfer_exam import import_transfer_programs
@@ -96,20 +95,11 @@ def _seed_journey_board(student_id, admission_year):
 
 
 def _seed_staff_queue(student, portfolios):
-    """讓科辦展示時有東西可處理：兩筆已送審成果、一張待核准的服務電子獎狀。"""
+    """讓科辦展示時有東西可處理：兩筆已送審成果。"""
     for key in (("competition", 5), ("activity", 5)):
         portfolio = portfolios.get(key)
         if portfolio:
             db.session.add(create_submission_snapshot(portfolio, student))
-    service = portfolios.get(("service", 4))
-    if service:
-        # 電子獎狀只開給「從學校獎懲記錄匯入」的服務紀錄
-        service.source, service.semester = "award_record", 1
-        db.session.flush()
-        db.session.add(AwardCertificate(
-            portfolio=service, status="pending", title=certificate_service.KINDS["service"],
-            issuer=certificate_service.DEFAULT_ISSUER, body=certificate_service.default_body(service),
-        ))
 
 
 def create_local_demo_app():
@@ -135,7 +125,7 @@ def create_local_demo_app():
         db.create_all()
         users = {}
         for role in ("student", "teacher", "staff", "admin"):
-            # 本機展示只有一個科辦帳號，設成主任才能示範核准電子獎狀（2026-11-13 核准限主任、副主任）
+            # 本機展示只有一個科辦帳號，設成主任才能示範主任的功能（例如核准表單上架）
             user = User(username=f"{role}_demo", display_name=f"合成{role}帳號", role=role,
                         job_title="主任" if role == "staff" else None)
             user.set_password(DEMO_PASSWORD)

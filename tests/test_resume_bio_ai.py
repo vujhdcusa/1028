@@ -1,3 +1,4 @@
+import pytest
 """實習履歷自傳一鍵生成：只用勾選資料與學生寫的字，家庭與未來沒寫就留空，不編造。（僅為測試資料）"""
 from app.services import resume_bio_ai
 from tests.test_home_desk_resume import _login, _make_app, _user  # noqa: F401
@@ -41,10 +42,11 @@ def test_route_returns_sections_and_is_locked_before_grade_four():
     data = client.post("/student/internship-resume/bio/generate", data={"text_family": "我從小幫忙顧店。"}).get_json()
     assert set(data["sections"]) == {"family", "study", "skill", "future"}
     assert "顧店" in data["sections"]["family"]
-    locked = _login(_make_app(2)).post("/student/internship-resume/bio/generate")
-    assert locked.status_code == 403
+    # 12-01 使用者：全部開放，專二也能用
+    assert _login(_make_app(2)).post("/student/internship-resume/bio/generate").status_code == 200
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_route_is_read_only_from_grade_five():
     """11-27 走查：專五起實習履歷唯讀，產生自傳的網址也要擋（不只是藏按鈕）。"""
     response = _login(_make_app(5)).post("/student/internship-resume/bio/generate")

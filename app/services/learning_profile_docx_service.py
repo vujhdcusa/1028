@@ -1,3 +1,4 @@
+# 學習歷程匯出 Word：把系統產生的學習歷程內容轉成 .docx 檔下載
 # 把學習歷程資料組成可下載的 Word 文件。
 from io import BytesIO
 
@@ -12,6 +13,8 @@ OUTPUT_TITLES = {
 }
 
 
+# 把一份學習歷程成果轉成 Word 檔
+# 功能 S-30｜共用程式
 def output_to_docx_bytes(output, student_name):
     document = Document()
     document.add_heading(OUTPUT_TITLES.get(output.output_type, "學習歷程輸出"), level=1)

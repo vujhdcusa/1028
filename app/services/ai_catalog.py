@@ -32,8 +32,8 @@ ITEMS = (
      "reads": "學生已確認的成績、證照與經歷、目標校系；姓名、學號先遮蔽再送出。",
      "saves": "存成草稿，學生讀過、修改、按存檔才算數；有留操作紀錄。",
      "usage": ("autobiography", "draft"), "switch": NO_SWITCH,
-     "modules": ["app/services/autobiography_service.py"],
-     "calls": ["app/services/autobiography_service.py:generate_draft"]},
+     "modules": ["app/services/autobiography_service.py", "app/services/agent_trial.py"],
+     "calls": ["app/services/autobiography_service.py:generate_draft", "app/services/agent_trial.py:_autobiography_draft"]},
     {"key": "autobiography_assistant", "name": "自傳小助手（改寫建議）", "group": "student",
      "where": "學生端「自傳」頁的小助手", "link": None, "go": "admin.ai_settings_page",
      "reads": "學生正在寫的那一段自傳與已確認資料。",
@@ -61,7 +61,7 @@ ITEMS = (
      "saves": "分析結果顯示給學生參考，學生自己決定要不要採用。",
      "usage": None, "switch": NO_SWITCH,
      "modules": ["app/routes/student.py"],
-     "calls": ["app/routes/student.py:project_analyze"]},
+     "calls": ["app/routes/student.py:_analyze_project_link"]},
     {"key": "award_classify", "name": "獎懲紀錄分類", "group": "student",
      "where": "學生端上傳獎懲紀錄後的辨識", "link": None, "go": "admin.ai_settings_page",
      "reads": "獎懲紀錄文件轉成的文字（圖片先在本機辨識成文字，不會把圖片送給 AI）；姓名、學號換成代號。缺曠不送 AI。",
@@ -103,8 +103,8 @@ ITEMS = (
      "reads": "彙總後的匿名整數；範圍少於 5 人不送外部 AI，改用規則。",
      "saves": "草稿要負責人按「確認成立」才生效，「不採用」也留紀錄。",
      "usage": None, "switch": "導師權限「學期回顧」可由主任關閉；其餘不受功能開關控制。",
-     "modules": ["app/services/term_review_service.py"],
-     "calls": ["app/services/term_review_service.py:generate"]},
+     "modules": ["app/services/term_review_service.py", "app/services/agent_trial.py"],
+     "calls": ["app/services/term_review_service.py:generate", "app/services/agent_trial.py:_term_review"]},
     # ---------- 科辦與主任 ----------
     {"key": "staff_rules_search", "name": "科上規定文件查詢（本機，不用 AI）", "group": "staff",
      "where": "科辦與主任端右下角的小助手", "link": "admin.ai_assistant_page", "go": "admin.ai_assistant_page",
@@ -123,12 +123,12 @@ ITEMS = (
      "modules": ["app/services/security_check.py"],
      "calls": []},
     {"key": "admission_agent", "name": "升學簡章 Agent（擷取校系與加權）", "group": "admin",
-     "where": "管理員「升學管道與簡章 Agent」頁", "link": "admin.agent_home", "go": "admin.agent_home",
-     "reads": "管理員上傳或系統抓到的公開簡章（先轉成文字）。「找來源」會用 Gemini 搜尋網頁（Google 搜尋）找各校官方網址，關閉時不搜尋，只用既有的來源清單。",
+     "where": "管理員「升學管道與簡章 Agent」頁；「規則與年度資料」頁按試跑時", "link": "admin.agent_home", "go": "admin.agent_home",
+     "reads": "管理員上傳、貼上或系統抓到的公開簡章（先轉成文字）。「找來源」會用 Gemini 搜尋網頁（Google 搜尋）找各校官方網址，關閉時不搜尋，只用既有的來源清單。",
      "saves": "只存「候選」校系，管理員核准後學生才看得到。",
      "usage": ("brochure", None), "usage_note": "簡章擷取與巡檢兩者合計", "switch": "定期自動巡查可在 Agent 頁關閉。",
-     "modules": ["app/services/admission_agent_service.py"],
-     "calls": ["app/services/admission_agent_service.py:discover_sources", "app/services/admission_agent_service.py:extract_programs"]},
+     "modules": ["app/services/admission_agent_service.py", "app/services/admission_channel_agents.py", "app/services/admission_forms_agent.py", "app/services/upkeep_trial.py"],
+     "calls": ["app/services/upkeep_trial.py:run_ai", "app/services/admission_agent_service.py:discover_sources", "app/services/admission_agent_service.py:extract_programs", "app/services/admission_channel_agents.py:run", "app/services/admission_channel_agents.py:run.generate", "app/services/admission_forms_agent.py:collect", "app/services/admission_forms_agent.py:collect.generate"]},
     # ---------- 系統自動 ----------
     {"key": "agent_patrol", "name": "Agent 巡檢（定期檢查官方來源有沒有更新）", "group": "system",
      "where": "管理員「升學管道與簡章 Agent」頁的自動巡查", "link": "admin.agent_home", "go": "admin.agent_home",
@@ -148,14 +148,20 @@ SWITCH_ACTION = "ai.feature_switch"
 DEFINERS = ("app/services/gemini_client.py", "app/services/ollama_client.py", "app/services/ai_gateway.py")
 
 
+# 功能 A-16｜共用程式
 def get_item(key):
     return next((item for item in ITEMS if item["key"] == key), None)
 
 
+# 這個 AI 功能可不可以讓管理員開關
+# 功能 A-16｜共用程式
 def switchable(key):
     return get_item(key) is not None and key not in NO_SWITCH_KEYS
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、A-16、C-06、F-28、S-06、S-26、S-39、S-40、S-53、S-66、S-67、S-69｜共用程式
+# 功能 T-02、T-12、T-18、T-23｜共用程式
 def enabled(key):
     """這個 AI 功能目前有沒有開。沒設定過＝開啟（跟 feature_switches 的 default: True 一樣）。
 
@@ -176,6 +182,8 @@ def enabled(key):
     return row is None or row.value != "0"
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-16｜共用程式
 def save_enabled(key, on, actor):
     """存開關並寫操作紀錄（資料與歷史都不刪）；呼叫端負責 commit。回傳 (有沒有變動)。"""
     from app.models import AuditLog, SystemSetting
@@ -193,12 +201,10 @@ def save_enabled(key, on, actor):
     return previous != bool(on)
 
 
+# 把 AI 功能清單依分組整理好，給管理員「AI 總覽」頁顯示
+# 功能 A-16｜共用程式
 def grouped():
     return [(code, label, [i for i in ITEMS if i["group"] == code]) for code, label in GROUPS]
-
-
-def all_modules():
-    return {path for item in ITEMS for path in item["modules"]}
 
 
 def all_calls():
@@ -221,6 +227,8 @@ def _usage_counts():
         return None
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 A-16｜共用程式
 def usage_month():
     """頁首「用量與額度」積木：近 30 天 AI 執行總數、今天學校金鑰已扣次數與每人上限。取不到就是 None。"""
     try:
@@ -232,6 +240,7 @@ def usage_month():
         return None
 
 
+# 功能 A-16｜共用程式
 def usage_text(item, counts):
     if not item["usage"] or counts is None:
         return "沒有紀錄"
@@ -239,6 +248,8 @@ def usage_text(item, counts):
     return f"{text}（{item['usage_note']}）" if item.get("usage_note") else text
 
 
+# 讀寫的資料表：AI 每日用量、系統設定
+# 功能 A-16｜共用程式
 def overview():
     """總覽頁要的資料：目前狀態＋分組的功能清單。"""
     order = ai_gateway.order()

@@ -71,10 +71,12 @@ def test_new_form_preselects_coursework(tmp_path):
     app = make_app(tmp_path)
     html = login(app).get("/student/portfolio/new?category=coursework").get_data(as_text=True)
     import re
-    tag = re.search(r'<input[^>]*value="coursework"[^>]*>', html).group(0)
-    assert "checked" in tag
-    assert 'value="internship"' in html and 'value="award"' in html
+    # 12-01 使用者：課程學習成果用自己的表單，類別固定、不出現其他類別的選單
+    tag = re.search(r'<input[^>]*name="category"[^>]*>', html).group(0)
+    assert 'type="hidden"' in tag and 'value="coursework"' in tag
+    assert 'value="internship"' not in html and 'value="award"' not in html
     assert 'value="project"' not in html
+    assert "<title>新增課程學習成果｜" in html
 
 
 def test_project_form_only_offers_project(tmp_path):
@@ -194,7 +196,7 @@ def test_r10_save_returns_to_original_category_list_with_anchor(tmp_path):
     assert response.headers["Location"].endswith(f"#record-{pid}")
 
     edit = client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
-    assert re.search(r'href="/student/portfolio\?category=internship">返回實習</a>', edit)
+    assert re.search(r'href="/student/portfolio\?category=internship">返回企業實習</a>', edit)  # 12-01 和左側選單同名
     assert edit.count('href="/student/portfolio?category=internship"') >= 2  # 返回鈕與麵包屑
 
 

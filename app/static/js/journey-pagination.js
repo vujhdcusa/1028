@@ -8,7 +8,8 @@
     const stack = firstPage.parentElement;
     const title = firstPage.querySelector('.pv-paper__title');
     const extras = Array.from(firstPage.querySelectorAll('[data-chapter-materials], [data-paper-note]'));
-    const years = Array.from(firstYears.children);
+    // 成績單掃描圖接在最後一個年級後面，和年級一起分頁；圖載入後高度改變會重新分頁
+    const years = [...firstYears.children, ...firstPage.querySelectorAll('[data-transcript-scans]')];
     const sheets = [{ paper: firstPage, content: firstYears }];
     const outline = stack.closest('.bio-paper-workspace, .teacher-portfolio-layout')
       ?.querySelector('#bio-outline, #teacher-portfolio-outline');
@@ -32,6 +33,12 @@
         if (index < 0 || !label) continue;
         const text = `第 ${index + 1} 頁`;
         if (label.textContent !== text) label.textContent = text;
+      }
+      // 紙上目錄頁的頁碼跟著實際分頁改（2026-12-27：和左邊目錄同一個算法，兩邊才不會不一樣）
+      for (const link of stack.querySelectorAll('.pv-toc__link[href^="#chapter-"]')) {
+        const index = pages.findIndex(page => '#' + page.id === link.getAttribute('href'));
+        const number = link.querySelector('.pv-toc__page');
+        if (index >= 0 && number && number.textContent !== String(index + 1)) number.textContent = String(index + 1);
       }
     }
 

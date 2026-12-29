@@ -1,6 +1,8 @@
 """管理員首頁「今天要處理什麼」：數字卡只算已存在的資料，每張卡連到處理頁（全部為合成資料）。"""
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app import create_app
 from app.extensions import db
 from app.models import (
@@ -18,6 +20,12 @@ from app.models import (
     StudentProfile,
     User,
 )
+
+
+@pytest.fixture(autouse=True)
+def no_expired_year_data(monkeypatch):
+    """「年度資料過期」會隨日期變，這裡固定成 0；那張卡在 tests/test_year_data.py 測。"""
+    monkeypatch.setattr("app.services.admin_todos._year_data_expired", lambda: 0)
 
 
 def todo_app(**extra):
@@ -105,11 +113,14 @@ def test_admin_todo_counts_come_from_existing_data():
         "candidate-programs": 1,
         "candidate-schedules": 1,       # 同一管道同一學年度算一組
         "pending-changes": 1,
+        "school-forms": 0,
         "failed-sources": 1,            # 只看最近一次檢查
         "pending-mapping": 2,           # 評分項目 1＋報考資格 1
         "curriculum": 0,                # 11-09 修業科目表代理：這份資料沒有候選版本
+        "year-data": 0,                 # 12-17 年度資料過期（上面固定成 0）
         "classes-without-advisor": 1,   # 資管五乙
         "ocr-failures": 1,              # 30 天前的不算
+        "feedback": 0,                  # 12-02 使用者回報待處理：這份資料沒有回報
     }
 
 
@@ -122,6 +133,30 @@ def test_admin_dashboard_cards_link_to_handling_pages():
         assert f'href="{href}"' in page
         assert client.get(href.split("#")[0]).status_code == 200
     assert "雲端儲存未連線" not in page
+
+
+def test_cards_use_plain_words_not_jargon():
+    """12-28 走查：卡片上的字不出現英文術語（AI 兩個字可以留）；數字常常很大的兩張卡各有一句白話說明。"""
+    import re
+    _, page = admin_page(todo_app())
+    block = page.split("今天有什麼要處理？</h2>", 1)[1].split("<section", 1)[0]
+    words = re.sub(r"<[^>]+>", " ", block)
+    assert set(re.findall(r"[A-Za-z]{2,}", words)) <= {"AI"}, re.findall(r"[A-Za-z]{2,}", words)
+    assert "近 7 天文字辨識失敗" in block and "簡章有更新，還沒整理" in block
+    for key, said in (("candidate-programs", "沒核准的，學生和老師都查不到這個校系"),
+                      ("pending-mapping", "一條算一筆")):
+        card = block.split(f'data-admin-todo="{key}"', 1)[1].split("</a>", 1)[0]
+        assert "data-todo-why" in card and said in card
+    assert block.count("data-todo-why") == 2      # 其他卡不加長
+
+
+def test_big_number_card_keeps_title_readable():
+    """數字到四位數時：卡片可以換行、標題區至少留 7 個字寬、白話說明自己佔一整列，不會擠成一個字一行。"""
+    text = open("app/templates/admin_dashboard.html", encoding="utf-8").read()
+    assert ".ov-card--todo { flex-wrap: wrap;" in text
+    assert ".ov-card__body { display: grid; gap: .2rem; min-width: 0; flex: 1 1 7rem; }" in text
+    assert ".ov-card__why { flex: 1 0 100%;" in text
+    assert ".ov-card__num { flex: none;" in text
 
 
 def test_agent_page_marks_failed_source_red():

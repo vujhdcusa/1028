@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import Notification
 from app.services import audit_service, teacher_attention
@@ -44,7 +45,7 @@ TEMPLATES = {
         "endpoint": "main.student_dashboard",
         "choices": {
             "default": "好一陣子沒看到你登入了，回來看看你的學習歷程進度吧。",
-            "soft": "我想你了，有空回來更新一下學習歷程，卡住的地方可以問我。",
+            "soft": "好一陣子沒看到你更新了，有空回來整理一下學習歷程，卡住的地方可以問我。",
         },
     },
     "returned_unchanged": {
@@ -57,6 +58,7 @@ TEMPLATES = {
 }
 
 
+# 功能 T-12｜共用程式
 class NudgeError(ValueError):
     """請求不合法（原因、範本或字數不對，或學生目前沒有這項預警）。"""
 
@@ -69,6 +71,8 @@ def _naive(value):
     return value.replace(tzinfo=None) if value is not None and value.tzinfo else value
 
 
+# 讀寫的資料表：通知
+# 功能 T-02、T-04、T-12｜共用程式
 def recent(student_id, flag, now=None):
     """WINDOW_DAYS 天內同一學生同一原因最近一則提醒；沒有則回傳 None。"""
     now = _naive(now or datetime.now(timezone.utc))
@@ -80,6 +84,8 @@ def recent(student_id, flag, now=None):
             .order_by(Notification.id.desc()).first())
 
 
+# 讀寫的資料表：通知
+# 功能 T-02、T-04｜共用程式
 def nudged_map(students):
     """{student_id: {flag: 最近一則提醒}}，供導師首頁標示「已提醒」與學生是否已讀（read_at；學生點開或按關閉都算）。"""
     result = {}
@@ -91,6 +97,8 @@ def nudged_map(students):
     return result
 
 
+# 讀寫的資料表：缺曠學期合計、操作稽核紀錄、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、通知、備審審查紀錄……
+# 功能 T-12｜共用程式
 def send(teacher, student, flag, template="default", note=""):
     """發出一則提醒。回傳 (通知, 是否新發)；視窗內已發過就回傳舊通知與 False。"""
     spec = TEMPLATES.get(flag)
@@ -107,7 +115,7 @@ def send(teacher, student, flag, template="default", note=""):
     body = spec["choices"][template] + (f"　導師補充：{note}" if note else "")
     notification = Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name[:40]}老師提醒：{body}"[:255],
+        message=f"{with_title(teacher.display_name)}提醒：{body}"[:255],
         notify_key=f"{_key_prefix(flag)}{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}",
         link=url_for(spec["endpoint"]),
     )
@@ -120,6 +128,8 @@ def send(teacher, student, flag, template="default", note=""):
     return notification, True
 
 
+# 讀寫的資料表：通知
+# 功能 S-12｜共用程式
 def unread_for_student(student, limit=3):
     """學生首頁置頂：還沒讀的導師提醒。"""
     return (Notification.query

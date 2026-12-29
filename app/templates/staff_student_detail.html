@@ -1,6 +1,18 @@
+{# 功能 F-20 學生個人資料（科辦）｜畫面
+   誰會看到：科辦（科主任、副主任、科助）
+   網址：/staff/students/<int:student_id>
+   程式在：app/routes/staff.py 的 chief_student_detail()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/viewing_student.html" import viewing_student %}
+{% from "partials/award_source.html" import award_source_tags %}
 {% from "partials/nav.html" import masthead with context %}
+{# 12-28 大測試 F-27：年級與學年度的寫法統一，見 partials/course_year.html #}
+{% from "partials/course_year.html" import year_text %}
 {% set page_name = "staff-student-detail" %}
 {% block title %}{{ d.student.display_name }}｜全年級學生{% endblock %}
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
@@ -9,12 +21,20 @@
 {{ viewing_student(d.student, {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade)) }}
   <header class="work-heading" data-tour="一位學生的完整資料（唯讀），由上往下看。" data-tour-order="1">
     <div>
-      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {% if d.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if d.profile.class_name %} {{ d.profile.class_name }}{% else %} 不掛班{% endif %}{% else %}{{ d.profile.class_name or "未填班級" }}{% endif %} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
+      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · <a href="{{ url_for('admission_result.staff_results', student_id=d.student.id) }}">放榜結果</a> · {{ d.profile.student_no }} · {% if d.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if d.profile.class_name %} {{ d.profile.class_name }}{% else %} 不掛班{% endif %}{% else %}{{ d.profile.class_name or "未填班級" }}{% endif %} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
       <h1>{{ d.student.display_name }}</h1>
       <p>唯讀。這一頁的檢視已寫入操作紀錄（只記學生編號與區塊，不記內容）。缺曠與獎懲是個資，只用在輔導，不要外流。</p>
     </div>
   </header>
   {% if d.profile.deferred_graduation and not d.profile.class_name %}<p class="alert" role="note" data-deferred-note>延畢生：沒有導師，由科主任、副主任代替導師確認送審、追蹤畢業門檻缺口；科助可以協助處理證照與重補修。</p>{% endif %}
+
+  {# 2026-12-28 使用者：主任要和導師一樣，直接看到備審、履歷、附錄表件的內容，不用下載、不用捲到最下面；科助看不到 #}
+  {% if not d.private_hidden %}
+  <section class="work-panel" id="works"><h2>看作品</h2>
+    {% set work_groups = student_work_groups(d.student, teacher=False) %}
+    {% include "partials/student_works.html" %}
+  </section>
+  {% endif %}
 
   <section class="work-panel" id="grad" data-tour="畢業門檻：學分、證照達成情形與缺口。" data-tour-order="2"><h2>畢業門檻</h2>
     <p><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[d.status_key] }}">{{ d.status_label }}</span> {% if d.gaps %}缺口：{{ d.gaps|join("、") }}{% endif %}</p>
@@ -23,26 +43,28 @@
 
   <section class="work-panel" id="failed" data-tour="不及格與需重修的科目先列在這裡。" data-tour-order="3"><h2>不及格與需重修</h2>
     {% if d.failed %}<p>不及格 <b>{{ d.failed|length }}</b> 科{% if d.retake %}，其中 <b class="tag tag--danger">{{ d.retake|length }} 科需重修</b>（之後沒有及格紀錄）{% else %}，都已經補修及格{% endif %}。</p>
-    <ul>{% for c in d.failed %}<li>{{ c.school_year }}{{ c.semester }}　{{ c.course_name }}　{{ c.credits }} 學分　{{ c.score }} 分{% if c in d.retake %} <span class="tag tag--danger">需重修</span>{% else %} <span class="tag tag--ok">已補修及格</span>{% endif %}</li>{% endfor %}</ul>
+    <ul>{% for c in d.failed %}<li>{{ year_text(c.school_year, d.profile.admission_year if d.profile else none) }}{{ c.semester }}　{{ c.course_name }}　{{ c.credits }} 學分　{{ c.score }} 分{% if c in d.retake %} <span class="tag tag--danger">需重修</span>{% else %} <span class="tag tag--ok">已補修及格</span>{% endif %}</li>{% endfor %}</ul>
     {% else %}<p class="muted">已確認的成績裡沒有不及格科目。</p>{% endif %}
     <p class="small muted">只看學生已確認的成績；重修、補考以教務處規定為準。</p></section>
 
   <section class="work-panel" id="courses"><h2>成績（已確認，{{ d.courses|length }} 筆）</h2>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>學年</th><th>學期</th><th>科目</th><th>學分</th><th>成績</th></tr></thead><tbody>
-    {% for c in d.courses %}<tr><td>{{ c.school_year }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}{% if c.score is not none and c.score < 60 %} <span class="tag tag--danger">不及格</span>{% endif %}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>年級（學年度）</th><th>學期</th><th>科目</th><th>學分</th><th>成績</th></tr></thead><tbody>
+    {% for c in d.courses %}<tr><td data-course-year>{{ year_text(c.school_year, d.profile.admission_year if d.profile else none) }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}{% if c.score is not none and c.score < 60 %} <span class="tag tag--danger">不及格</span>{% endif %}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
     </tbody></table></div></section>
 
   <section class="work-panel" id="credentials" data-tour="證照有原檔時可以按「看原檔」核對。" data-tour-order="4"><h2>證照（已確認，{{ d.credentials|length }} 張）</h2>
-    <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul></section>
+    <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul>
+    {# 12-28 大測試 F-27：列了幾張、門檻卻只採計幾張時，寫出哪些不採計與原因（判定沒有改，只是把原因顯示出來） #}
+    {% if d.cert_status and d.credentials and d.cert_status.counted_count < d.credentials|length %}<p class="small" data-cert-uncounted data-no-tip>畢業門檻採計其中 {{ d.cert_status.counted_count }} 張{% if d.cert_status.counted %}（{{ d.cert_status.counted|join("、") }}）{% endif %}。{{ d.cert_status.notes|join("") }}</p>{% endif %}</section>
 
-  <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計，學生自己確認）</h2>
-    {% if d.attendance %}<div class="table-wrap"><table class="data-table"><thead><tr><th>學期</th><th>合計</th></tr></thead><tbody>
-    {% for a in d.attendance %}<tr><td>{{ a.school_year }}{{ "上" if a.semester == 1 else "下" }}</td><td class="small">{% for key, value in a.totals.items() if key not in ("school_year", "semester") %}{{ key }} {{ value }}　{% endfor %}</td></tr>{% endfor %}
+  <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計）</h2>
+    {% if d.attendance %}<div class="table-wrap"><table class="data-table"><thead><tr><th>學期</th><th>合計</th><th>來源</th></tr></thead><tbody>
+    {% for a in d.attendance %}<tr><td>{{ a.school_year }}{{ "上" if a.semester == 1 else "下" }}</td><td class="small">{% for key, value in a.totals.items() if key not in ("school_year", "semester") %}{{ key }} {{ value }}　{% endfor %}</td><td class="small">{{ a.source_label }}</td></tr>{% endfor %}
     </tbody></table></div>{% else %}<p class="muted">學生還沒有輸入缺曠合計。</p>{% endif %}
     <p class="small muted">只存合計，不存逐日明細，不送外部 AI。</p></section>
 
   <section class="work-panel" id="awards"><h2>獎懲（{{ d.awards|length }} 筆）</h2>
-    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{% if a.record_type == "reward" %}獎勵{% else %}<span class="tag tag--danger">懲處</span>{% endif %}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
+    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{% if a.record_type == "reward" %}獎勵{% else %}<span class="tag tag--danger">懲處</span>{% endif %}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}{{ award_source_tags(d.award_sources.get(a.id)) }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
 
   <section class="work-panel" id="targets" data-tour="目標校系與備審：導師審核到哪一步。" data-tour-order="5"><h2>目標校系與備審</h2>
     {% for t in d.targets %}<h3>{% if t.preference_rank %}第 {{ t.preference_rank }} 志願 · {% endif %}{{ t.program.school_name }} {{ t.program.department_name }}{% if t.cancelled %}（已移除志願）{% endif %}</h3>
@@ -155,6 +177,30 @@
     {% else %}
       <p class="muted">學生尚未填寫實習履歷草稿。</p>
     {% endif %}
+  </section>
+
+  {# 12-28：學生在 Word 改好後自己上傳的備審（只收 Word）；比照自傳，科助看不到。程式在 app/routes/package_upload.py 的 staff_view()。 #}
+  <section class="work-panel" id="package-uploads" data-package-uploads>
+    <h2>學生自己上傳的最後版本</h2>
+    <p class="small muted">學生在 Word 改好備審後自己上傳的檔案，新的在上面；舊的都保留。打開或下載會寫入操作紀錄。</p>
+    {% set shown = namespace(any=false) %}
+    {% for t in d.targets %}{% set rows = package_uploads_for(d.student, t.program) %}{% if rows %}{% set shown.any = true %}
+    <h3>{{ t.program.school_name }} {{ t.program.department_name }}</h3>
+    <ul>{% for row in rows %}<li><a href="{{ url_for('package_upload.staff_view', student_id=d.student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('package_upload.staff_file', student_id=d.student.id, upload_id=row.id) }}">下載</a>）</small></li>{% endfor %}</ul>
+    {% endif %}{% endfor %}
+    {% if not shown.any %}<p class="muted">學生還沒有上傳自己改好的備審。</p>{% endif %}
+  </section>
+
+  {# 12-28：學生線上填的學校指定表件；比照自傳，科助看不到。程式在 app/routes/school_form_view.py 的 staff_file()。功能 F-35｜畫面 #}
+  <section class="work-panel" id="school-forms" data-school-forms>
+    <h2>學校指定表件（學生在系統上填的）</h2>
+    <p class="small muted">只能看和下載，不能修改。下載會寫入操作紀錄。</p>
+    {% set found = namespace(any=false) %}
+    {% for t in d.targets %}{% set forms = student_school_forms(d.student, t.program) %}{% if forms %}{% set found.any = true %}
+    <h3>{{ t.program.school_name }} {{ t.program.department_name }}</h3>
+    {% with program=t.program, student=d.student, download_endpoint="school_form_view.staff_file" %}{% include "partials/staff_school_forms.html" %}{% endwith %}
+    {% endif %}{% endfor %}
+    {% if not found.any %}<p class="muted">這位學生的目標校系沒有可以線上填的表件。</p>{% endif %}
   </section>
   {% endif %}
 

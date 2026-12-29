@@ -18,37 +18,41 @@
 [data-nav-sort] .is-dropped { animation: sb-dropped .5s ease-out; }
 @keyframes sb-dropped { from { background: color-mix(in srgb, var(--accent, #2563eb) 18%, transparent); } }
 
-/* 改名：滑過名稱時右邊出現小鉛筆（11-29 使用者：連點兩下不好發現）；手機沒有「滑過」，鉛筆一直淡淡顯示 */
+/* 改名鉛筆：12-02 走查第 28 項起平常完全不顯示（Tab 也停不到）；按側欄上方「整理側欄」後才出現，觸控目標 44px */
 .sidebar__group, .sidebar__items > li { position: relative; }
 .sidebar__rename-btn {
-  position: absolute; top: 50%; right: 8px; translate: 0 -50%; z-index: 2;
-  display: grid; place-items: center; width: 30px; height: 30px; min-height: 0 !important; min-width: 0 !important; padding: 0;
-  border: 0; border-radius: 8px; background: var(--card, #fff); color: var(--muted, #6b6259); cursor: pointer;
-  opacity: 0; pointer-events: none; transition: opacity .15s ease, background .15s ease;
+  position: absolute; top: 50%; right: 4px; translate: 0 -50%; z-index: 2;
+  display: none; place-items: center; width: 44px; height: 44px; min-height: 0 !important; min-width: 0 !important; padding: 0;
+  border: 0; border-radius: 10px; background: var(--card, #fff); color: var(--muted, #6b6259); cursor: pointer;
 }
+[data-nav-sort].is-tidying .sidebar__rename-btn { display: grid; }
 .sidebar__rename-btn .sicon { width: 16px; height: 16px; }
 /* 大類的鉛筆對齊標題那一列，放在展開箭頭左邊 */
-.sidebar__group > .sidebar__group-title ~ .sidebar__rename-btn { top: 22px; right: 36px; }
-.sidebar__group:has(> :is(.sidebar__group-title, .sidebar__link--solo):hover) > .sidebar__rename-btn,
-.sidebar__items > li:has(> .sidebar__link:hover) > .sidebar__rename-btn,
-.sidebar__rename-btn:hover, .sidebar__rename-btn:focus-visible { opacity: 1; pointer-events: auto; }
+.sidebar__group > .sidebar__group-title ~ .sidebar__rename-btn { top: 22px; right: 32px; }
 .sidebar__rename-btn:hover { color: var(--ink, #2b2622); background: color-mix(in srgb, var(--accent, #2563eb) 14%, var(--card, #fff)); }
 .sidebar__rename-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
 /* 目前所在那一項是深色底：鉛筆改成白色、透明底 */
 .sidebar__link[aria-current="page"] ~ .sidebar__rename-btn { background: transparent; color: rgba(255, 255, 255, .85); }
 .sidebar__link[aria-current="page"] ~ .sidebar__rename-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
-@media (hover: none) {
-  .sidebar__rename-btn { opacity: .5; pointer-events: auto; }
-  [data-nav-sort] :is(.sidebar__items .sidebar__link, .sidebar__link--solo) { padding-right: 40px; }
-  [data-nav-sort] .sidebar__group-title { padding-right: 70px; }
+[data-nav-sort].is-tidying :is(.sidebar__items .sidebar__link, .sidebar__link--solo) { padding-right: 50px; }
+[data-nav-sort].is-tidying .sidebar__group-title { padding-right: 80px; }
+/* 「整理側欄」開關：側欄上方一列，按下後變「整理完成」 */
+.sidebar__tidy {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 4px 10px; min-height: 44px; padding: 0 12px;
+  border: 1px dashed color-mix(in srgb, var(--muted, #6b6259) 45%, transparent); border-radius: 12px;
+  background: transparent; color: var(--muted, #6b6259); font: inherit; font-size: 14px; cursor: pointer;
 }
+.sidebar__tidy .sicon { width: 16px; height: 16px; }
+.sidebar__tidy[aria-pressed="true"] { border-style: solid; border-color: var(--accent, #2563eb); color: var(--ink, #2b2622); font-weight: 700; }
+.sidebar__tidy:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+html[data-sidebar="collapsed"] .sidebar__tidy { display: none; }
 html[data-sidebar="collapsed"] .sidebar__rename-btn { display: none; }
 /* 收合側欄（只剩圖示）不顯示捲軸：Windows 傳統捲軸約 10px，會讓圖示偏左、和標誌不對齊（11-29 使用者回報）。滾輪照樣能捲。 */
 @media (min-width: 901px) {
   html[data-sidebar="collapsed"] .sidebar__scroll { scrollbar-width: none; }
   html[data-sidebar="collapsed"] .sidebar__scroll::-webkit-scrollbar { display: none; }
 }
-[data-nav-sort].is-sorting .sidebar__rename-btn { opacity: 0 !important; pointer-events: none !important; }
+[data-nav-sort].is-sorting .sidebar__rename-btn { visibility: hidden; }
 
 /* 改名中：名稱換成輸入框 */
 .is-renaming > :is(.sidebar__group-title, .sidebar__link, .sidebar__rename-btn) { display: none !important; }

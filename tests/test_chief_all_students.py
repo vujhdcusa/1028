@@ -152,7 +152,7 @@ def test_staff_cannot_create_transfer_student(app):
 def test_staff_confirms_existing_transfer_credit(app):
     app_, ids = app
     with app_.app_context():
-        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="not_started"))
+        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="submitted"))  # 12-02 走查第 33 項：尚未申請不能確認
         db.session.commit()
     assist = login(app_, "assist")
     assert assist.post(f"/staff/transfer-students/{ids['s1']}/confirm", data={"confirmed": "1"}).status_code == 302

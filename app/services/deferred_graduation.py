@@ -17,17 +17,21 @@ HANDLER_LABEL = "科主任"
 DEMO_SEQ = range(992, 998)
 
 
+# 這位學生是不是延畢生
 def is_deferred(student):
     profile = getattr(student, "student_profile", None)
     return bool(profile and profile.deferred_graduation)
 
 
+# 功能 F-20、S-59｜共用程式
 def handled_by_chief(student):
     """延畢而且沒有班級：送審由科主任、副主任代替導師處理。"""
     profile = getattr(student, "student_profile", None)
     return bool(profile and profile.deferred_graduation and not (profile.class_name or "").strip())
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-59｜共用程式
 def handlers():
     """啟用中的科主任、副主任、代理主任。"""
     rows = (User.query.filter(User.role == "staff", User.is_active.is_(True),
@@ -36,11 +40,13 @@ def handlers():
     return rows
 
 
+# 功能 F-20｜共用程式
 def can_decide(user, student):
     """能不能代替導師確認這位學生的送審：只有科主任（含副主任），而且學生是沒有班級的延畢生。"""
     return staff_roles.is_chief(user) and handled_by_chief(student)
 
 
+# 讀寫的資料表：學生基本資料
 def mark_demo_students(admission_year):
     """示範資料：把高峰名單的 6 位延畢生標上延畢、拿掉班級；回傳這次標上的人數。可重複執行。
     獨立成一個函式，灌名單的程式（roster_seed）由別的對話維護，這裡不動它。呼叫端 commit。"""

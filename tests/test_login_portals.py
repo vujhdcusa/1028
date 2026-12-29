@@ -50,6 +50,13 @@ def post_login(client, path, username, password="pw"):
     return client.post(path, data={"username": username, "password": password})
 
 
+def outside(client):
+    """測試用戶端預設是 127.0.0.1、localhost，等於直接在伺服器電腦上開；12-01 起管理員在那裡不受鎖定。
+    要測公開網址的鎖定，就把位址改成外面的。"""
+    client.environ_base.update({"REMOTE_ADDR": "203.0.113.7"})
+    return client
+
+
 def logged_in_role(client):
     with client.session_transaction() as sess:
         user_id = sess.get("user_id")
@@ -116,6 +123,15 @@ def test_admin_page_is_separate_and_not_linked_from_home():
     html = client.get("/admin/login").get_data(as_text=True)
     assert "管理員登入" in html and "Google" not in html
     assert "/admin/login" not in client.get("/").get_data(as_text=True)
+
+
+def test_google_ready_login_fold_says_google_failed_not_no_school_account():
+    """12-01 使用者：「沒有學校帳號？」改成「Google 沒辦法一鍵登入？」，有學校帳號但 Google 登不進去的人也知道用帳密。"""
+    client = make_app(GOOGLE_OAUTH_CLIENT_ID="cid", GOOGLE_OAUTH_CLIENT_SECRET="secret",
+                      GOOGLE_LOGIN_REDIRECT_URI="http://localhost/auth/google/callback").test_client()
+    html = client.get("/login").get_data(as_text=True)
+    assert "Google 沒辦法一鍵登入？用帳號密碼登入" in html
+    assert "沒有學校帳號" not in html
 
 
 def test_login_pages_share_one_layout():
@@ -199,7 +215,7 @@ def test_single_page_admin_needs_second_step():
 
 def test_single_page_locks_admin_without_telling_the_account_exists():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     nobody = app.test_client()
     other_ip = {"REMOTE_ADDR": "10.1.1.1"}
     for _ in range(7):
@@ -217,7 +233,7 @@ def test_single_page_locks_admin_without_telling_the_account_exists():
 
 def test_lock_made_on_admin_page_also_applies_to_the_single_page():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(5):
         post_login(client, "/admin/login", "admin", "wrong")
     assert _answer(post_login(client, "/login", "admin")) == (401, "帳號或密碼錯誤")
@@ -232,7 +248,7 @@ def test_lock_made_on_admin_page_also_applies_to_the_single_page():
 @pytest.mark.parametrize("username", ["admin", "stu", "nobody"])
 def test_single_page_ip_block_counts_every_account_the_same(username):
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(30):
         assert _answer(post_login(client, "/login", username, "wrong")) == (401, "帳號或密碼錯誤")
     assert post_login(client, "/login", username, "wrong").status_code == 429
@@ -262,7 +278,7 @@ def test_single_page_keeps_school_network_rule_for_admin():
 
 def test_admin_password_locks_after_five_failures():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(4):
         assert post_login(client, "/admin/login", "admin", "wrong").status_code == 401
     assert post_login(client, "/admin/login", "admin", "wrong").status_code == 429  # 第 5 次直接告知已鎖
@@ -463,3 +479,22 @@ def test_security_headers_and_cookie_samesite():
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+
+
+def test_logged_in_pages_are_not_kept_by_browser_after_logout():
+    """12-01 排練時老師發現：登出後按瀏覽器「上一頁」還看得到系統畫面。
+    伺服器其實已經擋下（401），是瀏覽器把登入時的畫面留著；登入後的頁面要告訴瀏覽器不要留存。"""
+    app = make_app()
+    client = app.test_client()
+    # 沒登入的公開頁不受影響（可以照常留存，載入比較快）
+    assert "no-store" not in client.get("/login").headers.get("Cache-Control", "")
+    post_login(client, "/login", "stu")
+    page = client.get("/student/welcome")
+    assert page.status_code == 200
+    assert "no-store" in page.headers.get("Cache-Control", "")
+    # 樣式、圖片這類靜態檔不含個人資料，照常留存
+    static = client.get("/static/css/admin-fold.css")
+    assert static.status_code == 200
+    assert "no-store" not in static.headers.get("Cache-Control", "")
+    client.post("/logout")
+    assert client.get("/student/welcome").status_code == 401

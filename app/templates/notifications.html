@@ -1,3 +1,12 @@
+{# 功能 C-16 通知｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）
+   網址：/notifications
+   程式在：app/routes/graduation.py 的 notifications()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 列出與目前帳號有關的通知及後續入口。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, page_band with context %}
@@ -8,9 +17,9 @@
 {% block content %}
 {{ page_band("通知") }}
 <section class="work-shell">
-  <header class="work-heading" data-tour="查看送審、獎狀與案件的提醒。" data-tour-order="1">
+  <header class="work-heading" data-tour="查看送審與案件的提醒。" data-tour-order="1">
     <div>
-      {% if user.role != "staff" %}<p class="small">畢業缺口案件、備審送審{% if show_e_certificate %}、電子獎狀{% endif %}與二技公告</p>{% endif %}
+      {% if user.role != "staff" %}<p class="small">畢業缺口案件、備審送審與二技公告</p>{% endif %}
       <p>只做提醒與追蹤。點通知可開啟相關資料，開啟後會標為已讀。</p>
     </div>
   </header>
@@ -18,7 +27,7 @@
   <section class="work-panel">
     <h2>重新檢核</h2>
     <p>依目前資料重新同步所有學生的案件（開啟頁面不會自動執行）。</p>
-    <form method="post" action="{{ url_for('graduation.recheck') }}">
+    <form method="post" action="{{ url_for('graduation.recheck') }}" data-confirm="要重新檢核全部學生嗎？有變動的學生會收到通知（可能一次上百則）。">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button button--small button--line" type="submit">重新檢核全部學生</button>
     </form>

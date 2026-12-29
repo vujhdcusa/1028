@@ -1,3 +1,12 @@
+{# 功能 F-13 表單明細與版本｜畫面
+   誰會看到：科辦（科主任、副主任、科助）
+   網址：/staff/forms/<int:item_id>
+   程式在：app/routes/forms.py 的 staff_detail()、app/routes/forms.py 的 staff_update()、app/routes/forms.py 的 staff_new_version()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理單份表單的明細、對象及版本。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
@@ -74,9 +83,9 @@
           {% for category in categories %}<option value="{{ category.id }}"{% if category.id == item.category_id %} selected{% endif %}>{{ category.name }}{% if not category.is_active %}（已停用）{% endif %}</option>{% endfor %}
         </select></label>
       <label class="field"><span class="field__label">表單名稱</span><input name="title" maxlength="100" required value="{{ item.title }}"></label>
-      <label class="field"><span class="field__label">說明</span><textarea name="description" rows="2">{{ item.description or "" }}</textarea></label>
+      <label class="field"><span class="field__label">說明</span><textarea name="description" rows="2" maxlength="2000">{{ item.description or "" }}</textarea></label>
       <label class="field"><span class="field__label">學校網站連結 <small>選填，http 或 https 開頭；改了連結會清掉上次的檢查結果</small></span>
-        <input type="url" name="source_url" maxlength="500" value="{{ item.source_url or '' }}" placeholder="https://"></label>
+        <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="source_url" maxlength="500" value="{{ item.source_url or '' }}" placeholder="https://"></label>
       {% if item.source_url %}
       <p class="small">連結狀態：{% if item.link_status %}<span class="tag {{ 'tag--ok' if item.link_status == 'ok' else 'tag--warn' }}">{{ link_labels[item.link_status] }}</span> {{ item.link_detail or "" }} · 最後檢查 {{ item.link_checked_at|taipei_time("%Y-%m-%d %H:%M") }}{% else %}<span class="muted">還沒檢查</span>{% endif %}
         {% if item.link_status == "broken" %}<br><b>請更新成最新的連結</b>，學生端目前顯示「連結可能已失效，請洽科辦」。{% endif %}</p>

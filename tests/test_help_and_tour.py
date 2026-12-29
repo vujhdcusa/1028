@@ -312,5 +312,5 @@ def test_student_files_and_activity_form_have_specific_tours(client):
 def test_attendance_page_guides_import_and_saved_totals(client):
     page = client.get('/student/attendance-records').get_data(as_text=True)
     assert 'data-tour="貼上單學期缺曠表格，再預覽核對。"' in page
-    assert 'data-tour="或選擇校方列印的 PDF 讀取。"' in page
+    assert 'data-tour="或選擇截圖、校方列印的 PDF 讀取。"' in page
     assert 'data-tour="在這裡查看已確認儲存的學期合計。"' in page

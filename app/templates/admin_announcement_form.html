@@ -1,40 +1,56 @@
+{# 功能 A-32 新增公告（管理員）、A-33 修改公告（管理員）、F-02 新增公告、F-03 修改公告｜畫面
+   誰會看到：科辦（科主任、副主任、科助）、系統管理員
+   網址：/admin/announcements/new、/staff/announcements/new、/admin/announcements/<int:announcement_id>/edit、/staff/announcements/<int:announcement_id>/edit
+   程式在：app/routes/announcement.py 的 _new()、app/routes/announcement.py 的 _edit()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 顯示新增或編輯公告所需的欄位。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-announcement-form" %}
 {% set role_labels = {"student": "學生", "teacher": "老師", "staff": "科辦"} %}
-{% block title %}{{ "編輯公告" if announcement else "新增公告" }}｜資管科智慧學習歷程系統{% endblock %}
+{% set readonly = readonly|default(false) %}{# 12-28 F-21：已發布、已下架的公告用同一頁唯讀顯示 #}
+{% set status_text = {"published": "已發布", "withdrawn": "已下架"}.get(announcement.status, "") if announcement else "" %}
+{% block title %}{{ "公告內容" if readonly else "編輯公告" if announcement else "新增公告" }}｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, ep.nav) }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="{{ 'staff' if ep.is_chief else 'admin' }}">
   <header class="work-heading">
     <div>
-      <p class="small"><a href="{{ url_for(ep.list) }}">← {{ ep.title }}管理</a></p>
-      <h1>{{ "編輯公告草稿" if announcement else "手動新增公告" }}</h1>
+      <p class="small"><a href="{{ url_for(ep.list) }}">← {{ ep.nav if ep.is_chief else ep.title ~ "管理" }}</a></p>
+      <h1>{{ "公告內容（" ~ status_text ~ "）" if readonly else "編輯公告草稿" if announcement else "手動新增公告" }}</h1>
+      {% if readonly %}
+      <p data-readonly-note>這則公告{{ status_text }}，只能查看、不能修改。{% if announcement.status == "published" %}要收回請回清單按「下架」。{% endif %}</p>
+      <p class="small muted">對象：{% for role in ("student", "teacher", "staff") if role in values.audience %}{{ role_labels[role] }}{% if not loop.last %}、{% endif %}{% endfor %}{% if "public" in values.audience %}；也公開在首頁{% endif %}{% if announcement.published_at %}　發布 {{ announcement.published_at|taipei_time("%Y-%m-%d %H:%M") }}{% endif %}{% if announcement.withdrawn_at %}　下架 {{ announcement.withdrawn_at|taipei_time("%Y-%m-%d %H:%M") }}{% endif %}</p>
+      {% else %}
       <p>{% if announcement and announcement.channel %}內容由已核准的招生日程擬好，可以改字。重要日期由 Agent 從官方簡章擷取，不在這裡輸入。{% elif ep.is_chief %}可以填日期（例如繳交期限）：發布後會出現在對象的行事曆；不填日期就只是一則公告。{% else %}手動公告不對應招生日程，不會顯示重要日期。{% endif %}</p>
+      {% endif %}
     </div>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
   <form class="work-panel" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="field" data-tour="填寫標題與內容，並選擇公告對象。" data-tour-order="1"><span class="field__label">標題</span><input name="title" maxlength="200" required value="{{ values.title }}"></label>
-    <label class="field"><span class="field__label">內容 <small>學生、老師、科辦看到的文字</small></span><textarea name="body" rows="10">{{ values.body }}</textarea></label>
+    <label class="field" data-tour="填寫標題與內容，並選擇公告對象。" data-tour-order="1"><span class="field__label">標題</span><input name="title" maxlength="200" required value="{{ values.title }}"{% if readonly %} readonly{% endif %}></label>
+    <label class="field"><span class="field__label">內容 <small>學生、老師、科辦看到的文字</small></span><textarea name="body" rows="10" maxlength="5000"{% if readonly %} readonly{% endif %}>{{ values.body }}</textarea></label>
     <fieldset class="field"><legend class="field__label">給誰看（至少勾一個）</legend>
       <div class="check-row">
         {% for role in ("student", "teacher", "staff") %}
-        <label><input type="checkbox" name="audience" value="{{ role }}"{% if role in values.audience %} checked{% endif %}> {{ role_labels[role] }}</label>
+        <label><input type="checkbox" name="audience" value="{{ role }}"{% if role in values.audience %} checked{% endif %}{% if readonly %} disabled{% endif %}> {{ role_labels[role] }}</label>
         {% endfor %}
       </div>
       {# 2026-11-25：勾了就會出現在首頁「最新公告」，沒登入也看得到全文；不要放個資 #}
-      <label class="mt-1"><input type="checkbox" name="audience" value="public"{% if "public" in values.audience %} checked{% endif %}> 也公開在首頁 <small class="muted">（沒登入的人也看得到全文，請勿放個資）</small></label>
+      <label class="mt-1"><input type="checkbox" name="audience" value="public"{% if "public" in values.audience %} checked{% endif %}{% if readonly %} disabled{% endif %}> 也公開在首頁 <small class="muted">（沒登入的人也看得到全文，請勿放個資）</small></label>
     </fieldset>
     {% if ep.is_chief %}
     {# 二技公告的日期只從 Agent 核准的日程帶出（11-09）；2026-11-27 校內公告可附日期，發布後進對象角色的行事曆；下架就消失 #}
     <fieldset class="field" data-event-dates><legend class="field__label">日期 <small class="muted">（可不填；只有一天就只填開始）</small></legend>
       <div class="check-row">
-        <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}"></label>
-        <label>結束 <input type="date" name="event_end" value="{{ values.event_end }}"></label>
+        <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}" min="{{ date_floor(values.event_start) }}" max="{{ date_max }}"{% if readonly %} disabled{% endif %}></label>
+        <label>結束 <input type="date" name="event_end" data-range-start="event_start" data-range-label="結束日期" value="{{ values.event_end }}" min="{{ date_floor(values.event_end) }}" max="{{ date_max }}"{% if readonly %} disabled{% endif %}></label>
       </div>
     </fieldset>
     {% endif %}
@@ -47,14 +63,36 @@
       {% if not (dates|selectattr("is_send_review")|list) %}<p class="small">寄送備審資料：簡章未載明</p>{% endif %}
     </div>
     {% endif %}
+    {% if readonly %}
+    <div class="mt-1"><a class="button button--line" href="{{ url_for(ep.list) }}">回清單</a></div>
+    {% else %}
     <div class="mt-1" data-tour="核對後發布，或先儲存草稿。" data-tour-order="2">
       {% if announcement %}
-      <button class="button" type="submit" name="action" value="publish">發布</button>
+      <button class="button" type="submit" name="action" value="publish" data-confirm="確定要發布嗎？發布後會立刻通知所選對象的每一個人，發布後不能再修改。" data-publish-confirm>發布</button>
       <button class="button button--line" type="submit" name="action" value="save">先存草稿</button>
       {% else %}
       <button class="button" type="submit">建立草稿</button>
       {% endif %}
     </div>
+    {% endif %}
   </form>
 </section>
+<script>
+// 12-02 第二輪走查：發布確認框只寫「所選對象」，看不出會通知誰。改成列出勾了哪些對象。
+(function () {
+  var button = document.querySelector("[data-publish-confirm]");
+  if (!button) return;
+  var form = button.form;
+  function update() {
+    var picked = Array.prototype.filter.call(form.querySelectorAll('input[name="audience"]:checked'), function (box) {
+      return box.value !== "public";
+    }).map(function (box) { return box.parentNode.textContent.trim(); });
+    button.dataset.confirm = picked.length
+      ? "確定要發布嗎？會立刻通知「" + picked.join("、") + "」的每一個人，發布後不能再修改。"
+      : "還沒選要給誰看，請先勾選對象。";
+  }
+  form.addEventListener("change", update);
+  update();
+})();
+</script>
 {% endblock %}

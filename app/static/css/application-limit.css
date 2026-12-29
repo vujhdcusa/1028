@@ -1,0 +1,9 @@
+/* 各校報名限制（12-20）：最多報幾個系、要不要統測成績；下面可以展開簡章原文截圖 */
+.apply-limit { margin: .75rem 0; padding: .6rem .75rem; border-left: 4px solid var(--warn, #b7791f); background: rgb(183 121 31 / 10%); }
+.apply-limit h4 { margin: 0 0 .35rem; font-size: 1rem; }
+.apply-limit ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.apply-limit p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.apply-limit p .muted, .apply-limit details p { font-weight: 400; }
+.apply-limit summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.apply-limit details a { display: inline-flex; align-items: center; min-height: 44px; }
+.apply-limit img { display: block; width: 100%; max-width: 640px; height: auto; background: #fff; border: 1px solid var(--line, #d8dde3); }

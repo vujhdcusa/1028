@@ -18,7 +18,7 @@ import openpyxl
 from openpyxl.styles import Font
 
 from app.models import AttendanceSummary, CredentialRecord, PackageReview, StudentProfile, User
-from app.services import graduation_check_service, staff_roles, target_preferences
+from app.services import graduation_check_service, sheet_safe, staff_roles, target_preferences
 from app.services.journey_service import current_grade
 
 GROUP_BY = {"class": "班級", "grade": "年級", "cohort": "入學學年度"}
@@ -32,15 +32,12 @@ METRICS = {
     "cert_have": "已有證照", "cert_none": "還沒有證照",
     "review_done": "備審導師已確認", "review_open": "有目標但備審未完成", "alert": "預警",
 }
+# 12-02 走查第 41 項：原本 8 行，還把「提議值，尚未和學校學則核對」這種開發中註記給主任看；收成 4 行
 RULES = [
     "對象：在學、有入學學年度的學生；年級依入學學年度換算。",
-    "畢業門檻達成率＝畢業檢核整體結果為「各項目都已達成」的人數 ÷ 學生數。",
-    "證照取得率＝至少有一張已確認證照的人數 ÷ 學生數。",
-    "備審完成率＝至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的人數；沒有目標校系的人不列入分母。",
-    "預警人數＝符合任一原因的人數；原因為畢業門檻有缺口、備審被退回、缺曠合計偏高。",
-    "缺曠偏高＝最近一學期至今缺課總時數達應上課 1/3 總時數的一半（提議值，尚未和學校學則核對）。",
-    "缺曠只用學期合計，科主任與有「查看全年級學生」權限的科助可看；主任關掉這個權限時，科助的預警不含缺曠，也沒有學生名單。",
-    "畫面、點數字看到的名單與 Excel 使用同一套口徑；數字僅供討論參考，正式畢業資格以教務處為準。",
+    "達成率：畢業門檻＝各項都已達成的人數 ÷ 學生數；證照＝有已確認證照的人數 ÷ 學生數；備審＝至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的人數。",
+    "預警：畢業門檻有缺口、備審被退回、缺曠偏高（最近一學期缺課達應上課 1/3 總時數的一半）任一項。缺曠只用學期合計；主任關掉科助的「查看全年級學生」時，科助看到的預警不含缺曠、也沒有名單。",
+    "畫面、點數字看到的名單與 Excel 用同一套算法；僅供討論參考，正式畢業資格以教務處為準。",
 ]
 
 
@@ -59,11 +56,11 @@ def _absence_high(student):
         return False
 
 
-def _facts(student, active_ids):
-    """一位學生的所有指標只在這裡算一次。"""
+def _facts(student, active_ids, curriculum=None):
+    """一位學生的所有指標只在這裡算一次。curriculum：全科共用的修業科目表（12-02：不要每位學生重讀一次）。"""
     profile = student.student_profile
     try:
-        overall = graduation_check_service.student_status(student)["key"]
+        overall = graduation_check_service.student_status(student, curriculum=curriculum)["key"]
     except Exception:  # noqa: BLE001  缺資料的學生不要讓整份報表壞掉
         overall = "waiting"
     targets = [row.program for row in target_preferences.current(student, active_ids=active_ids)]
@@ -90,6 +87,8 @@ def _facts(student, active_ids):
     }
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-11、F-17、F-23、F-24、F-25｜共用程式
 def full_view(viewer):
     """看得到缺曠與名單：科主任，以及主任沒關掉「查看全年級學生」的科助（2026-11-26 使用者決定開放給科助）。"""
     from app.services import assistant_permissions
@@ -98,7 +97,49 @@ def full_view(viewer):
     return staff_roles.is_assistant(viewer) and assistant_permissions.allowed(viewer, "student_view")
 
 
+# 12-02 走查第 36 項：主任工作台寫 34 位預警、這一頁寫 35 位。原因是工作台自己把整份統計留 2 分鐘，
+# 這一頁每次重算，中間資料一變兩頁就對不上。改成兩頁（和點數字看名單）共用這裡同一份逐人資料，
+# 一樣留 2 分鐘（全科算一次要 2 秒多），所以兩頁的數字一定相同；測試時不留。
+FACTS_SECONDS = 120
+_FACTS_CACHE = {}
+_FACTS_LOCK = __import__("threading").Lock()
+
+
 def _collect(include_absence, grade=None, class_name="", cohort=None):
+    import time
+    from flask import current_app, has_app_context
+    key = (bool(include_absence), grade, class_name or "", cohort)
+    use_cache = has_app_context() and not current_app.testing
+    kept = _FACTS_CACHE.get(key) if use_cache else None
+    if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
+        return [dict(item) for item in kept[1]]
+    if not use_cache:
+        return [dict(item) for item in _collect_now(include_absence, grade, class_name, cohort)]
+    # 12-02 多人同時使用測試：站剛重開或暫存到期時，很多人同時開會各自重算一次（11 人同時開，互相卡到 47 秒）。
+    # 同一時間只讓一個人算，其他人等他算完直接拿結果。
+    # 已經有人在重算、而且手上有剛過期的舊結果：先給舊的，不用排隊等（最多舊 2 分鐘多幾秒）
+    if kept and not _FACTS_LOCK.acquire(blocking=False):
+        return [dict(item) for item in kept[1]]
+    if not kept:
+        _FACTS_LOCK.acquire()
+    try:
+        kept = _FACTS_CACHE.get(key)
+        if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
+            return [dict(item) for item in kept[1]]
+        facts = _collect_now(include_absence, grade, class_name, cohort)
+        _FACTS_CACHE[key] = (time.monotonic(), facts)
+    finally:
+        _FACTS_LOCK.release()
+    return [dict(item) for item in facts]
+
+
+def warm_up():
+    """開站時先把工作台與「達成率與預警」要用的全科統計算好，第一批登入的主任、科助不用等（12-02）。"""
+    for include_absence in (True, False):
+        _collect(include_absence)
+
+
+def _collect_now(include_absence, grade=None, class_name="", cohort=None):
     active_ids = target_preferences.current_program_ids()
     query = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
              .filter(User.role == "student", User.is_active.is_(True), StudentProfile.admission_year.isnot(None)))
@@ -107,8 +148,12 @@ def _collect(include_absence, grade=None, class_name="", cohort=None):
     if cohort:
         query = query.filter(StudentProfile.admission_year == cohort)
     facts = []
+    try:
+        curriculum = graduation_check_service.load_curriculum()
+    except Exception:  # noqa: BLE001  讀不到就讓每位學生照原本的方式自己讀
+        curriculum = None
     for student in query.order_by(StudentProfile.student_no).all():
-        item = _facts(student, active_ids)
+        item = _facts(student, active_ids, curriculum)
         if grade and item["grade"] != grade:
             continue
         if not include_absence:
@@ -122,7 +167,8 @@ def _group_of(item, group_by):
         return GRADE_LABELS.get(item["grade"], "—"), item["grade"] or 0
     if group_by == "cohort":
         return f"{item['cohort']} 學年度入學", -(item["cohort"] or 0)
-    return item["class_name"], item["class_name"]
+    from app.services.filter_guard import class_grade_order
+    return item["class_name"], class_grade_order(item["class_name"])  # 12-02：班級依年級排，不照字面排（一、三、二……）
 
 
 def _summary(label, items):
@@ -141,6 +187,8 @@ def _check_group_by(group_by):
     return group_by if group_by in GROUP_BY else "class"
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 C-11、F-17、F-23、F-25｜共用程式
 def build(viewer, group_by="class", grade=None, class_name="", cohort=None):
     """畫面與 Excel 共用的彙總。科助拿到的數字不含缺曠。"""
     group_by = _check_group_by(group_by)
@@ -173,6 +221,8 @@ _MEMBER_TESTS = {
 }
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 C-11、F-24、F-25｜共用程式
 def members(viewer, metric, group_by="class", group="", grade=None, class_name="", cohort=None):
     """點數字看名單；科主任與有「查看全年級學生」權限的科助可以。`group` 空白代表合計。"""
     if not full_view(viewer):
@@ -198,6 +248,8 @@ def members(viewer, metric, group_by="class", group="", grade=None, class_name="
 EXPORT_SCOPES = {"all": ("全年級", "grade"), "by_class": ("依班級", "class")}
 
 
+# 科務會議匯出 Excel 的檔名
+# 功能 F-25｜共用程式
 def export_filename(scope):
     return f"{EXPORT_SCOPES[scope][0]}達成率與預警.xlsx" if scope in EXPORT_SCOPES else "達成率與預警.xlsx"
 
@@ -213,6 +265,8 @@ def _sheet_name(name, used):
     return clean
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 F-25｜共用程式
 def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None, scope=None):
     """Excel 與畫面同一份 `build` 結果；科助沒有名單工作表。
 
@@ -231,7 +285,7 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
               "有目標校系", "備審導師已確認", "備審完成率(%)", "預警人數", "預警比率(%)"]
     sheet.append(header)
     for row in [*data["rows"], data["total"]]:
-        sheet.append([row["label"], row["students"], row["grad_met"], row["grad_rate"], row["cert_have"], row["cert_rate"],
+        sheet.append([sheet_safe.safe_cell(row["label"]), row["students"], row["grad_met"], row["grad_rate"], row["cert_have"], row["cert_rate"],
                       row["review_base"], row["review_done"], row["review_rate"], row["alerts"], row["alert_rate"]])
     for cell in sheet[1]:
         cell.font = bold
@@ -240,7 +294,7 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
     dist = book.create_sheet("二技目標分布")
     dist.append(["目標校系", "學生數"])
     for row in data["targets"]:
-        dist.append([row["name"], row["students"]])
+        dist.append([sheet_safe.safe_cell(row["name"]), row["students"]])
     for cell in dist[1]:
         cell.font = bold
     dist.column_dimensions["A"].width = 36
@@ -248,9 +302,9 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
         roster = book.create_sheet("名單")
         roster.append(["學號", "姓名", "班級", "年級", "畢業門檻", "已確認證照數", "目標校系", "備審", "預警原因"])
         for member in members(viewer, "students", group_by=data["group_by"], grade=grade, class_name=class_name, cohort=cohort):
-            roster.append([member["student_no"], member["name"], member["class_name"], member["grade_label"],
+            roster.append(sheet_safe.safe_row([member["student_no"], member["name"], member["class_name"], member["grade_label"],
                            member["grad_label"], member["certs"], member["targets"], member["review"],
-                           "、".join(member["reasons"])])
+                           "、".join(member["reasons"])]))
         for cell in roster[1]:
             cell.font = bold
         roster.freeze_panes = "C2"
@@ -264,8 +318,8 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
             sheet_c = book.create_sheet(_sheet_name(name, used))
             sheet_c.append(["學號", "姓名", "年級", "畢業門檻", "已確認證照數", "目標校系", "備審", "預警原因"])
             for member in people:
-                sheet_c.append([member["student_no"], member["name"], member["grade_label"], member["grad_label"],
-                                member["certs"], member["targets"], member["review"], "、".join(member["reasons"])])
+                sheet_c.append(sheet_safe.safe_row([member["student_no"], member["name"], member["grade_label"], member["grad_label"],
+                                member["certs"], member["targets"], member["review"], "、".join(member["reasons"])]))
             for cell in sheet_c[1]:
                 cell.font = bold
             sheet_c.freeze_panes = "C2"
@@ -278,6 +332,15 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
         notes.append(["本檔不含缺曠，也沒有學生名單（主任關閉了你的「查看全年級學生」權限）。"])
     for line in RULES:
         notes.append([line])
+    # 每欄意思（2026-12-01；和系統「Excel 欄位說明」頁同一份文字）
+    from app.services import excel_guide
+    notes.append([])
+    notes.append(["欄位說明"])
+    notes.cell(row=notes.max_row, column=1).font = bold
+    for name, meaning in excel_guide.column_lines(excel_guide.MEETING):
+        if name.startswith("【學生名單") and not chief:
+            break
+        notes.append([f"{name}　{meaning}"])
     notes.column_dimensions["A"].width = 100
     stream = BytesIO()
     book.save(stream)

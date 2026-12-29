@@ -1,3 +1,12 @@
+{# 功能 F-23 達成率與預警｜畫面
+   誰會看到：科辦（科主任、副主任、科助）
+   網址：/staff/meeting
+   程式在：app/routes/staff.py 的 meeting_data()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 科主任與科助看的數據；數字與 Excel 同一套口徑，名單只有科主任看得到。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -22,19 +31,42 @@
         <a href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>畫面上這張表（目前篩選）</a>
         <a href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>全年級（一張表）</a>
         <a href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級（每班一個工作表）</a>
+        <a href="{{ url_for('excel_guide.page') }}#meeting" data-excel-guide>這份 Excel 裡有什麼？（每欄說明與預覽）</a>
       </div>
     </details>
 {% endif %}
   </header>
-  <section class="work-panel">
-    <form method="get" class="admin-inline-form" role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
+  {# 12-01 走查：手機（≤640px）第一屏被四個下拉選單佔滿 → 收成一顆「篩選▾」，有套用條件時展開；電腦版照舊（staff-meeting.css） #}
+  {% set filter_count = [filters.grade, filters.class_name, filters.cohort, filters.group_by != "class"]|select|list|length %}
+  <section class="work-panel meeting-filter-panel">
+    <div class="meeting-filter-bar">
+      <p class="small muted">按{{ group_names[filters.group_by] }}{% if filters.grade %}・{{ grades.get(filters.grade, filters.grade) }}{% endif %}{% if filters.class_name %}・{{ filters.class_name }}{% endif %}{% if filters.cohort %}・{{ filters.cohort }} 學年度入學{% endif %}{% if not (filters.grade or filters.class_name or filters.cohort) %}・全部學生{% endif %}</p>
+      <button class="button button--line meeting-filter-toggle" type="button" data-meeting-filter-toggle aria-controls="meeting-filter"
+              aria-expanded="{{ 'true' if filter_count else 'false' }}">篩選{% if filter_count %}（{{ filter_count }}）{% endif %}</button>
+    </div>
+    <form method="get" id="meeting-filter" class="admin-inline-form meeting-filter"{% if not filter_count %} data-collapsed{% endif %} role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
       <label>分組<select name="group_by">{% for key, name in group_names.items() %}<option value="{{ key }}"{% if filters.group_by == key %} selected{% endif %}>按{{ name }}</option>{% endfor %}</select></label>
       <label>年級<select name="grade"><option value="">全部</option>{% for key, name in grades.items() %}<option value="{{ key }}"{% if filters.grade == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if filters.class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      <label>入學學年度<select name="cohort"><option value="">全部</option>{% for year in cohorts %}<option value="{{ year }}"{% if filters.cohort == year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+      {# 12-02 篩選連動：年級 → 入學學年度 → 班級（畫面照原本順序：班級在學年度前面，讓兩個都被改回時說明都留著）；上層改了，下一層只留成立的選項（filter-cascade.js） #}
+      <label>班級<select name="class_name" data-cascade-parent="grade cohort"><option value="">全部</option>{% for option in class_options %}<option value="{{ option.value }}"{% if option.grades %} data-p-grade="{{ option.grades|join('|') }}"{% endif %}{% if option.cohorts %} data-p-cohort="{{ option.cohorts|join('|') }}"{% endif %}{% if filters.class_name == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+      <label>入學學年度<select name="cohort" data-cascade-parent="grade"><option value="">全部</option>{% for item in cohorts %}<option value="{{ item.year }}" data-p-grade="{{ item.grade }}"{% if filters.cohort == item.year %} selected{% endif %}>{{ item.year }}</option>{% endfor %}</select></label>
       <button class="button" type="submit">篩選</button>
     </form>
   </section>
+  <script>
+    (function () {
+      var button = document.querySelector("[data-meeting-filter-toggle]");
+      var form = document.getElementById("meeting-filter");
+      if (!button || !form) return;
+      button.addEventListener("click", function () {
+        var open = form.hasAttribute("data-collapsed");
+        form.toggleAttribute("data-collapsed", !open);
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) { var first = form.querySelector("select"); if (first) first.focus({ preventScroll: true }); }
+      });
+    })();
+  </script>
+  {% include "partials/meeting_charts.html" %}
   <section class="work-panel" data-tour="每列一個分組的比率與預警；點數字看是哪些學生。" data-tour-order="2">
     <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（主任關閉了你的「查看全年級學生」權限）。{% endif %}</p>
     <div class="table-wrap">

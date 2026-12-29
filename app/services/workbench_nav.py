@@ -13,6 +13,8 @@ from app.services.package_service import latest_review
 STAGES = [("gap", "① 備齊資料"), ("bio", "② 寫自傳"), ("preview", "③ 預覽 A4"), ("send", "④ 送審與下載")]
 
 
+# 讀寫的資料表：招生規則版本、學生升學目標
+# 功能 S-57、S-63、S-64、S-65、S-66、S-67、S-68｜共用程式
 def schools(student, current_id=None):
     """優先列二技正式志願，其他目標沿用加入順序。專五上以前只是目標校系，不寫「第幾志願」（11-26）。"""
     from app.services import student_rules
@@ -24,6 +26,8 @@ def schools(student, current_id=None):
             for row, rank in target_preferences.display_rows(student)]
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果
+# 功能 S-57、S-63、S-64、S-65、S-66、S-67、S-68｜共用程式
 def stages(student, program):
     """固定四個階段的連結與狀態。"""
     gap = analyze_gap(student, program)
@@ -59,6 +63,7 @@ def stages(student, program):
     return [{"key": key, "label": label, "url": urls[key], "state": state[key]} for key, label in STAGES]
 
 
+# 功能 S-57、S-63、S-66、S-67、S-68｜共用程式
 def next_stage(stage_list, current_key):
     """目前階段之後第一個還沒完成的階段；都完成或已是最後一個回傳 None。"""
     keys = [s["key"] for s in stage_list]

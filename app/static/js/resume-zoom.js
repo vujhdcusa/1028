@@ -12,6 +12,7 @@
   if (!paper) return;
   var root = document.documentElement;
   var side = form.querySelector("[data-side]");
+  var narrow = window.matchMedia("(max-width: 899px)");   // 和 resume-phone.css 的窄版寬度一致
 
   // A4 紙寬（210mm）換成像素
   var probe = document.createElement("div");
@@ -27,25 +28,46 @@
 
   var bar = document.createElement("div");
   bar.className = "rz-zoom-bar"; bar.hidden = true;
-  bar.innerHTML = '<span class="rz-zoom-bar__hint" data-rz-zoom-hint>兩指張開放大、捏合縮小；連點兩下回到一頁寬</span><button type="button" class="rz-zoom-done" data-rz-zoom-exit>完成</button>';
+  // 2026-12-01 使用者：「切成三步很麻煩」——窄畫面一進來就是放大編輯，工具列直接放「儲存草稿」「下載 Word」（在表單裡，照原本的送出流程）；
+  // 「完成」只在寬畫面出現（窄畫面沒有三步可以回去）。專五唯讀、專四前試填沒有「儲存草稿」。
+  var canSave = !!form.querySelector('button[name="action"][value="save"]');
+  var canCloud = !!form.querySelector('button[name="action"][value="cloud"]');
+  var hintText = canSave ? "兩指張開放大、捏合縮小；連點兩下回到一頁寬" : "這裡不會存檔，可以下載 Word 看看；兩指可縮放";
+  bar.innerHTML = '<span class="rz-zoom-bar__hint" data-rz-zoom-hint>' + hintText + '</span>' +
+    (canSave ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="save">儲存草稿</button>' : '') +
+    // 12-03 使用者：「雲端可以登入，但是實習履歷上傳的按鈕勒」——窄畫面一進來就是全頁，原本的「存到我的雲端」被蓋住，這裡補一顆
+    (canCloud ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存雲端</button>' : '') +
+    '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="download">下載 Word</button>' +
+    '<a class="rz-zoom-done rz-zoom-phone rz-zoom-leave" href="/student/dashboard" data-rz-zoom-leave aria-label="離開實習履歷">←<span class="rz-zoom-leave__text">&nbsp;離開</span></a>' +
+    // 12-01 使用者：「像備審一樣有退出全頁預覽、也有打開的功能」→ 手機也看得到「退出全頁」，退出後用紙上方的「放大編輯」再打開
+    '<button type="button" class="rz-zoom-done rz-zoom-exit" data-rz-zoom-exit>退出全頁</button>';
   layout.appendChild(bar);
   var hint = bar.querySelector("[data-rz-zoom-hint]");
+  // 12-01 使用者：「應該要加一個可以放大的功能」——兩指縮放以外，右下角放「－ 100% ＋」按鈕（電腦、手機都能按）
+  var steps = document.createElement("div");
+  steps.className = "rz-zoom-steps"; steps.hidden = true;
+  steps.setAttribute("role", "group"); steps.setAttribute("aria-label", "縮放");
+  steps.innerHTML = '<button type="button" data-rz-zoom-step="-1" aria-label="縮小">－</button>' +
+    '<button type="button" class="rz-zoom-steps__pct" data-rz-zoom-fit title="回到一頁寬">100%</button>' +
+    '<button type="button" data-rz-zoom-step="1" aria-label="放大">＋</button>';
+  layout.appendChild(steps);
+  var pct = steps.querySelector(".rz-zoom-steps__pct");
 
   var on = false, scale = 1, fit = 1, hintTimer = 0;
   var PADX = 12, PADY = 64;  // 和 resume-zoom.css 的 .rz-layout padding 一致
   function fitScale() { return Math.max(0.2, (layout.clientWidth - PADX * 2) / (parseFloat(paper.style.width) || pageW + 4)); }
   function clamp(z) { return Math.min(fit * 4, Math.max(fit * 0.6, z)); }
-  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); }
+  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); paper.style.setProperty("--rz-scale", z.toFixed(4)); if (pct) pct.textContent = Math.round(z / fit * 100) + "%"; }
   function showPercent() {
     hint.textContent = Math.round(scale / fit * 100) + "%";
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(function () { hint.textContent = "兩指張開放大、捏合縮小"; }, 900);
+    hintTimer = setTimeout(function () { hint.textContent = hintText; }, 900);
   }
 
   function enter() {
     on = true;
     root.classList.add("rz-zoom-on");
-    bar.hidden = false;
+    bar.hidden = false; steps.hidden = false;
     // 紙寬固定成「A4＋紙自己的內距與框線」，不讓裡面的長內容把紙撐寬
     var cs = getComputedStyle(paper);
     var extra = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce(function (n, k) { return n + (parseFloat(cs[k]) || 0); }, 0);
@@ -58,16 +80,44 @@
   function exit() {
     on = false;
     root.classList.remove("rz-zoom-on");
-    bar.hidden = true;
+    bar.hidden = true; steps.hidden = true;
     paper.style.zoom = ""; paper.style.width = "";
     window.dispatchEvent(new Event("resize"));  // 讓一般模式的等比例縮小重新算
     openBtn.focus({ preventScroll: true });
   }
   openBtn.addEventListener("click", enter);
   bar.querySelector("[data-rz-zoom-exit]").addEventListener("click", exit);
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && on && !(side && side.classList.contains("is-open"))) exit();
+  steps.addEventListener("click", function (event) {
+    var box = layout.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    var step = event.target.closest("[data-rz-zoom-step]");
+    if (step) { zoomAt(scale * (step.getAttribute("data-rz-zoom-step") === "1" ? 1.25 : 0.8), cx, cy); return; }
+    if (event.target.closest("[data-rz-zoom-fit]")) { apply(fit); layout.scrollLeft = 0; }
   });
+  // 12-28 測試報告 F039：A4 縮到手機寬時，選項只有 6px、輸入格只有 19px 高，手指按不準
+  // → 點在格子附近（22px 以內，等於 44px 的可點範圍）就當作點到最近的那一格
+  paper.addEventListener("click", function (event) {
+    if (!on || !narrow.matches || event.target.closest("a, button, input, select, textarea, label, [contenteditable]")) return;
+    var best = null, near = 22;
+    paper.querySelectorAll("input:not([type=hidden]):not([type=file]):not(:disabled), select:not(:disabled), textarea:not(:disabled)").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var dx = Math.max(r.left - event.clientX, 0, event.clientX - r.right), dy = Math.max(r.top - event.clientY, 0, event.clientY - r.bottom);
+      var d = Math.hypot(dx, dy);
+      if (d <= near) { near = d; best = el; }
+    });
+    if (!best) return;
+    if (best.type === "radio" || best.type === "checkbox") best.click(); else best.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && on && !narrow.matches && !(side && side.classList.contains("is-open"))) exit();
+  });
+  // 窄畫面一進來就放大編輯；轉成寬畫面時退出（轉回窄畫面再進來）
+  function follow() {
+    if (narrow.matches && !on) enter();
+    else if (!narrow.matches && on) exit();
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", follow); else narrow.addListener(follow);
+  follow();
   window.addEventListener("resize", function () {
     if (!on) return;
     var ratio = scale / fit;

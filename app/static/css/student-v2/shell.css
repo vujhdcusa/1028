@@ -109,6 +109,8 @@
 }
 [data-ui="student-v2"] .account-menu__panel[hidden] { display: none; }
 [data-ui="student-v2"] body:has(.account-menu__panel:not([hidden])) .tour-invite { visibility: hidden; }
+/* 12-01 使用者手機截圖：首頁「先新增一筆學習資料，就能開始整理自傳。」透過玻璃選單疊在「修改密碼」和「怎麼操作」中間；選單打開時一起藏起來 */
+body:has(.account-menu__panel:not([hidden])) .desk-action-tip { visibility: hidden !important; }
 @keyframes sv2-grow { from { opacity: 0; transform: scale(.15); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 [data-ui="student-v2"] .account-menu__who { border-color: var(--line); }
 [data-ui="student-v2"] .account-menu__item { border-radius: 10px; color: var(--ink); }
@@ -135,14 +137,15 @@
   position: absolute; top: 0; transform: translateX(-50%); padding: 2px 0; border: 0; background: none;
   font: inherit; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; color: var(--soft); cursor: pointer; white-space: nowrap;
 }
+[data-ui="student-v2"] .sv2-sld__ticks button::after { content: ""; position: absolute; inset: -10px -4px -2px; }  /* 12-28 F038：字不變大，只把可點範圍放大 */
 [data-ui="student-v2"] .sv2-sld__ticks button:first-child { transform: none; }
 [data-ui="student-v2"] .sv2-sld__ticks button:last-child { transform: translateX(-100%); }
 [data-ui="student-v2"] .sv2-sld__ticks button.is-default { color: var(--accent); }
 [data-ui="student-v2"] .sv2-sld__ticks button.is-on { color: var(--ink); }
 [data-ui="student-v2"] .sv2-sld input[type="range"] {
-  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 6px; margin: 14px 0 0; padding: 0;  /* 圓點 22px 往上凸 8px，留 14px 才不會壓到刻度字 */
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: -5px 0 -19px; padding: 0;  /* 12-28 測試報告 F038：可點範圍 44px 高，看到的軌道仍是 6px（畫在正中間），位置和原本一樣 */
   border: 0; border-radius: 99px; cursor: pointer; box-shadow: none;
-  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--p, 50%) 100% no-repeat, var(--line);
+  background: linear-gradient(var(--accent), var(--accent)) 0 50% / var(--p, 50%) 6px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 6px no-repeat;
 }
 [data-ui="student-v2"] .sv2-sld input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #faf6f0; border: 0;
@@ -236,6 +239,9 @@
 /* 按鈕三級（2026-11-25 參考蘋果人機介面：主要＝實心、次要＝淡色底、第三＝外框），一眼分得出「哪個最重要」 */
 [data-ui="student-v2"] .button--line { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 [data-ui="student-v2"] .button--quiet { background: var(--card); color: var(--ink); border-color: var(--line); }
+/* 12-02 使用者：管理後台的 .button--quiet 被上一行填成卡片底色（深色模式是 rgb(40,35,30)，看起來像實心深色按鈕）；
+   管理員頁面回到 design-system.css 的透明底，只限管理員，其他角色不變 */
+[data-ui="student-v2"][data-staff-ui="admin"] .button--quiet { background: transparent; }
 [data-ui="student-v2"] .button--line:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: none; }
 [data-ui="student-v2"] .button--quiet:hover { border-color: var(--accent); box-shadow: none; }
 

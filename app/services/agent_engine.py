@@ -33,10 +33,12 @@ def taipei_time(value, pattern="%Y-%m-%d %H:%M"):
     return value.astimezone(TAIPEI).strftime(pattern)
 
 
+# 功能 A-07、S-53｜共用程式
 class ToolError(Exception):
     """工具拒絕這次呼叫（參數錯、沒有權限）。訊息是給人看的中文。"""
 
 
+# 功能 A-07、S-53｜共用程式
 @dataclass
 class Tool:
     name: str
@@ -56,6 +58,8 @@ class Tool:
         return declaration
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、S-53｜共用程式
 class AiDecider:
     """請 Gemini 決定下一步：回傳 {"tool", "args"} 或 {"finish": 總結}。chat 可換成假的（測試用）。"""
 
@@ -75,7 +79,15 @@ class AiDecider:
             contents.append({"role": "user", "parts": [
                 {"functionResponse": {"name": step["tool"], "response": {"result": step["result"]}}}]})
         chat = self.chat or gemini_client.chat
-        content = chat(contents, [tool.declaration() for tool in tools], self.instruction)
+        import json as _json
+        import time
+        began, sent = time.monotonic(), len(self.instruction) + len(_json.dumps(contents, ensure_ascii=False, default=str))
+        try:
+            content = chat(contents, [tool.declaration() for tool in tools], self.instruction)
+        except Exception:
+            ai_gateway.record_use(self.feature, "gemini", sent, time.monotonic() - began, False)
+            raise
+        ai_gateway.record_use(self.feature, "gemini", sent, time.monotonic() - began, True)
         parts = content.get("parts", [])
         calls = [part for part in parts if "functionCall" in part]
         if calls:  # 一次只執行第一個工具，結果交回後再讓 AI 決定；送回時也只留這一個呼叫
@@ -91,6 +103,8 @@ DECISION_SCHEMA = {"type": "object", "properties": {
     "tool": {"type": "string"}, "args": {"type": "object"}, "finish": {"type": "string"}}}
 
 
+# 讀寫的資料表：學生基本資料、系統設定、使用者帳號
+# 功能 A-07、S-53｜共用程式
 class GatewayDecider:
     """不靠 Gemini 的工具呼叫格式：把工具清單和目前進度寫成文字，請「AI 設定」裡的任一家 AI（Gemini、OpenAI 相容、
     Anthropic、本機 Ollama、ChatGPT 桌面版）用 JSON 回答下一步（11-27 使用者：之前提的那幾種都要能用）。
@@ -122,7 +136,8 @@ class GatewayDecider:
                   "做過的步驟不要再做一次，資料夠了就結束。")
         known = self.known if self.known is not None else known_identities()
         ai_gateway.require(self.feature)  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
-        result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
+        with ai_gateway.counting_as(self.feature):     # 用量記在這個功能底下
+            result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
         if not isinstance(result, dict):
             raise AIUnavailable("AI 沒有給出下一步。")
         finish = str(result.get("finish") or "").strip()
@@ -140,6 +155,8 @@ class GatewayDecider:
         raise AIUnavailable("AI 回的下一步不在工具清單裡。")
 
 
+# 讀寫的資料表：學生基本資料、系統設定、使用者帳號
+# 功能 A-07、S-53｜共用程式
 def pick_decider(instruction, chat=None, feature="agent_patrol"):
     """選誰來決定下一步：有 Gemini（或測試給了假的 chat）用原生工具呼叫；沒有 Gemini 但「AI 設定」開了其他 AI，
     用 GatewayDecider；都沒有回傳 None（固定流程）。feature 是呼叫情境的開關代號（G-F1）。"""
@@ -173,6 +190,8 @@ def _execute(tools, name, args):
         return {"error": "工具參數不正確。"}
 
 
+# 讀寫的資料表：AI 代理工作
+# 功能 A-07、S-53｜共用程式
 def start_task(task_type, requester, target_type=None, target_id=None):
     """先建立一筆執行中的紀錄，回傳編號；畫面可以馬上打開，邊執行邊看進度。"""
     task = AgentTask(task_type=task_type, requester_id=requester.id, target_type=target_type, target_id=target_id,
@@ -183,6 +202,8 @@ def start_task(task_type, requester, target_type=None, target_id=None):
     return task.id
 
 
+# 讀寫的資料表：AI 代理工作
+# 功能 S-53、S-54｜共用程式
 def fail_task(task_id, message):
     """背景執行出錯時記下來，畫面才不會一直顯示「執行中」。"""
     task = db.session.get(AgentTask, task_id)
@@ -197,6 +218,8 @@ STALE_AFTER = timedelta(minutes=5)  # 一次執行通常 1 分鐘內；超過就
 INTERRUPTED = "這次執行被中斷了（網站重新啟動或等太久），請再按一次「再請小助手規劃一次」。"
 
 
+# 讀寫的資料表：AI 代理工作
+# 功能 S-53、S-54｜共用程式
 def expire_if_stale(task):
     """背景執行的那條執行緒在網站重開時就不見了，紀錄會永遠停在「執行中」；超過時間改記成失敗。"""
     started = task.started_at
@@ -210,6 +233,8 @@ def expire_if_stale(task):
     return task
 
 
+# 讀寫的資料表：AI 代理工作
+# 功能 S-54｜共用程式
 def progress(task):
     """給畫面輪詢用：目前在做什麼、做完哪些步驟。不含工具交回給 AI 的完整資料。"""
     task = expire_if_stale(task)
@@ -230,6 +255,8 @@ def _save_progress(task_id, mode, steps, phase, current_tool=None):
     db.session.commit()
 
 
+# 讀寫的資料表：AI 代理工作
+# 功能 A-07、S-53｜共用程式
 def run(*, task_type, goal, tools, requester, decide, fallback, max_steps=6, target_type=None, target_id=None,
         task_id=None):
     """執行一次 Agent。decide 是 AI（None 表示直接走固定流程）；fallback 是固定流程。

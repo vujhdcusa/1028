@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import AutobiographyComment, Notification
 from app.services import audit_service, autobiography_service
@@ -17,6 +18,7 @@ from app.services import audit_service, autobiography_service
 MAX_LENGTH = 2000
 
 
+# 功能 S-70、T-18、T-19、T-22｜共用程式
 class CommentError(ValueError):
     """註解內容不合規定；訊息是給使用者看的中文。"""
 
@@ -30,6 +32,8 @@ def _clean(text):
     return text
 
 
+# 讀寫的資料表：自傳段落意見、學習歷程產出
+# 功能 S-66、S-67、T-18、T-19｜共用程式
 def threads(student, program, paragraphs):
     """依段落整理註解串：回傳 (各段的註解串清單, 對不上目前段落的舊註解串)。
 
@@ -62,6 +66,8 @@ def threads(student, program, paragraphs):
     return by_paragraph, orphans
 
 
+# 讀寫的資料表：自傳段落意見
+# 功能 S-63、S-66、S-67、T-19｜共用程式
 def portfolio_feedback(student, program):
     """頁面建議使用負數識別碼，與既有段落索引分開。"""
     grouped = {}
@@ -76,6 +82,9 @@ def portfolio_feedback(student, program):
     return grouped
 
 
+# 導師在學生備審 A4 某一頁加留言
+# 讀寫的資料表：自傳段落意見、通知
+# 功能 T-19｜共用程式
 def add_portfolio_feedback(teacher, student, output, page_key, title, anchor, text):
     text = _clean(text)
     program_id = output.content_json["program_id"]
@@ -85,12 +94,14 @@ def add_portfolio_feedback(teacher, student, output, page_key, title, anchor, te
     ))
     db.session.add(Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name}老師在備審「{title}」留下建議。"[:255],
+        message=f"{with_title(teacher.display_name)}在備審「{title}」留下建議。"[:255],
         link=url_for("student.autobiography", program_id=program_id, _anchor=anchor),
     ))
     db.session.commit()
 
 
+# 讀寫的資料表：自傳段落意見
+# 功能 T-10｜共用程式
 def open_count(student, program):
     """還沒處理的註解串數（給導師頁、學生頁的小標示）。"""
     return AutobiographyComment.query.filter_by(student_id=student.id, program_id=program.id,
@@ -106,6 +117,8 @@ def _teacher_link(student_id, program_id, paragraph):
                    _anchor=f"paragraph-{paragraph}")
 
 
+# 讀寫的資料表：操作稽核紀錄、自傳段落意見、通知
+# 功能 T-18｜共用程式
 def add_comment(teacher, student, output, paragraph, text):
     """導師在某一版的某一段新增註解，並通知學生。"""
     text = _clean(text)
@@ -120,7 +133,7 @@ def add_comment(teacher, student, output, paragraph, text):
     title = paragraphs[paragraph].get("title") or f"第 {paragraph + 1} 段"
     db.session.add(Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name}老師在你的自傳「{title}」留下註解，請查看。"[:255],
+        message=f"{with_title(teacher.display_name)}在你的自傳「{title}」留下註解，請查看。"[:255],
         link=_student_link(program_id, paragraph),
     ))
     audit_service.record(teacher, "autobiography.comment", "autobiography_comment", comment.id,
@@ -129,6 +142,8 @@ def add_comment(teacher, student, output, paragraph, text):
     return comment
 
 
+# 讀寫的資料表：操作稽核紀錄、自傳段落意見、通知
+# 功能 S-70、T-22｜共用程式
 def reply(actor, comment, text, notify_teacher=None):
     """回覆一則註解。學生回覆時通知留註解的導師（notify_teacher 由路由確認仍有權限才傳進來）；
     導師回覆時通知學生。"""
@@ -147,7 +162,7 @@ def reply(actor, comment, text, notify_teacher=None):
     elif actor.role == "teacher":
         db.session.add(Notification(
             recipient_id=comment.student_id,
-            message=f"{actor.display_name}老師回覆了自傳段落註解。"[:255],
+            message=f"{with_title(actor.display_name)}回覆了自傳段落註解。"[:255],
             link=_student_link(comment.program_id, comment.paragraph),
         ))
     audit_service.record(actor, "autobiography.comment_reply", "autobiography_comment", comment.id,
@@ -156,6 +171,8 @@ def reply(actor, comment, text, notify_teacher=None):
     return row
 
 
+# 讀寫的資料表：操作稽核紀錄
+# 功能 S-70、T-22｜共用程式
 def set_resolved(actor, comment, resolved):
     """標記已處理，或改回待處理；誰、什麼時候標的都留著。"""
     if resolved:

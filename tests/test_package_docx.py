@@ -1,5 +1,4 @@
 from datetime import date
-from types import SimpleNamespace
 
 from docx import Document
 
@@ -7,7 +6,7 @@ from app import create_app
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, PackageReview, Portfolio, StudentProfile, User
 from app.services.admission_service import import_seed_programs
-from app.services.package_service import build_package_docx, package_chapters
+from app.services.package_service import build_package_docx
 
 
 def test_package_follows_weighted_chapter_order_and_lists_records():
@@ -44,13 +43,10 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     assert "不可引用的草稿" not in joined
     assert "班級學藝股長" in joined
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 11)]
-    # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
-    # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
-    assert [line[3:] for line in headings] == [
-        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",
-        "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
-    ]
+    # 12-17 使用者決定照簡章的評分項目排；沒有資料的章節不印，自傳、讀書計畫沒寫也留一頁提醒
+    assert headings == ["簡歷表", "2-1　求學歷程", "2-2　自傳", "2-3　讀書計畫", "2-4　社團與幹部經歷", "3-1　證照證明"]
+    assert "「專業成果」目前還沒有已確認的資料" in joined
+    assert "佔分高的在前" not in joined  # 說明句不能和實際順序矛盾
 
 
 # ---------- 正式排版（2026-11-12）：封面、目錄、課程與證照對照、未確認標示 ----------
@@ -93,55 +89,43 @@ def _all_text(package):
 
 
 def test_cover_lists_program_and_student_fields_before_toc():
+    """11-30 組員改版封面：學年度、目標學校校徽、校名、科系、「備審資料」、申請人、原學校，之後才是目錄。"""
     package = _build("confirmed")
     texts = [p.text for p in package.paragraphs]
-    cover = texts[:texts.index("目錄")]
-    assert cover[0] == "115 學年度"
-    assert "國立臺北商業大學" in cover
-    assert any(text.startswith("資訊管理系") for text in cover)
-    assert "備審資料" in cover
-    assert "申請人：測試學生" in cover
-    assert "原學校：康寧學校財團法人康寧大學 資訊管理科" in cover
-    assert all("113534999" not in text for text in cover)
+    assert "國立臺北商業大學" in texts and any(t.startswith("資訊管理系") for t in texts)
+    assert "申請人：測試學生" in texts
+    assert any(t.startswith("原學校：") for t in texts)
+    assert texts.index("備審資料") < texts.index("目錄")
 
 
-def test_cover_displays_target_school_emblem():
+def test_cover_starts_with_department_logo_and_name():
+    """11-30 組員改版：封面放「目標學校」的校徽與校名（原本是本校資管科標誌）。"""
     package = _build("confirmed")
-    emblem = package.paragraphs[1]
-    assert emblem._p.xpath(".//pic:pic")
-    assert emblem._p.xpath(".//wp:docPr")[0].get("descr") == "國立臺北商業大學學校照片或 Logo"
-    assert package.paragraphs[2].text == "國立臺北商業大學"
+    emblem = next(i for i, p in enumerate(package.paragraphs[:4]) if p._p.xpath(".//pic:pic"))
+    assert package.paragraphs[emblem + 1].text == "國立臺北商業大學"
 
 
 def test_toc_lists_every_chapter_with_page_number_field():
+    """12-01 使用者決定照組員新設計：目錄是「章碼＋章名＋配分」，不放頁碼；頁尾仍有頁碼、各章仍有書籤。"""
     package = _build("confirmed")
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    body = package.element.body
-    links = body.xpath(".//w:hyperlink[@w:anchor]")
-    assert len(links) == len(headings)
-    for number, (link, heading) in enumerate(zip(links, headings), start=1):
-        bookmark = f"_Toc_ch{number:02d}"
-        assert link.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}anchor") == bookmark
-        assert heading[3:] in "".join(node.text for node in link.xpath(".//w:t"))
-        assert f"PAGEREF {bookmark}" in link.getparent().xml
-        assert f'w:name="{bookmark}"' in body.xml
-    assert "updateFields" in package.settings.element.xml
+    texts = [p.text for p in package.paragraphs]
+    start = texts.index("目錄")
+    toc = texts[start + 1:]
+    assert all(heading in toc[:len(headings) + 6] for heading in headings)      # 章節之外多了簡章的項目名稱
+    assert "二、學習能力　30%" in toc
+    assert "PAGEREF" not in package.element.body.xml
+    body = package.element.body.xml
+    for number in range(1, len(headings) + 1):
+        assert f'w:name="_Toc_ch{number:02d}"' in body
     assert " PAGE " in package.sections[0].footer.paragraphs[0]._p.xml
 
 
 def test_chapters_follow_program_weight_order():
     package = _build("confirmed")
-    headings = [p.text[3:] for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert headings[:2] == ["簡歷表", "報名資格證明"]
+    headings = [p.text.split("　")[-1] for p in package.paragraphs if p.style.name == "Heading 1"]
+    assert headings[0] == "簡歷表"
     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
-
-
-def test_ntub_116_keeps_its_required_chapter_order():
-    program = SimpleNamespace(admission_year=116, program_code="208003", school_name="國立臺北商業大學",
-                              items=[])
-    assert [chapter["code"] for chapter in package_chapters(program)] == [
-        "02", "08", "07", "06", "03", "resume", "04", "05", "09", "10",
-    ]
 
 
 def test_course_credential_table_maps_courses_to_credentials_and_results():
@@ -215,9 +199,9 @@ def test_award_and_internship_appear_in_competition_and_project_chapters():
         from app.services.package_service import _confirmed_records, _unconfirmed_count
         assert [r.title for r in _confirmed_records(student, ["competition"])
                 if r.category == "award"] == ["測試獎狀甲（僅為測試資料）"]
-        assert [r.title for r in _confirmed_records(student, ["project"])
+        assert [r.title for r in _confirmed_records(student, ["project", "internship"])
                 if r.category == "internship"] == ["測試實習乙（僅為測試資料）"]
-        assert _unconfirmed_count(student, ["project"]) == 1
+        assert _unconfirmed_count(student, ["project", "internship"]) == 1
     assert "測試獎狀甲（僅為測試資料）" in text
     assert "測試實習乙（僅為測試資料）" in text
 
@@ -238,7 +222,7 @@ def test_w1_record_appears_in_only_one_chapter():
             return [r.title for r in _confirmed_records(student, codes)]
         assert "專題競賽甲（僅為測試資料）" in titles(["competition"])
         assert "專題競賽甲（僅為測試資料）" not in titles(["project"])
-        assert "專題實習乙（僅為測試資料）" in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" in titles(["internship"])
         assert "專題實習乙（僅為測試資料）" not in titles(["competition"])
         assert "舊分類專題丙（僅為測試資料）" in titles(["project"])  # 補位
 

@@ -15,6 +15,7 @@ import csv
 import io
 import json
 import re
+from difflib import SequenceMatcher
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
@@ -63,6 +64,7 @@ def _rules():
     return json.loads(RULES_FILE.read_text(encoding="utf-8"))
 
 
+# 功能 S-06、S-07｜共用程式
 def classify(reason):
     """依設定檔的關鍵字分類；比不到回傳 None。"""
     for rule in _rules()["rules"]:
@@ -71,26 +73,49 @@ def classify(reason):
     return None
 
 
+# 功能 S-06、S-07｜共用程式
 def is_default_off(reason):
     """出席表現類（例如全勤）：匯入時預設不勾選。"""
     return any(all(word in reason for word in rule["keywords"]) for rule in _rules().get("default_off", []))
 
 
-def parse_semester(reason):
-    """「1141學期…」「111(1)…」「111（1）…」「111-1…」→ (114, 1)；讀不到回傳 (None, None)。"""
-    match = re.match(r"\s*(\d{3})([12])", reason or "")  # 1141學期…
+# 功能 S-06、S-07｜共用程式
+def parse_semester(reason, date=None):
+    """「1141學期…」「111(1)…」「111（1）…」「111-1…」→ (114, 1)。
+
+    12-03 使用者：有幾筆判斷不出來。學期代號不一定在最前面（例如「參加111(1)通識中心…」），所以開頭比不到再往句子裡找；
+    事由完全沒寫學期時，用獎懲日期推：8 月到隔年 1 月是上學期、2 月到 7 月是下學期。都讀不到才回傳 (None, None)。
+    """
+    text = reason or ""
+    match = re.match(r"\s*(\d{3})([12])", text)  # 1141學期…
     if not match:
-        match = re.match(r"\s*(\d{3})\s*[(（\-－]\s*([12])\s*[)）]?", reason or "")  # 111(1)、111-1
+        match = re.match(r"\s*(\d{3})\s*[(（\-－]\s*([12])\s*[)）]?", text)  # 111(1)、111-1
     if not match:
-        return None, None
-    return int(match.group(1)), int(match.group(2))
+        match = (re.search(r"(?<!\d)(\d{3})\s*[(（]\s*([12])\s*[)）]", text)      # …111(1)…
+                 or re.search(r"(?<!\d)(\d{3})([12])學期", text)                 # …1112學期…
+                 or re.search(r"(?<!\d)(\d{3})\s*[\-－]\s*([12])(?!\d)", text))  # …111-1…
+    if match and 90 <= int(match.group(1)) <= 150:  # 民國學年度的合理範圍；「2021全國競賽」這種西元年不算
+        return int(match.group(1)), int(match.group(2))
+    day = re.match(r"\s*(\d{4})[/.-](\d{1,2})[/.-]\d{1,2}", date or "")
+    if day:
+        year, month = int(day.group(1)), int(day.group(2))
+        if 1 <= month <= 12 and year > 1911:
+            if month >= 8:
+                return year - 1911, 1      # 8～12 月：這個學年度的上學期
+            if month == 1:
+                return year - 1912, 1      # 1 月還在上學期
+            return year - 1912, 2          # 2～7 月：下學期
+    return None, None
 
 
+# 功能 S-06、S-07｜共用程式
 def record_key(*parts):
     """同一列獎懲記錄的指紋，用來防止重複匯入（不看學生之後怎麼改事由）。"""
     return sha256("|".join(str(part) for part in parts).encode("utf-8")).hexdigest()
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-06｜共用程式
 def extract_rows(file_path, display_name, known=()):
     """請 AI 逐列讀出。回傳 (rows, warnings)；沒有 AI 時 rows 是空的。
 
@@ -114,6 +139,7 @@ def extract_rows(file_path, display_name, known=()):
     return result.get("rows") or [], []
 
 
+# 功能 S-06、S-07｜共用程式
 def build_draft(rows, warnings=None):
     """整理成確認頁要用的資料：獎勵給學生勾選，懲處另外保存，已銷過的獎勵略過。"""
     rewards = set(_rules()["rewards"])
@@ -128,7 +154,7 @@ def build_draft(rows, warnings=None):
             continue
         date = (row.get("date") or "").strip()
         count = row.get("count") or 1
-        school_year, semester = parse_semester(reason)
+        school_year, semester = parse_semester(reason, date)
 
         if name not in rewards:
             # 懲處：照實保存（含銷過欄原文），不進活動與經歷
@@ -144,8 +170,13 @@ def build_draft(rows, warnings=None):
 
         ai_category = row.get("category")
         category = classify(reason) or (ai_category if ai_category in AWARD_CATEGORIES else "")
+        if not category and "award" in AWARD_CATEGORIES:
+            # 12-03 使用者：判斷不出來的列原本顯示「請選擇」，看起來像壞掉。頁面本來就說「沒選的先放在獎狀」，
+            # 所以直接預選「獎狀」，學生可以改；全勤那類仍然預設不勾選。
+            category = "award"
         draft.append({
             "key": record_key("reward", date, name, count, reason),
+            "date": date, "name": name, "count": count,
             "reason": reason,
             "category": category,
             "school_year": school_year or "",
@@ -168,9 +199,79 @@ def build_draft(rows, warnings=None):
     return {"rows": draft, "punishments": punishments, "warnings": warnings}
 
 
+SIMILAR = 0.8   # 事由相似到這個程度，就請學生確認是不是同一筆
+
+
+def _plain(text):
+    """比對用：去空白、標點，簡體讀法轉正體。"""
+    from app.services.screenshot_reader import clean
+    return re.sub(r"[\W_]+", "", clean(text))
+
+
+def _record_facts(record):
+    """已匯入那一筆的日期、名稱、數量。12-17 以前的獎勵沒有另外存，從當時寫進經歷的「日期 名稱N次」讀回來。"""
+    if record.date or record.name:
+        return record.date, record.name, record.count
+    from app.extensions import db
+    from app.models import Portfolio
+    portfolio = db.session.get(Portfolio, record.portfolio_id) if record.portfolio_id else None
+    match = re.match(r"(\S+) (\D+)(\d+)次$", (portfolio.description or "").strip()) if portfolio else None
+    return (match[1], match[2], int(match[3])) if match else (None, None, None)
+
+
+# 功能 S-07｜共用程式
+def find_known(records, item, record_type, from_image):
+    """找出已經匯入過的同一筆。回傳 (record, "same"｜"similar") 或 (None, "")。
+
+    貼上的文字是學校原文，指紋相同才算同一筆；截圖可能讀錯一兩個字，
+    所以這次或上次是截圖讀的，就改看日期、名稱、數量相同而且事由很像（12-17 使用者決定）。
+    """
+    for record in records:
+        if record.record_type == record_type and record.record_key == item["key"]:
+            return record, "same"
+    facts = (item.get("date"), item.get("name"), item.get("count"))
+    best, best_ratio = None, 0
+    for record in records:
+        if record.record_type != record_type or not all(facts) or _record_facts(record) != facts:
+            continue
+        if not from_image and not record_from_image(record):
+            continue
+        if record_type == "punishment" and re.findall(r"\d", record.reason) != re.findall(r"\d", item["reason"]):
+            continue   # 懲處學生不能自己勾，數字不同就當成不同筆，寧可多存也不要漏
+        ratio = SequenceMatcher(None, _plain(record.reason), _plain(item["reason"])).ratio()
+        if ratio > best_ratio:
+            best, best_ratio = record, ratio
+    if best is None or best_ratio < SIMILAR:
+        return None, ""
+    return best, "same" if best_ratio == 1 else "similar"
+
+
+def record_from_image(record):
+    from app.extensions import db
+    from app.models import SourceDocument
+    document = db.session.get(SourceDocument, record.source_document_id) if record.source_document_id else None
+    return bool(document and document.extraction and document.extraction.provider in ("rapidocr", "gemini"))
+
+
+# 功能 S-07｜共用程式
+def mark_known(draft, records, from_image):
+    """核對頁用：標出之前匯入過的列，並預設不勾選；學生覺得是不同筆可以自己勾回來。"""
+    rows = []
+    for row in draft.get("rows") or []:
+        record, kind = find_known(records, row, "reward", from_image)
+        rows.append({**row, "known": kind, "known_reason": record.reason, "include": False} if record else row)
+    punishments = []
+    for item in draft.get("punishments") or []:
+        record, kind = find_known(records, item, "punishment", from_image)
+        update = bool(record and item.get("revoked") and item["revoked"] != record.revoked)
+        punishments.append({**item, "known": kind, "will_update": update})
+    return rows, punishments
+
+
 PASTE_HEADER = ["學號", "姓名", "獎懲日期", "獎懲名稱", "數量", "獎懲事由", "銷過"]
 
 
+# 功能 S-07｜共用程式
 def parse_pasted_table(text, student_no):
     """讀取從學校網頁「查歷年獎懲」複製貼上的表格（Tab 分隔、含表頭）；不送 AI，全部在本機處理。
 

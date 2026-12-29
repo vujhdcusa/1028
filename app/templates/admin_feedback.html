@@ -1,0 +1,44 @@
+{# 功能 A-34 使用者回報｜畫面
+   誰會看到：系統管理員
+   網址：/admin/feedback
+   程式在：app/routes/feedback.py 的 admin_list()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 使用者回報（2026-12-01）：系統管理員看全部回報、標記處理狀態。說明見 app/services/feedback.py。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-feedback" %}
+{% block title %}使用者回報｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "使用者回報") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
+<section class="work-shell feedback-page" data-work-role="admin">
+  <header class="work-heading"><div><h1>使用者回報（共 {{ total }} 則）</h1>
+    <p>學生、老師、科辦從頂端列信封按鈕送來的問題。{% if recipients %}每則也會寄到：{{ recipients|join("、") }}（伺服器有設定寄信時）。{% else %}目前管理員帳號都沒有填信箱，也還沒設定收回報的信箱，所以只存在系統裡、站內通知管理員。{% endif %}</p></div>
+  </header>
+  <nav class="feedback-filter" aria-label="依狀態篩選">
+    <a href="{{ url_for('feedback.admin_list') }}"{% if not wanted %} aria-current="true"{% endif %}>全部 {{ total }}</a>
+    {# 12-24 使用者決定：四種狀態一直列出來，0 則也看得到「已修好 0」 #}{% for s in statuses %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
+  </nav>
+  {% if not reports %}<p class="work-panel" data-feedback-empty>{% if wanted and total %}目前沒有「{{ wanted }}」的回報；全部共 {{ total }} 則。<a href="{{ url_for('feedback.admin_list') }}">看全部回報</a>{% else %}目前還沒有任何回報。{% endif %}</p>{% endif %}
+  {# 12-28 大測試 A-19：第一則就是 F-52 會被問；編號是操作紀錄表的流水號，程式註解與日誌都用這個編號，不重編，只說明 #}
+  {% if total %}<p class="small muted" data-feedback-number-note>編號 F- 是操作紀錄的流水號，和登入等紀錄共用，所以不是從 1 開始。</p>{% endif %}
+  <ol class="feedback-list">
+    {% for r in reports %}
+    <li class="work-panel feedback-item" id="feedback-{{ r.id }}" data-feedback-item="{{ r.id }}">
+      <p class="feedback-item__head"><b>F-{{ r.id }}</b>　{{ r.category }}　<span class="feedback-status" data-status="{{ r.status }}">{{ r.status }}</span>
+        <span class="small muted">{{ r.at|taipei_time('%Y-%m-%d %H:%M') }}・{{ role_names.get(r.role, r.role) }} {{ r.user.display_name if r.user else "" }}（{{ r.user.username if r.user else "已刪除帳號" }}）</span></p>
+      <p class="feedback-item__text">{{ r.text }}</p>
+      <p class="small muted">頁面：{% if r.page %}<a href="{{ r.page }}">{{ r.page }}</a>{% else %}沒有帶到{% endif %}・螢幕寬度 {{ r.width or "不明" }}</p>
+      <form method="post" action="{{ url_for('feedback.admin_status', report_id=r.id, status=wanted) }}" class="feedback-item__status">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for s in statuses %}{% if s != r.status %}<button class="button button--line" type="submit" name="status" value="{{ s }}">標成{{ s }}</button>{% endif %}{% endfor %}
+      </form>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+/* 12-02：確認頁原檔旁的「向左轉／向右轉」與「用這個方向重新辨識」（手機也要按得到，按鈕至少 44px 高） */
+.source-rotate, .source-rotate__again { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
+.source-rotate .button, .source-rotate__again .button { min-height: 44px; min-width: 44px; }
+.source-rotate__again[hidden] { display: none; }
+.source-doc__image.is-turning img { opacity: .45; transition: opacity .15s; }

@@ -44,8 +44,10 @@ DEPARTMENT_DEFAULT_GROUPS = {"資管科": "資訊"}
 STATUS_ORDER = {"eligible": 0, "needs_check": 1, "ineligible": 2}
 STATUS_LABELS = {"eligible": "可報", "needs_check": "需確認", "ineligible": "不可報"}
 NO_FIT_TRANSFER = "依考試成績，不算準備度"
+NO_FIT_UNKNOWN = "還沒有書審佔分，先不算準備度"      # Agent 補進、簡章沒讀到書審佔分的校系：不能說成只看考試
 
 
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def load_conditions(path=None):
     """讀報考資格條件 CSV，回傳 {志願代碼: [{type, text, source}]}。檔案不存在時回傳空的。"""
     path = path or CONDITIONS_FILE
@@ -154,6 +156,9 @@ HOME_CATEGORY_PREFIXES = ("管理類",)
 def _category_check(program, related):
     """二技校系的招生類別寫明其他群類、且和學生修過的課不相關時，提醒學生自己對照簡章；不直接判不可報。"""
     category = (program.admission_category or "").strip()
+    if program.data_origin == "agent" and related is not True:
+        # Agent 只查了科系和評分，沒有核對報考資格；護理等科系常限相關科畢業（例：弘光二技護理系限護理專科），不能直接說可報
+        return "needs_check", "這個校系的報考資格系統還沒核對，有些科系只收相關科畢業的人，請先看簡章。"
     if (is_transfer(program) or related is not False or "類" not in category or "不限" in category
             or category.startswith(HOME_CATEGORY_PREFIXES)):
         return None
@@ -186,12 +191,30 @@ def _department_default(student):
     return next(((dept, group) for dept, group in DEPARTMENT_DEFAULT_GROUPS.items() if dept in (class_name or "")), None)
 
 
+# 功能 C-06、S-36、S-45、S-48、S-49、S-53｜共用程式
 def is_related(program, student_groups, department_table=None):
     """學生主要學群是否屬於這個校系的學群；任一邊待確認時回傳 None（排在相關與不相關中間）。"""
     department = department_groups(program, department_table)
     if student_groups["main_group"] is None or department is None:
         return None
     return student_groups["main_group"] in department["groups"]
+
+
+# 系名一看就是別的領域（醫護、生技、餐旅、幼保、語文、觀光）：學群對照表還沒收的系，排序時先當成關聯較低
+OTHER_FIELD_WORDS = ("護理", "醫", "照護", "健康", "保健", "營養", "物理治療", "牙體", "生物", "生技", "化妝", "化粧",
+                     "美容", "幼兒", "食品", "餐", "英語", "日語", "觀光", "休閒", "運動")
+
+
+# 功能 C-06、S-45、S-48｜共用程式
+def low_relation(program, related, home_major=False, student_known=True):
+    """排行要不要排到後面那一組：學群關聯較低，或系名明顯是別的領域。本科系一律不算；看不出學生科別時不判斷。
+    12-01 深度實測第 3 項：資管科學生的排行第 1 名是美容系、接著 8 個護理醫事科系。
+    只影響排序，不改「是否相關」的判定（那個仍以學群對照表為準）。"""
+    if home_major or not student_known:
+        return False
+    if related is False:
+        return True
+    return related is None and any(word in (program.department_name or "") for word in OTHER_FIELD_WORDS)
 
 
 def _relation_reason(related, student_groups, program, department_table=None):
@@ -222,6 +245,8 @@ def _transfer_links(links, details):
     return links
 
 
+# 讀寫的資料表：招生時程、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、學校
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def rank_programs(student, programs, journey=None, conditions=None, transfer=None):
     """回傳排序好的 [{program, status, status_label, channel_label, fit, fit_note, related, reasons, gap,
     transfer, links, schedule}]。"""
@@ -256,7 +281,8 @@ def rank_programs(student, programs, journey=None, conditions=None, transfer=Non
             if STATUS_ORDER[category_result[0]] > STATUS_ORDER[status]:
                 status = category_result[0]
             condition_reasons.append(category_result[1])
-        exam_only = is_transfer(program) and not program.items
+        unread = program.data_origin == "agent" and not program.items and "考科：" not in (program.source_note or "")
+        exam_only = is_transfer(program) and not program.items and not unread
         relation = [_relation_reason(related, student_groups, program, department_table)]
         tentative = None
         if fallback:
@@ -270,12 +296,13 @@ def rank_programs(student, programs, journey=None, conditions=None, transfer=Non
             "status_label": STATUS_LABELS[status],
             "channel_label": channel_label(program),
             "fit": gap["readiness"],
-            "fit_note": NO_FIT_TRANSFER if exam_only else None,
+            "fit_note": NO_FIT_UNKNOWN if unread else NO_FIT_TRANSFER if exam_only else None,
             "related": related,
             "tentative_related": tentative,
             "reasons": (condition_reasons + relation
                         + (_transfer_reasons(program, details) if details else [])
-                        + ([] if exam_only else _fit_reasons(gap))),
+                        + ([program.source_note] if program.data_origin == "agent" and not program.items and program.source_note else [])
+                        + ([] if exam_only or unread else _fit_reasons(gap))),
             "gap": gap,
             "transfer": details,
             "links": _transfer_links(admission_links(program, school_links), details),

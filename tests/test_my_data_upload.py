@@ -30,7 +30,7 @@ def add_profile(app):
 
 def post_pptx(client, portfolio_id):
     return client.post(f"/student/portfolio/{portfolio_id}/evidence",
-                       data={"file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+                       data={"file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
                        content_type="multipart/form-data")
 
 
@@ -46,8 +46,13 @@ def test_internship_accepts_pptx(tmp_path):
 def test_activity_rejects_pptx(tmp_path):
     app = make_app(tmp_path)
     portfolio_id = make_record(app, "activity")
-    response = post_pptx(login(app), portfolio_id)
-    assert response.status_code == 400
+    client = login(app)
+    response = post_pptx(client, portfolio_id)
+    # 12-02 走查第 24 項：擋下後回編輯頁並說明可以傳的格式
+    assert response.status_code == 302
+    assert "檔案格式不支援" in client.get(response.location).get_data(as_text=True)
+    with app.app_context():
+        assert PortfolioEvidence.query.filter_by(portfolio_id=portfolio_id).count() == 0
 
 
 def test_default_upload_limit_is_30mb(tmp_path, monkeypatch):
@@ -73,7 +78,7 @@ def test_new_form_internship_with_pptx(tmp_path):
     client = login(app)
     response = client.post("/student/portfolio", data={
         "title": "合成實習", "category": "internship", "school_year": "2", "semester": "1",
-        "evidence_file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+        "evidence_file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
         content_type="multipart/form-data")
     assert response.status_code == 302
     with app.app_context():
@@ -92,7 +97,7 @@ def test_edit_changing_to_activity_rejects_pptx(tmp_path):
     portfolio_id = make_record(app, "internship")
     response = login(app).post(f"/student/portfolio/{portfolio_id}/edit", data={
         "title": "合成經歷", "category": "activity", "school_year": "2", "semester": "1",
-        "evidence_file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+        "evidence_file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
         content_type="multipart/form-data")
     assert response.status_code == 400
     assert "格式不支援" in response.get_data(as_text=True)

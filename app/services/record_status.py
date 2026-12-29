@@ -12,6 +12,12 @@ def portfolio_state(record):
 
 def learning_profile_state(record):
     """回傳來源文件、成績或證照的顯示狀態。"""
+    if getattr(record, "confirmation_status", None) == "awaiting_teacher":   # 姓名不符，等導師看過原圖
+        return "pending-teacher"
+    if getattr(record, "owner_id", None) and getattr(record, "status", None) == "confirmed":   # 文件本身：看底下的紀錄
+        from app.services.certificate_name_check import waiting_document_ids
+        if record.id in waiting_document_ids(record.owner_id):
+            return "pending-teacher"
     if getattr(record, "status", None) == "confirmed":
         return "confirmed"
     if getattr(record, "confirmation_status", None) == "confirmed":

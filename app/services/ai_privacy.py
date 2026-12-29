@@ -1,6 +1,7 @@
 """小助手與自傳的外送資料規則。原始內容只留在站內。"""
 
 import re
+import unicodedata
 
 from app.extensions import db
 from app.models import StudentProfile, User
@@ -28,6 +29,27 @@ _ADDRESS = re.compile(r"(?:(?:地址|住址|住在|戶籍|通訊地址)\s*[:：]
 _LABELED_ADDRESS = re.compile(r"(?:地址|住址|戶籍地|通訊地址)\s*[:：]\s*[^，。、；！？\n]{2,100}")
 
 
+def has_attendance(text):
+    """文字裡有沒有缺曠、請假這類內容。
+    12-22 攻擊測試：「缺 曠」中間加空白、夾看不見的字元、用全形字就比對不到；
+    所以原文比一次，再把空白與看不見的字元拿掉、全形轉半形後比一次。"""
+    text = str(text or "")
+    if _ATTENDANCE.search(text):
+        return True
+    compact = "".join(c for c in unicodedata.normalize("NFKC", text)
+                      if not c.isspace() and unicodedata.category(c) not in ("Cf", "Cc"))
+    return bool(_ATTENDANCE.search(compact))
+
+
+def outbound_document(text, known=()):
+    """文件轉出的文字（成績單、獎懲單的 OCR 結果）送外部 AI 前逐行處理：
+    含缺曠的那幾行整行拿掉，其餘照 outbound_payload 遮蔽電話、地址、姓名、學號。
+    12-22 攻擊測試：這條路以前只做基本遮蔽，獎懲單上的缺曠會原樣送出去。"""
+    return "\n".join(outbound_payload(line, known) for line in str(text or "").splitlines())
+
+
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 A-07、C-06、S-26、S-53、S-66、S-69、T-18｜共用程式
 def known_identities():
     """在本機比對字串中出現的校內姓名與學號，包含未登入及非本班的人。"""
     identities = set()
@@ -38,10 +60,11 @@ def known_identities():
     return sorted(identities, key=lambda pair: (-len(pair[0]), pair))
 
 
+# 功能 C-06、S-19、S-26、S-53、S-66、S-67、S-69、T-18｜共用程式
 def outbound_payload(value, known=()):
     """遮蔽自由文字、略過含缺曠的文字欄位，並移除結構化個資欄位。"""
     if isinstance(value, str):
-        if _ATTENDANCE.search(value):
+        if has_attendance(value):
             return "[已省略敏感內容]"
         value = _PHONE.sub("[電話]", value)
         value = _LABELED_ADDRESS.sub("[地址]", value)
@@ -51,7 +74,7 @@ def outbound_payload(value, known=()):
         return _LABELED_NUMBER.sub(r"\1[學號]", value)
     if isinstance(value, dict):
         return {key: outbound_payload(item, known) for key, item in value.items()
-                if key.casefold() not in _PRIVATE_FIELDS and not _ATTENDANCE.search(key)}
+                if key.casefold() not in _PRIVATE_FIELDS and not has_attendance(key)}
     if isinstance(value, (list, tuple)):
         return [outbound_payload(item, known) for item in value]
     return value

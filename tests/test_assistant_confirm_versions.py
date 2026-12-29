@@ -46,6 +46,10 @@ def app(tmp_path):
         db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=115))
         db.session.commit()
         fill_board(stu)  # 拼圖要完成才能生成自傳
+        # 12-02：「用自己的 Gemini 金鑰」改由管理員功能開關控制、預設關；這裡先打開，原本的金鑰測試照舊
+        from app.models import SystemSetting as _Setting
+        db.session.add(_Setting(key="show_own_gemini_key", value="1"))
+        db.session.commit()
         yield app
 
 
@@ -210,8 +214,8 @@ def test_fifth_year_cannot_add_a_sixth_formal_twotech_preference(app):
     response = client.post("/student/targets", data={"program_id": add_programs(app, 1)[0]})
     assert response.status_code == 409
     assert target_count(app) == 5
-    assert "最多 5 個" in response.get_data(as_text=True)
-    assert "二技已選 5／5" in client.get("/student/targets").get_data(as_text=True)
+    assert "志願序最多 5 所" in response.get_data(as_text=True)  # 12-02 改名「志願序」
+    assert "志願序 5／5" in client.get("/student/targets").get_data(as_text=True)
 
 
 def test_third_year_has_the_same_twotech_preference_limit(app):
@@ -243,9 +247,9 @@ def test_old_year_target_does_not_use_a_slot_and_can_be_removed(app):
 
     html = client.get("/student/targets").get_data(as_text=True)
     assert "舊學年度" in html
-    assert "二技已選 0／5" in html
+    assert "志願序 0／5" in html
     assert client.post("/student/targets", data={"program_id": newest_id}).status_code == 302
-    assert "二技已選 1／5" in client.get("/student/targets").get_data(as_text=True)
+    assert "志願序 1／5" in client.get("/student/targets").get_data(as_text=True)
 
     client.post(f"/student/targets/{old_id}/remove")
     assert target_count(app) == 1

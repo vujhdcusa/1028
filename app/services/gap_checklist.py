@@ -11,6 +11,8 @@ REVIEW_STATUS_TEXT = {
 }
 
 
+# 讀寫的資料表：備審審查紀錄
+# 功能 S-57｜共用程式
 def review_timeline(student, program):
     """依送審時間由舊到新列出同一校系的既有送審紀錄。"""
     reviews = (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id)
@@ -26,6 +28,8 @@ def review_timeline(student, program):
     } for version, review in enumerate(reviews, start=1)]
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果、原始文件
+# 功能 S-57｜共用程式
 def download_checklist(student, program, gap, review, autobiography):
     """建立下載前提醒。"""
     pending_learning_profile = (

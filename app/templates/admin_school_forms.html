@@ -1,0 +1,53 @@
+{# 功能 A-06 二技升學校系｜畫面（核准附錄表件）
+   誰會看到：系統管理員
+   網址：/admin/school-forms
+   程式在：app/routes/admin_school_forms.py 的 school_forms()；改字直接改下面的中文。 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-school-forms" %}
+{% block title %}核准附錄表件｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "核准附錄表件") }}{% endblock %}
+{% block content %}
+{% set waiting = groups|selectattr("pending")|list %}
+<style>
+  .sf-list { display: grid; gap: 12px; margin-top: 12px; }
+  .sf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: start; }
+  .sf-row h2 { margin: 0 0 4px; }
+  .sf-row ul { margin: 8px 0 0; padding-left: 1.2rem; }
+  .sf-row li { margin: 4px 0; }
+  .sf-do { display: grid; gap: 8px; justify-items: stretch; min-width: 9rem; }
+  .sf-do .button { width: 100%; }
+  @media (max-width: 700px) { .sf-row { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<section class="work-shell" data-work-role="admin" data-school-forms-review>
+  <header class="work-heading"><div><h1>核准附錄表件</h1>
+    <p data-no-tip>各校簡章附錄規定要填的表。點「看空白表」對照，沒問題就按「核准」，學生才看得到。</p></div>
+    <a class="button button--line" href="{{ url_for('admin.programs') }}">回校系</a></header>
+  {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+  {% if years|length > 1 %}<p>{% for value in years %}<a class="button button--small{{ '' if value == year else ' button--line' }}" href="{{ url_for('admin.school_forms', year=value) }}"{% if value == year %} aria-current="page"{% endif %}>{{ value }} 學年度</a> {% endfor %}</p>{% endif %}
+  {% if groups %}<p data-no-tip><b>{{ year }} 學年度找到 {{ schools }} 所學校有指定表件</b>，{% if waiting %}還有 {{ waiting|length }} 列等你核准{% else %}全部核准了{% endif %}。</p>{% endif %}
+  <div class="sf-list">
+  {% for group in groups %}
+    <article class="work-panel sf-row" data-school="{{ group.school }}">
+      <div>
+        <h2>{{ group.school }}</h2>
+        <p class="small muted" data-no-tip>{{ group.channel_label }}・{{ group.programs|length }} 個科系・{% if group.open == group.programs|length %}校系已開放給學生{% elif group.open %}{{ group.open }} 個科系已開放給學生{% else %}校系還沒開放{% endif %}</p>
+        <ul>{% for form in group.forms.values() %}{% set row = form.row %}
+          <li>{{ row.label }}{% if row.appendix_ref %}（{{ row.appendix_ref }}）{% endif %} <small class="muted">{{ {"admin": "特殊情況才用", "document": "沒有指定格式"}.get(row.kind, "必繳" if row.is_required else "選繳") }}{% if row.filled_by == "recommender" %}・推薦人填{% elif row.filled_by == "school" %}・學校填{% endif %}{% if form.programs|length < group.programs|length %}・只有 {{ form.programs|sort|join("、")|truncate(40, True, "…") }}{% endif %}</small>{% if row.download_url %} <a href="{{ url_for('work_viewer.admin_blank_form', form_id=row.id) }}" target="_blank" rel="noopener">看空白表</a>{% endif %}</li>{% endfor %}</ul>
+      </div>
+      <form class="sf-do" method="post" action="{{ url_for('admin.school_forms_decide', action='confirm' if group.pending else 'undo') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="school" value="{{ group.school }}"><input type="hidden" name="channel" value="{{ group.channel }}">
+        {% if group.pending %}
+        <button class="button" type="submit" data-approve>核准</button>
+        <button class="button button--line button--small" type="submit" formaction="{{ url_for('admin.school_forms_decide', action='reject') }}" data-ask="退回 {{ group.school }} 還沒核准的 {{ group.pending }} 筆表件？退回後會從系統拿掉。" onclick="return confirm(this.dataset.ask)">退回</button>
+        {% else %}
+        <span class="tag tag--ok">已核准</span>
+        <button class="button button--line button--small" type="submit" data-ask="收回 {{ group.school }} 的核准？學生會看不到這些表件。" onclick="return confirm(this.dataset.ask)">收回核准</button>
+        {% endif %}
+        {% if not group.open %}<a class="small" href="{{ url_for('admin.programs', year=year, channel=group.channel, q=group.school) }}">去開放校系</a>{% endif %}
+      </form>
+    </article>
+  {% else %}<p class="work-panel">還沒有找到任何指定表件。請到<a href="{{ url_for('admin.agent_home') }}#school-forms">升學管道與簡章 Agent</a>按「全部管道都找」。</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

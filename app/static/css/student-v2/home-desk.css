@@ -86,7 +86,7 @@ html[data-theme="dark"] .journey-home .route-list__dot {
 .desk {
   position: relative;
   isolation: isolate;
-  height: clamp(30rem, calc(100svh - 12rem), 50rem);
+  height: clamp(24rem, calc(100svh - 20rem), 34rem);   /* 12-01 使用者：「占據位置實在太大」，原本 30～50rem */
   margin: 0 0 .9rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
@@ -177,7 +177,9 @@ html[data-theme="dark"] .journey-home .route-list__dot {
   box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 14px 24px -16px rgb(70 50 30 / .45);
   transform: translate(-50%, -50%) rotate(calc(var(--r) + var(--tilt, 0deg)));
   transition: transform .25s, box-shadow .25s, border-color .2s;
-  touch-action: pan-y;
+  /* 12-01 使用者：「沒辦法移動」——原本手指要長按 0.25 秒、而且允許上下捲動，一往下拖就變成捲頁面。
+     改成手指按在紙上就能直接拖（輕點一下仍是打開）；要捲頁面就按桌面空白處或桌子外面 */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -335,6 +337,13 @@ html[data-theme="dark"] .dsheet--thick {
   gap: .6rem;
   margin: 0 0 1.1rem;
 }
+
+/* 12-01 使用者：新增六類與兩個匯入收成一顆，點開才出現 */
+.maker-fold { margin: 0 0 1.1rem; text-align: center; }
+.maker-fold > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.maker-fold > summary::-webkit-details-marker { display: none; }
+.maker-fold[open] > summary { margin-bottom: .9rem; }
+.today__note { text-align: center; }
 
 .desk-action-locked {
   position: relative;
@@ -776,25 +785,6 @@ html[data-theme="dark"] .dsheet--thick {
   font-size: var(--fs-md);
 }
 
-.resume-basic {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 2rem;
-  margin: 0;
-}
-
-.resume-basic dt {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--soft, var(--muted));
-}
-
-.resume-basic dd {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
 .resume-picks {
   list-style: none;
   margin: .5rem 0 0;
@@ -911,7 +901,7 @@ html[data-theme="dark"] .dsheet--thick {
 
   /* 手機：紙鋪成 4 欄、中間四格空給小人（照設計示範）；只鋪 20 張 */
   .desk {
-    height: clamp(32rem, calc(100svh - 9rem), 44rem);
+    height: clamp(24rem, 58svh, 30rem);   /* 12-01 使用者：太大，原本 32～44rem（手機上幾乎佔滿一個畫面） */
   }
 
   .desk__me {
@@ -1212,6 +1202,12 @@ html[data-theme="dark"] .dsheet--thick {
   color: #000000;
 }
 
+/* 2026-12-01 學弟妹回報：履歷紙內的深色按鈕（儲存草稿等）被上一條改成黑字，黑底黑字看不到；實心按鈕字改回淺色 */
+.rz-page .button:not(.button--line):not(.button--ghost),
+.rz-page .button:not(.button--line):not(.button--ghost) * {
+  color: var(--on, #ffffff);
+}
+
 html .rz-page :is(h1, h2, h3, h4, p, span, b, strong, label, td, th, li, div, small, figcaption, summary):not(a) {
   color: #000000 !important;
 }
@@ -1326,6 +1322,29 @@ html .rz-page .rz-actions__hint {
 .rz-cover__period .rz-input {
   width: 45%;
   font: inherit;
+}
+
+/* 12-01 實習期間、出生日期改成日期欄：兩個日期欄排一行，下面小字顯示 Word 會印出的民國格式 */
+.rz-cover__period input.rz-input[type="date"] {
+  width: 33%;
+  min-width: 0 !important;
+  font-size: .8em;
+}
+
+.rz-cover__roc {
+  display: block;
+  font-size: .55em;
+  font-weight: 400;
+  color: #555;
+}
+
+.rz-page input.rz-input[name="birth_date"] {
+  min-width: 0 !important;
+  width: 9.5rem;
+}
+
+td .rz-cover__roc {
+  font-size: .8em;
 }
 
 .rz-address-part {
@@ -3152,7 +3171,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-hi
 .desk-list__items { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .desk-list__items a { display: flex; align-items: baseline; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; background: var(--desk-paper); color: var(--paper-ink); text-decoration: none; border: 1px solid var(--paper-line); }
 .desk-list__items a:hover, .desk-list__items a:focus-visible { border-color: var(--accent); }
-.desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: var(--cat, var(--accent)); }
+.desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: color-mix(in srgb, var(--cat, var(--accent)) 50%, #14110e); }  /* 12-28 測試報告 F026：原本對比只有 2.9～4.5 */
 .desk-list__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ----- 首頁資料卡：紙上手寫（11-26 使用者：要直接在紙上顯示，但前一版粗黑體塞滿很醜）
@@ -3234,7 +3253,7 @@ html[data-theme="dark"] .dsheet--thick {
 .desk__me { top: 50%; }
 
 @media (max-width: 720px) {
-  .dsheet { width: 27%; aspect-ratio: 1 / 1.05; }
+  .dsheet { width: min(27%, 112px); aspect-ratio: 1 / 1.05; }   /* 12-01：桌子縮小後，寬一點的手機或窄視窗紙會到 175px、幾乎動不了，最大 112px */
   .dsheet__face { font-size: 12px; }
   .desk__me { top: 30%; width: 3rem; }
   .desk__center { width: auto; }
@@ -3244,6 +3263,8 @@ html[data-theme="dark"] .dsheet--thick {
 
 /* R8 首頁「待確認 N」可點，點擊範圍至少 44px（只影響學生首頁） */
 .today__stats .today__pending { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+/* 12-01：同一行說明裡的「備審資料」連結原本只有字高 15px，也補到 44px */
+.today__stats small a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* R15（走查 B 批）：手機三欄時「＋手動記活動」超出外框，改顯示「＋活動」並讓文字不撐破格子 */
 @media (max-width: 720px) {
@@ -3266,4 +3287,29 @@ html[data-theme="dark"] .dsheet--thick {
 .folders-link__go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 1.125rem; text-decoration: none; justify-self: start; }
 .folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
 .folders-link p { margin: 0; }
-.folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */
+.folders-link .paper-item small { font-size: max(14px, .875rem); }  /* 12-28 測試報告 F014：原本 13px */
+
+/* 12-01：學分格可以修改。輸入框填滿格子、置中、看起來和印出來的字一樣，點下去才有藍框。
+   手機、平板版有好幾條「輸入框至少 44px 高」的強制規則（手指好按），套到學分格會把每一列撐高一倍、版面跑掉；
+   所以學分格不用 rz-input 這個名稱，選擇器也寫得比那些規則更明確（類別重複寫是為了提高優先順序）。 */
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input {
+  display: block; width: 100%; min-width: 0; box-sizing: border-box; padding: 0; margin: 0;
+  min-height: 0 !important; height: auto !important; line-height: inherit !important;
+  border: 0 !important; border-bottom: 1px dashed transparent !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important;
+  font: inherit !important; color: inherit !important; text-align: center;
+}
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:hover { border-bottom-color: #9aa3ad !important; }
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:focus { outline: 2px solid #2448c9; outline-offset: -2px; }
+@media print { html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input { outline: 0; } }
+/* 12-28 測試報告 F014、F016：首頁小字至少 14px（紙上的分類與標題、小標、準備度）；紙稍微加寬讓字放得下。
+   紙上放不下的長標題：滑過或長按看得到全名（按鈕的 title），點開也有。 */
+html body[data-page="student-dashboard"] { --fs-xs: max(14px, .875rem); }
+html body[data-page="student-dashboard"] :is(.dsheet__face, .dsheet__title) { font-size: 14px; }
+html body[data-page="student-dashboard"] .dsheet .dsheet__face .dsheet__kind { font-size: 14px; letter-spacing: 0; }
+html body[data-page="student-dashboard"] .desk-list__kind { font-size: max(14px, .875rem); }
+@media (max-width: 720px) {   /* 手機的紙比較小：最多兩行、不放圖示，字才不會被切一半 */
+  html body[data-page="student-dashboard"] .dsheet__title { -webkit-line-clamp: 2; flex: none; max-height: 3em; }
+  body[data-page="student-dashboard"] .dsheet__icon { display: none; }
+}
+@media (min-width: 721px) { body[data-page="student-dashboard"] .dsheet { width: clamp(108px, 12%, 148px); } }

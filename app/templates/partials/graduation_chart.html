@@ -1,0 +1,81 @@
+{# 功能 S-22 畢業門檻｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_graduation_check.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 12-01 使用者：畢業門檻也要有會跟著數字判斷的統計圖。
+   左邊圓餅＝總學分完成比例；右邊三條橫條＝必修、選修、證照；下面一句判斷＝照剩下的學期算每學期要拿幾學分、補不補得完。
+   數字全部來自這一頁原本的 meter（graduation_board）、cert、stage，這裡只負責畫，不重算學分或證照規則。純 SVG／HTML。 #}
+{% set total = meter.get("total_credits") %}
+{% if total and total.have is not none and total.need %}
+{% set share = [total.have * 100 / total.need, 100]|min %}
+{% set limit = check.MAX_CREDITS_PER_TERM_SENIOR %}
+{% set per = ((total.short + stage.remaining_terms - 1) // stage.remaining_terms) if total.short and stage.remaining_terms else 0 %}
+{% set bars = [("必修", meter.get("required_credits")), ("選修", meter.get("elective_credits"))] %}
+{% set worst = namespace(name="", short=0) %}
+{% for name, m in bars %}{% if m and m.short and m.short > worst.short %}{% set worst.name = name %}{% set worst.short = m.short %}{% endif %}{% endfor %}
+<section class="gchart" data-grad-chart aria-labelledby="gchart-title">
+  <h2 id="gchart-title" data-jump-target class="gchart__title">學分與證照進度</h2>
+  <div class="gchart__body">
+    {# 12-01 使用者要不同圖型：圓餅改成折線圖。實線＝每學期結束時累積的學分；虛線＝照進度平均每學期該有的學分（畢業總學分÷10）。 #}
+    {% set pts = term_credits if term_credits is defined else [] %}
+    {% set last = namespace(i=0, prev=0) %}{% for p in pts %}{% if p.earned > last.prev %}{% set last.i = loop.index %}{% endif %}{% set last.prev = p.earned %}{% endfor %}
+    {% set done_terms = [stage.ended_terms|length, last.i]|max %}
+    {% set shown = pts[:[done_terms, 1]|max] %}
+    {% set top = [total.need, (pts|map(attribute="earned")|max) if pts else 0]|max %}
+    {% macro px(i) %}{{ '%.1f'|format(34 + i * 30) }}{% endmacro %}
+    {% macro py(v) %}{{ '%.1f'|format(128 - v * 112 / top) }}{% endmacro %}
+    <figure class="gchart__line">
+      <svg viewBox="0 0 320 150" role="img" aria-label="每學期累積學分：{% for p in shown %}{{ p.label }} {{ p.earned }}{% if not loop.last %}、{% endif %}{% endfor %}；畢業需要 {{ total.need }} 學分">
+        {% for v in (0, total.need // 2, total.need) %}<line class="gchart__gridline" x1="34" x2="304" y1="{{ py(v) }}" y2="{{ py(v) }}"></line><text class="gchart__axis" x="30" y="{{ '%.1f'|format(128 - v * 112 / top + 3) }}" text-anchor="end">{{ v }}</text>{% endfor %}
+        <polyline class="gchart__pace" points="{{ px(-1) }},{{ py(0) }} {% for p in pts %}{{ px(loop.index0) }},{{ py(total.need * loop.index / pts|length) }} {% endfor %}"></polyline>
+        {% if shown %}<polyline class="gchart__path" points="{{ px(-1) }},{{ py(0) }} {% for p in shown %}{{ px(loop.index0) }},{{ py(p.earned) }} {% endfor %}"></polyline>
+        {% for p in shown %}<circle class="gchart__pt" cx="{{ px(loop.index0) }}" cy="{{ py(p.earned) }}" r="2.6"><title>{{ p.label }} 結束：累積 {{ p.earned }} 學分</title></circle>{% endfor %}
+        <text class="gchart__ptlabel" x="{{ px(shown|length - 1) }}" y="{{ '%.1f'|format(128 - shown[-1].earned * 112 / top - 7) }}" text-anchor="middle">{{ shown[-1].earned }}</text>{% endif %}
+        {% for p in pts %}{% if loop.index0 % 2 == 0 %}<text class="gchart__axis" x="{{ '%.1f'|format(34 + loop.index0 * 30 + 15) }}" y="144" text-anchor="middle">{{ p.label[:2] }}</text>{% endif %}{% endfor %}
+      </svg>
+      <figcaption class="gchart__key"><span><i class="gchart__swatch gchart__swatch--done"></i>我累積的學分</span><span><i class="gchart__swatch gchart__swatch--pace"></i>總學分平均分到十學期的參考線</span></figcaption>
+      {# 12-24 回報 F-158：折線圖數的是及格學分，上面的總學分只算對得到科目表的，兩個數字不同時寫清楚差在哪 #}
+      {% set charted = shown[-1].earned if shown else 0 %}
+      {% if total.have is not none and charted > total.have %}<p class="small muted" data-credit-diff data-no-tip>圖上是已及格的 {{ charted }} 學分；其中 {{ charted - total.have }} 學分還對不到科目表，要科辦確認後才算進畢業總學分（目前 {{ total.have }}）。</p>{% endif %}
+    </figure>
+    <div class="gchart__bars">
+      {% for name, m in bars %}{% if m and m.have is not none and m.need %}
+      <div class="gchart__row">
+        <span class="gchart__label">{{ name }}</span>
+        <span class="gchart__bar"><i class="gchart__fill{% if not m.short %} gchart__fill--met{% endif %}" style="width: {{ [m.have * 100 / m.need, 100]|min }}%"></i></span>
+        <span class="gchart__value"><b>{{ m.have }}</b>／{{ m.need }}{% if m.short %}<small>差 {{ m.short }}</small>{% endif %}</span>
+      </div>
+      {% endif %}{% endfor %}
+      <div class="gchart__row">
+        <span class="gchart__label">證照</span>
+        <span class="gchart__bar"><i class="gchart__fill{% if cert.counted|length >= cert.needed %} gchart__fill--met{% endif %}" style="width: {{ [cert.counted|length * 100 / cert.needed, 100]|min }}%"></i></span>
+        <span class="gchart__value">{% if cert.counted|length >= cert.needed %}<b>{{ cert.counted|length }}</b> 張（門檻 {{ cert.needed }}）{% else %}<b>{{ cert.counted|length }}</b>／{{ cert.needed }} 張<small>差 {{ cert.needed - cert.counted|length }}</small>{% endif %}</span>
+      </div>
+    </div>
+  </div>
+  <p class="gchart__say" data-grad-say>
+    {%- if items.total_credits.result == "insufficient_data" -%}
+      還有學期的成績單沒有上傳或確認，目前的學分會偏低；先把成績單補齊，這裡的判斷才準。
+    {%- elif not total.short and cert.counted|length >= cert.needed -%}
+      學分和證照都達到門檻了。
+    {%- elif not total.short -%}
+      學分夠了，證照還差 {{ cert.needed - cert.counted|length }} 張。
+    {%- elif not stage.formal -%}
+      還在累積中：總學分已修 <b>{{ total.have }}</b>／{{ total.need }}，還差 {{ total.short }}。專四下以後才會正式檢查缺口。
+    {%- elif stage.remaining_terms and per <= limit -%}
+      總學分還差 <b>{{ total.short }}</b>，剩 {{ stage.remaining_terms }} 個學期，平均每學期拿 <b>{{ per }}</b> 學分就補得完（每學期最多 {{ limit }}）。
+    {%- elif stage.remaining_terms -%}
+      總學分還差 <b>{{ total.short }}</b>，剩 {{ stage.remaining_terms }} 個學期，平均每學期要 <b>{{ per }}</b> 學分，超過每學期上限 {{ limit }}，請找導師討論。
+    {%- else -%}
+      總學分還差 <b>{{ total.short }}</b>。
+    {%- endif -%}
+    {%- if items.total_credits.result != "insufficient_data" %}
+      {%- if worst.short and stage.formal %} 差最多的是{{ worst.name }}（{{ worst.short }} 學分）。{% endif -%}
+      {%- if total.short and cert.counted|length < cert.needed %} 證照還差 {{ cert.needed - cert.counted|length }} 張。{% endif -%}
+    {%- endif -%}
+  </p>
+</section>
+{% endif %}

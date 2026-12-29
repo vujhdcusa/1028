@@ -1,0 +1,14 @@
+/* 12-02 使用者：「學生在趕備審資料，上面那個拿掉，讓他們專心；做完按底下這個退出」。
+   備審 A4 編輯頁（有 #bio-a4-panel 時）：收起網站頂端列（搜尋、信件、通知、帳號）和手機底部分頁列，
+   編輯工具列直接黏在畫面最上面；工具列最右邊的「退出」離開。 */
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .topbar,
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-tabbar,
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-files,
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-edge--top { display: none !important; }  /* 頂端列下的漸層遮罩，會蓋住工具列 */
+/* 頂端列不在了，工具列直接貼齊畫面最上面（12-03 使用者：原本留 8px，往下滑時紙會從那條縫露出來）。
+   只改編輯區自己的變數：--top-h 全站共用，左側選單的標題列高度也用它，整頁改成 0 會把校名那列壓扁
+   （12-02 報告截圖對話在 1280×800 發現） */
+html body[data-page="student-autobiography"] #bio-a4-panel { --bio-stick-top: 0px; }
+.f5 .f5-exit { text-decoration: none; }
+/* 12-02 這裡原本在手機（≤420px）把「整頁／100%」整組拿掉；12-22 使用者回報手機調不了大小，
+   改成任何寬度都浮在紙張區左下角，樣式在 css/autobiography-scroll.css。 */

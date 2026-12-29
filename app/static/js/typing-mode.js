@@ -40,6 +40,9 @@
     Array.from(document.querySelectorAll("body *")).forEach(function (element) {
       // 手機側欄抽屜是整條高的固定元件，會被誤判成底部列；在裡面打字（例如改選單名稱）時整個側欄被藏掉（11-29）
       if (element.matches(".sv2-tabbar, .assistant__toggle, .tour-invite, .sidebar, .sidebar-scrim")) return;
+      // 12-01 使用者「手機端不能用編輯」：實習履歷放大編輯是整個畫面的固定層（.rz-layout），被當成底部列，
+      // 一點輸入框整份履歷就被藏起來、焦點馬上掉。全螢幕層與比半個畫面還高的固定元件都不是底部列。
+      if (element.matches(".rz-layout, .rz-zoom-bar, dialog")) return;
       var style = window.getComputedStyle(element);
       if (style.position !== "fixed" && style.position !== "sticky") return;
       // 黏在上方的工具列（例如自傳 A4 工具列）剛好排在第一屏底部時，不能當成底部功能列藏起來（2026-11-25 測試報告 T01）
@@ -48,7 +51,8 @@
       var viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var horizontal = rect.width >= window.innerWidth * 0.45;
       var atBottom = rect.bottom >= viewportHeight - 16 && rect.top >= 0;
-      if (horizontal && atBottom) element.setAttribute("data-typing-bottom", "");
+      var short = rect.height <= viewportHeight * 0.5;
+      if (horizontal && atBottom && short) element.setAttribute("data-typing-bottom", "");
     });
   }
 

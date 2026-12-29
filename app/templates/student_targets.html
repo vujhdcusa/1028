@@ -1,7 +1,18 @@
+{# 功能 S-45 目標校系｜畫面
+   誰會看到：學生
+   網址：/student/targets
+   程式在：app/routes/student.py 的 target_list()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 串接二技、插大分頁及探索區，連到各目標的缺件比對。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-targets" %}
+{% from "partials/weight_pie.html" import weight_pie %}
+{% from "partials/program_notice.html" import program_notice %}
 
 {% block title %}目標校系｜資管科智慧學習歷程系統{% endblock %}
 
@@ -17,9 +28,13 @@
   <details class="target-heading-help" data-info-tip>
     <summary class="info-tip__btn" aria-label="目標校系說明" title="目標校系說明"><span aria-hidden="true">?</span></summary>
     <div class="info-tip__body">
-      {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
+      {% if config.LOCAL_DEMO_MODE %}<p>校系配分取自各校簡章；學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
       {% if target_mode == "map" %}<p>點地區或學校，看那裡有哪些{{ "插大" if track == "transfer" else "二技" }}校系；上方可切換二技或插大。想加入目標，點校系的「看準備度」，會帶你到{{ "插大" if track == "transfer" else "二技" }}頁那一列。</p>{% else %}
-      <p>{% if track == "twotech" %}{% if can_rank %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}專一起先選最多 {{ preference_limit }} 個想去的目標校系，照目標準備資料；專五上學期再排正式志願順序。{% endif %}{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
+      <p>{% if track == "twotech" %}喜歡的校系先「加入收藏」（不限數量）；真正要申請的「加入志願序」（最多 {{ preference_limit }} 所、可排序，只有志願序能產生備審與自傳、送導師）。5 所是本系統的規則，不是簡章規定；簡章另有規定的會寫在各校的「報名限制」，例如技優甄審全部學校合計最多報 5 個校系。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
+      {# 12-01 減字：學年度提醒、統測補充、資料來源說明都收進這個「?」 #}
+      <p data-year-notice>{{ year_notice }}</p>
+      {% if track == "twotech" and target_mode != "map" %}<p>二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用）。</p>{% endif %}
+      <p>校系資料整理自各校招生簡章，學年度標在校系展開明細中；正式規定以當年度簡章與各校系分則為準。準備度只依你已確認的資料計算，不代表錄取機率。</p>
     </div>
   </details>
 {% endcall %}
@@ -35,26 +50,25 @@
   {% endif %}
   {% if target_mode != "map" %}<nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>{% endif %}
   </div>
-  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   {# 11-27 使用者：我們是技職體系，要告知統測時間（二技日間部申請入學另計統測；四技也考統測） #}
   {% if tcte and target_mode != "map" %}
   <p class="notice{% if tcte.urgent %} notice--warn{% endif %} mb-1 target-tcte" data-tcte-notice data-tour="技職體系要考統測：這裡寫報名和考試日期，還有幾天。" data-tour-order="2">
     <b>116 學年度統測</b>：報名 {{ tcte.apply_start.month }}/{{ tcte.apply_start.day }}～{{ tcte.apply_end.month }}/{{ tcte.apply_end.day }}，考試 {{ tcte.exam.year }} 年 {{ tcte.exam.month }} 月 {{ tcte.exam.day }} 日起・<strong>{{ tcte.phase }}</strong>。
-    {{ '二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用），' if track == 'twotech' else '' }}<a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
+    <a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
   </p>
   {% endif %}
   {% if focus and target_mode != "map" %}{% include "partials/focus.html" %}{% endif %}
   {% if error %}
   <div class="mb-1">
     <p class="alert" role="alert">{{ error }}</p>
-    <div class="record-card__actions"><a class="button button--small" href="#my-targets">查看已選目標校系</a></div>
+    <div class="record-card__actions"><a class="button button--small" href="{{ url_for('student.preferences_page') if track == 'twotech' else '#my-targets' }}">{{ "查看志願序" if track == "twotech" else "查看已選目標" }}</a>{% if track == "twotech" %}<a class="button button--small button--line" href="{{ url_for('student.favorites_page') }}">查看收藏</a>{% endif %}</div>
   </div>
   {% endif %}
 
   {# 手機（≤720px）：「我的目標／探索校系」改成分段切換，一次只看一區，地圖與清單不再被推到兩個畫面以下（2026-11-25 使用者實測） #}
   {% if all_program_count and target_mode != "map" %}
   <div class="seg seg--full target-section-switch mb-1" role="group" aria-label="切換區塊" data-target-sections hidden>
-    <button type="button" data-show-section="mine" aria-pressed="false">我的目標（{{ selected_programs|length }}）</button>
+    <button type="button" data-show-section="mine" aria-pressed="false">{{ "志願序" if track == "twotech" else "我的目標" }}（{{ selected_programs|length }}）</button>
     <button type="button" data-show-section="explore" aria-pressed="false">找學校</button>
   </div>
   {# 11-27 使用者：之前做的地圖和清單標示不明顯，學生不知道去哪裡查學校 → 頁面上方放兩個大入口 #}
@@ -73,23 +87,39 @@
   {% endif %}
   {% endif %}
   {% if target_mode != "map" %}
+  {# 12-02 使用者：長頁頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js；頁面上沒有的區塊那顆會自動拿掉） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  {# 12-28 走查 E-12：手機已有上面的分段切換（志願序／找學校），再多一列跳轉列會有兩個「志願序」；手機只留分段切換 #}
+  <style>@media (max-width: 720px) { html[data-target-section] .section-jumpbar { display: none; } }</style>
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#my-targets-title">{{ "志願序" if track == "twotech" else "我的目標" }}</a><a href="#target-explorer-title">全部校系</a><a href="#target-ranking-title">準備度排行</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">
-      <h2 id="my-targets-title">我的目標 <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}二技已選 {{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
+      <h2 id="my-targets-title" data-jump-target>{{ "志願序" if track == "twotech" else "我的目標" }} <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}{{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
       <a class="button button--small button--line" href="{{ '#target-explorer-title' if all_program_count else '#target-programs' }}">探索其他校系{% if all_program_count %}（{{ all_program_count }}）{% endif %} →</a>
     </div>
+    {% if track == "twotech" %}
+    {# 12-02 使用者定案：志願序與收藏各自一頁，這裡放切換到兩頁的按鈕 #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student-preferences.css') }}">
+    <nav class="seg pref-switch mb-1" aria-label="志願序與收藏" data-list-switch>
+      <a class="button button--small" href="{{ url_for('student.preferences_page') }}" data-switch="preferences">志願序 {{ selected_programs|length }}／{{ preference_limit }} →</a>
+      <a class="button button--small" href="{{ url_for('student.favorites_page') }}" data-switch="favorites">♥ 收藏 {{ favorite_count }} →</a>
+    </nav>
+    {% endif %}
     {% if needs_preferences %}
       <form method="post" action="{{ url_for('student.target_preferences_save') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <fieldset>
-          <legend>請從原有校系選出 1 到 {{ preference_limit }} 個正式志願</legend>
-          <p>勾選的校系會先按下方順序儲存，下一步可調整名次。未選學校的自傳草稿與送審紀錄會保留。</p>
+          <legend>請從原有校系選出 1 到 {{ preference_limit }} 所放進志願序</legend>
+          <p>勾選的校系會先按下方順序儲存，下一步可調整名次。沒勾的會改成收藏，自傳草稿與送審紀錄都保留。</p>
           {% for program in selected_programs %}
           <div><label class="button button--quiet"><input type="checkbox" name="program_id" value="{{ program.id }}"> {{ program.school_name }} {{ program.department_name }} · {{ channels[program.id] }}</label>
             <a href="{{ url_for('student.target_gap', program_id=program.id) }}">查看資料</a></div>
           {% endfor %}
         </fieldset>
-        <button class="button" type="submit">儲存正式志願</button>
+        <button class="button" type="submit">儲存志願序</button>
       </form>
     {% elif selected_programs %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-review-status.css') }}">
@@ -97,12 +127,12 @@
       <div class="review-band__bar" aria-hidden="true">{% for key in review_status.labels %}{% if review_status.counts[key] %}<i data-key="{{ key }}" style="flex-grow: {{ review_status.counts[key] }}"></i>{% endif %}{% endfor %}</div>
       <ul class="review-counts" data-review-counts aria-label="送審狀態件數，點一下只看那一類">
         {% for key, label in review_status.labels.items() %}
-        <li data-key="{{ key }}"><button type="button" data-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span> <b>{{ review_status.counts[key] }}</b></button></li>
+        <li data-key="{{ key }}"><button type="button" data-filter="{{ key }}" aria-pressed="false"{% if not review_status.counts[key] %} disabled title="目前沒有這一類，點了會是空的"{% endif %}><span>{{ label }}</span> <b>{{ review_status.counts[key] }}</b></button></li>
         {% endfor %}
       </ul>
     </div>
     <script src="{{ url_for('static', filename='js/review-status-filter.js') }}" defer></script>
-    <p class="small muted">{% if track == "twotech" and not can_rank %}現在先選想去的目標校系，照目標準備資料；專五上學期才開放排正式志願順序。{% elif track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
+    <p class="small muted">{% if track == "twotech" and not can_rank %}專五上學期才開放排正式志願順序。{% elif track == "twotech" %}第 1 志願最想去。{% endif %}百分比是準備度，不是錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
       {% if autobiography_note %}
@@ -125,6 +155,8 @@
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
         </a>
+        {# 12-01 使用者：圓餅圖不要收在展開裡。已選的目標直接顯示配分圓餅圖與判斷句 #}
+        {{ weight_pie(gap) }}
         {% set rs = review_status.rows[program.id] %}
         <p class="review-status" data-key="{{ rs.status }}">{{ rs.label }}</p>
         {% if rs.status == "needs_revision" %}
@@ -137,6 +169,7 @@
         {% endif %}
         {% if track == "twotech" %}
         <div class="record-card__actions">
+          {% for form in school_form_links(program) %}<a class="button button--small" data-online-form href="{{ form.url }}">填{{ form.label }}</a>{% endfor %}{# 12-16 老師：選學校時就能在系統上填 #}
           <form method="post" action="{{ url_for('student.target_preferences_save') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="move_id" value="{{ program.id }}">
@@ -145,9 +178,10 @@
             <button class="button button--line" type="submit" name="move" value="down"{% if loop.last %} disabled{% endif %}>往下移</button>
             {% endif %}
           </form>
-          <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}">
+          <form method="post" action="{{ url_for('student.target_to_favorite', program_id=program.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button button--quiet" type="submit">{{ "移除志願" if rankable else "移除目標" }}</button>
+            <input type="hidden" name="next" value="{{ url_for('student.target_list', track='twotech', _anchor='my-targets') }}">
+            <button class="button button--quiet" type="submit">移回收藏</button>{# 12-02 使用者定案：志願序可以移回收藏 #}
           </form>
         </div>
         {% endif %}
@@ -159,7 +193,9 @@
     <script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>
     {% endif %}
     {% else %}
-    <p>還沒有選目標校系。從下方排行挑一所，加入後就會顯示在這裡。</p>
+    {# 12-02 走查（清單第 21 項）：手機上排行在另一個「找學校」分頁，不在下方；改成直接給按鈕 #}
+    <p>{% if track == "twotech" %}還沒有志願序。到「找學校」挑一所，按「加入志願序」後就會顯示在這裡；喜歡但還不確定的，先按「加入收藏」。{% else %}還沒有選插大目標。到「找學校」挑一所，按「加入插大目標」後就會顯示在這裡。{% endif %}</p>
+    {% if all_program_count and target_mode != "map" %}<p><button type="button" class="button button--small" data-go-explore>去找學校</button></p>{% endif %}
     {% endif %}
   </section>
 
@@ -170,7 +206,7 @@
     <ul class="plain-list">
       {% for target in old_targets %}
       <li class="record-card__actions">
-        <span>{{ target.program.school_name }} {{ target.program.department_name }}（{{ target.program.admission_year }} 學年度）</span>
+        <div><span>{{ target.program.school_name }} {{ target.program.department_name }}（{{ target.program.admission_year }} 學年度{% if target.is_favorite %}・收藏{% endif %}）</span>{{ program_notice(target.program) }}</div>
         <form method="post" action="{{ url_for('student.target_remove', program_id=target.rule_version_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">刪除</button></form>
       </li>
       {% endfor %}
@@ -180,7 +216,7 @@
 
   {% if cancelled_reviews %}
   <section class="sheet mb-1" aria-labelledby="cancelled-target-reviews">
-    <h2 id="cancelled-target-reviews">已移除志願的送審紀錄</h2>
+    <h2 id="cancelled-target-reviews">已移除目標的送審紀錄</h2>
     <ul>
       {% for review in cancelled_reviews %}
       <li><a href="{{ url_for('student.package_review_result', review_id=review.id) }}">{{ review.program.school_name }} {{ review.program.department_name }} · {{ review.requested_at|taipei_time('%Y-%m-%d') }}</a></li>
@@ -190,6 +226,7 @@
   {% endif %}
 
   {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student-targets-card.css') }}">
   {% include "partials/target_explorer.html" %}
   {% if cancelled_programs and target_mode != "map" %}
   <section class="sheet mt-1" aria-labelledby="cancelled-title">
@@ -201,7 +238,6 @@
     </ul>
   </section>
   {% endif %}
-  <p class="muted small mt-1">校系資料整理自各校招生簡章，學年度標在校系展開明細中；正式規定以當年度簡章與各校系分則為準。準備度只依你已確認的資料計算，不代表錄取機率。</p>
 </div>
 <script>
   /* 手機分段切換「我的目標／探索校系」：只在 ≤720px 生效；電腦兩區都顯示。選過的記在這台瀏覽器。 */
@@ -230,6 +266,12 @@
     });
     // 頁面裡跳到探索區或我的目標的連結，順便切換分段
     document.addEventListener("click", function (event) {
+      if (event.target.closest("[data-go-explore]")) {  // 12-02：空白帳號的「去找學校」
+        set("explore");
+        var explorer = document.querySelector(".target-explorer");
+        (mq.matches ? sw : explorer || sw).scrollIntoView({ block: "start", behavior: "smooth" });
+        return;
+      }
       var a = event.target.closest('a[href^="#"]');
       if (!a || !mq.matches) { return; }
       if (a.getAttribute("href") === "#my-targets") { set("mine"); }

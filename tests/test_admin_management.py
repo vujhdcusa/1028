@@ -103,3 +103,16 @@ def test_non_admin_cannot_open_account_or_rule_management():
 
     assert client.get("/admin/accounts").status_code == 403
     assert client.get("/admin/project-types").status_code == 403
+
+
+def test_project_type_code_refuses_chinese():
+    """12-02 使用者：「這個怎麼可以打中文」。清單類型「代碼」是給程式追蹤用的英文代碼，原本打中文也存。僅為測試資料。"""
+    app = admin_app()
+    client = app.test_client()
+    login(client, "manage-admin")
+    page = client.get("/admin/project-types").get_data(as_text=True)
+    assert 'name="code"' in page and 'pattern="[A-Za-z0-9_\-]+"' in page
+    res = client.post("/admin/project-types", data={"code": "軟體 專題", "name": "測試", "school_year": "115"})
+    assert res.status_code == 400 and "代碼只能" in res.get_data(as_text=True)
+    with app.app_context():
+        assert ProjectType.query.filter_by(name="測試").count() == 0

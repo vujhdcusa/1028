@@ -147,7 +147,10 @@ html[data-theme="dark"] .g2gap .download-checklist__item.is-open .download-check
 html[data-theme="dark"] .g2gap .download-checklist__item.is-open a { color: var(--accent); }
 html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--accent); color: var(--on); border-color: var(--accent); }
 
+/* 12-02：1024 寬（平板橫放）加上側欄和步驟列，左欄只剩 100px、目錄被擠成直條；內容區不到 800px 就上下排 */
+.g2gap { container-type: inline-size; }
 @media (max-width: 980px) { .g2gap .split { grid-template-columns: 1fr; } }
+@container (max-width: 800px) { .g2gap .split { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .g2gap .student-cover { grid-template-columns: 1fr; gap: 14px; }
   .g2gap .readiness { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; text-align: left; justify-items: start; }
@@ -177,3 +180,37 @@ html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--a
 /* 11-30 報告書截圖發現：1280 寬有左側選單＋右側準備度圓，校名欄只剩約 400px，48px 大字把校名擠成三行。
    改依視窗寬算小一點（1280 約 31px、1600 約 38px），校名兩行內；「?」固定 15px，不跟大字放大 */
 @media (min-width: 721px) { .g2gap .program-title { font-size: clamp(26px, 2.4vw, 44px); } }
+
+/* 12-13 版面：原本準備度卡又高又窄，校系名稱被擠成兩行、上方空一大片。
+   改成校系名稱一整行，準備度橫放在下面（左邊數字、右邊說明），「＋ 其他校系」移到頁面標題那一排的右邊。 */
+@media (min-width: 721px) {
+  .g2gap { position: relative; }
+  .g2gap .target-switch--add-only { position: absolute; top: -3.5rem; right: max(20px, 1.25rem); z-index: 1; margin: 0; }
+  .g2gap .student-cover { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .g2gap .readiness { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 4px 14px; text-align: left; padding: 14px 20px; border-radius: 16px; }
+  .g2gap .readiness strong { font-size: 2.75rem; }
+  .g2gap .readiness__note { max-width: none; margin: 0; text-align: left; line-height: 1.6; }
+}
+
+/* 12-20 走查：深色區塊裡的線條按鈕（存到我的雲端、預覽 A4）原本是深字配深底，看不清楚 */
+.sheet--ink .button--line { color: #f8f5ee; background: rgba(255, 255, 255, .16); }
+.sheet--ink .button--line:disabled { opacity: .75; }
+
+/* 12-20 精簡：一頁先講一件事，說明收起來 */
+.g2gap .gap-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 16px 0; padding: 18px 22px; border-radius: 16px; background: var(--ink); color: var(--card); }
+.g2gap .gap-now p { margin: 0; }
+.g2gap .gap-now small { display: block; opacity: .8; }
+.g2gap .gap-now b { font-size: 1.375rem; }
+.g2gap .gap-now .button { background: var(--card); color: var(--ink); border-color: var(--card); }
+.g2gap .gap-forms { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.g2gap .gap-forms li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.g2gap .gap-forms li > :last-child { margin-left: auto; }
+/* 12-28 走查 S-03：檔名很長又沒有空白時會把整頁撐寬；讓連結可以縮、長字可以斷行 */
+.g2gap .gap-forms li > a:not(.button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.g2gap .gap-take { display: grid; gap: 12px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+.g2gap .gap-take h2 { margin: 0; font-size: 1.125rem; }
+.g2gap .gap-finish-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.g2gap .gap-drive { display: flex; align-items: center; gap: 8px; }
+.g2gap #gap-end { justify-content: flex-end; margin-block: 8px 0; }
+.g2gap .gap-mustknow { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--warn); border-radius: 14px; background: var(--warn-soft); color: var(--ink); }
+.g2gap .gap-mustknow ul { margin: 6px 0 8px; padding-left: 1.2em; line-height: 1.7; }

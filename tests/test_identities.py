@@ -184,6 +184,13 @@ def test_class_assignment_accepts_teacher_identity_while_staff(app):
     from app.services import class_assignment_service
     identities.grant(get("adm"), get("tea"), "staff", "代理主任")
     identities.switch(get("tea"), "staff")
+    # 12-02 起只能指派系統裡已有學生的班級：放一位僅為測試資料的學生
+    from app.models import StudentProfile, User
+    pupil = User(username="identity-class-student", display_name="測試學生", role="student")
+    pupil.set_password("pw")
+    db.session.add(pupil)
+    db.session.flush()
+    db.session.add(StudentProfile(user_id=pupil.id, student_no="DEMO-ID", class_name="五資三忠", admission_year=113))
     db.session.commit()
     class_assignment_service.add(get("adm"), get("tea").id, "五資三忠", 115)
     assert get("tea") in class_assignment_service.page_data()["teachers"]
@@ -264,7 +271,8 @@ def test_admin_quick_login_only_on_local_direct(app):
     app.config["DEMO_ADMIN_QUICK_PASSWORD"] = "demo-pw"
     client = app.test_client()
     local = client.get("/admin/login", base_url="http://localhost").get_data(as_text=True)
-    assert "只在本機顯示" in local
+    # 12-01 使用者：管理者快速登入整個拿掉，連在伺服器電腦上直接開也不列
+    assert "只在本機顯示" not in local and "demo-pw" not in local
     remote = client.get("/admin/login", base_url="http://localhost",
                         headers={"X-Forwarded-For": "203.0.113.5"}).get_data(as_text=True)
     assert "只在本機顯示" not in remote and "demo-pw" not in remote

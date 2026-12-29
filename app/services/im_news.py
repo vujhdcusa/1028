@@ -50,6 +50,7 @@ _lock = threading.Lock()
 _refreshing = False
 
 
+# 功能 A-08、C-19｜共用程式
 def parse_items(html):
     """官網列表頁 → [{title, url, id}]（照官網順序、去重複）。"""
     items, seen = [], set()
@@ -62,6 +63,7 @@ def parse_items(html):
     return items
 
 
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def classify(title, source="activity"):
     t = title
     if "專題" in t:
@@ -79,6 +81,7 @@ def classify(title, source="activity"):
     return "other"
 
 
+# 功能 C-19、S-12、S-36｜共用程式
 def academic_year(title):
     match = re.search(r"(?<!\d)(\d{3})\d?\s*學年", title)
     if match:
@@ -96,6 +99,7 @@ def _subject(title):
     return re.sub(r"\s+", "", t)
 
 
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def cache_path():
     return os.path.join(current_app.instance_path, "im_news.json")
 
@@ -137,6 +141,8 @@ def _save_setting(key, value, actor=None):
     db.session.commit()
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19｜共用程式
 def interval_hours():
     try:
         return int(_setting(INTERVAL_KEY) or DEFAULT_HOURS)
@@ -144,12 +150,17 @@ def interval_hours():
         return DEFAULT_HOURS
 
 
+# 設定資管新聞自動更新的間隔
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def set_interval(hours, actor):
     if hours not in {value for value, _label in INTERVALS}:
         raise ValueError("間隔只能選每天、每週或關閉。")
     _save_setting(INTERVAL_KEY, str(hours), actor)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def last_attempt():
     """最近一次抓取：{at, ok, count, error}；從沒抓過回傳 None。"""
     value = _setting(ATTEMPT_KEY)
@@ -177,6 +188,8 @@ def _parse_time(value):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def schedule_status(now=None):
     """給管理員頁看：{hours, label, last, next, choices}；關閉時 next 是 None。"""
     now = now or datetime.now(timezone.utc)
@@ -188,6 +201,7 @@ def schedule_status(now=None):
             "next": following, "choices": INTERVALS}
 
 
+# 讀寫的資料表：系統設定
 def run_if_due(now=None, runner=None):
     """到期就抓一次。回傳 "ran"、"not_due" 或 "off"。從沒抓過算到期。"""
     now = now or datetime.now(timezone.utc)
@@ -204,13 +218,21 @@ def run_if_due(now=None, runner=None):
     return "ran"
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def hidden_ids():
     value = _setting(HIDDEN_KEY) or ""
     return {int(part) for part in value.split(",") if part.strip().isdigit()}
 
 
+# 隱藏或顯示某一則資管新聞
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def set_hidden(item_id, hidden, actor):
     ids = hidden_ids()
+    # 12-02 第二輪防呆（N5）：不存在的消息編號也會存進隱藏清單並顯示「已設成不在首頁顯示」
+    if hidden and int(item_id) not in {item.get("id") for item in (_load() or {}).get("items", [])}:
+        raise ValueError("找不到這則消息，可能已經被新的消息取代，請重新整理頁面。")
     if hidden:
         ids.add(int(item_id))
     else:
@@ -220,6 +242,8 @@ def set_hidden(item_id, hidden, actor):
     _save_setting(HIDDEN_KEY, ",".join(str(i) for i in sorted(ids)), actor)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def admin_items():
     """管理員頁的清單：最新的在前，標出分類與是否隱藏。"""
     data = _load() or {}
@@ -229,6 +253,7 @@ def admin_items():
     return sorted(rows, key=lambda r: -r["id"])
 
 
+# 讀寫的資料表：系統設定
 def start(app):
     """在背景啟動排程檢查（daemon 執行緒，網站關掉就跟著結束）。"""
     if app.config.get("TESTING") or not app.config.get("IM_NEWS_AUTO_REFRESH", True):
@@ -252,6 +277,8 @@ def start(app):
     return thread
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19｜共用程式
 def refresh(fetcher=None, pause=0.5):
     """抓官網、寫快取。成功回傳 True；一則都抓不到時不覆蓋舊快取，回傳 False。每次結果都記下來給管理員看。"""
     fetcher = fetcher or _school_fetch
@@ -334,6 +361,123 @@ def _group(items):
     return groups
 
 
+# 2026-12-01 使用者：「實務專題」頁整合專題關卡與課程檢核。專題每人只做一份，但學校分好幾關公告；
+# 課程檢核是另外幾門課各自的審查。只讀本機快取、不連官網。
+PROJECT_STAGES = (
+    ("專題審查申請、初審", r"審查申請|初審"),
+    ("期中審查", r"期中審查(?![\(（]寒修)"),
+    ("期中複評", r"期中複評"),
+    ("寒修", r"寒修"),
+    ("專題競賽暨成果發表會", r"競賽|成果發表"),
+    ("畢業專題書面資料繳交", r"書面"),
+    ("複評", r"(?<!期中)(?<!二次)複評"),
+    ("二次複評", r"二次複評"),
+    ("暑（搶）修", r"暑"),
+)
+
+
+# 企業實習頁（2026-12-01 使用者：「實習也可以用這種方式介紹」）；None 表示這關沒有官網公告，只放說明
+INTERNSHIP_STAGES = (
+    ("專四上：交實習申請（志願序、實習履歷）", None),
+    ("實習單位錄取名單", r"錄取名單"),
+    ("第一次返校座談", r"第一次返校"),
+    ("第二次返校座談", r"第二次返校"),
+    ("第三次返校座談", r"第三次返校"),
+    ("第四次返校座談", r"第四次返校"),
+    ("實習成果報告書規格", r"報告書規格"),
+    ("實習成果發表會", r"成果發表"),
+)
+
+
+def _by_category():
+    data = _load() or {}
+    try:
+        hidden = hidden_ids()
+    except Exception:
+        hidden = set()
+    buckets = {}
+    for item in data.get("items", []):
+        if item.get("id") in hidden:
+            continue
+        buckets.setdefault(classify(item["title"], item.get("source", "activity")), []).append(item)
+    fetched = data.get("fetched_at")
+    try:
+        fetched = (datetime.fromisoformat(fetched) + timedelta(hours=8)).strftime("%Y/%m/%d")
+    except (TypeError, ValueError):
+        fetched = None
+    return buckets, fetched
+
+
+def _stages(items, stage_rules):
+    stages = []
+    for label, pattern in stage_rules:
+        hits = [item for item in items if pattern and re.search(pattern, item["title"])]
+        stages.append({"label": label, "item": max(hits, key=lambda i: i["id"]) if hits else None, "has_notice": bool(pattern)})
+    return stages
+
+
+# 讀寫的資料表：系統設定
+# 功能 S-12、S-36｜共用程式
+def internship_page_data():
+    """企業實習頁的實習流程：每一關連到官網最新公告；只讀本機快取。
+    12-01 使用者：「再增加有哪些實習公司？最新的名單每年 11 月底～12 月初依序公告」——列出各年的「實習單位錄取名單」公告
+    （同一年會有更新、二次更新，全部列出、新的在前）。名單裡有學生姓名，只放連結，不把內容抓進系統。"""
+    buckets, fetched = _by_category()
+    intern = buckets.get("intern", [])
+    placements = sorted((item for item in intern if "錄取名單" in item["title"]), key=lambda i: -i["id"])
+    return {"stages": _stages(intern, INTERNSHIP_STAGES), "placements": placements[:8],
+            "fetched_at": fetched, "official": OFFICIAL_LIST}
+
+
+# 讀寫的資料表：系統設定
+# 功能 S-12、S-36｜共用程式
+def project_page_data():
+    """回傳 {"stages": [{label, item}], "courses": [{name, year, items}], "fetched_at", "official"}；沒有快取時 stages 的 item 都是 None。"""
+    buckets, fetched = _by_category()
+    course = buckets.get("course", [])
+    stages = _stages(buckets.get("project", []), PROJECT_STAGES)
+    subjects = {}
+    for item in course:
+        # 「行動APP開發與上架(寒修)」「…上架課(寒修)」「…上架」是同一門課
+        name = re.sub(r"課$", "", re.sub(r"[\(（](寒修|暑修|搶修)[\)）]", "", _subject(item["title"])))
+        if name:
+            subjects.setdefault(name, []).append(item)
+    courses = []
+    for name, rows in subjects.items():
+        latest_year = max((academic_year(r["title"]) or 0) for r in rows)
+        rows = sorted((r for r in rows if (academic_year(r["title"]) or 0) == latest_year), key=lambda r: r["id"])
+        courses.append({"name": name, "year": latest_year or None, "items": rows, "newest": rows[-1]["id"]})
+    courses.sort(key=lambda c: -c["newest"])
+    return {"stages": stages, "courses": courses, "fetched_at": fetched, "official": OFFICIAL_LIST}
+
+
+def _plain(text):
+    return re.sub(r"[\s()（）]", "", text or "").lower()
+
+
+# 讀寫的資料表：系統設定
+# 功能 S-12｜共用程式
+def year_details(year_plan):
+    """首頁五年路線的規劃卡點開（2026-12-01 使用者：「每一個細項你都知道要怎麼改了」）：
+    每一年的課程對到課程檢核公告；專四放實習流程、專五放專題審查流程。year_plan 是 SCHOOL_YEAR_PLAN。"""
+    project = project_page_data()
+    intern = internship_page_data()
+    details = {}
+    for grade, plan in year_plan.items():
+        names = [_plain(c) for c in plan.get("courses", [])]
+        checks = [c for c in project["courses"]
+                  if any(part and any(part in n or n in part for n in names) for part in _plain(c["name"]).split("/"))]
+        details[grade] = {
+            "checks": checks,
+            "stages": intern["stages"] if grade == 4 else (project["stages"] if grade == 5 else []),
+            "stage_title": "實習流程" if grade == 4 else ("專題審查流程" if grade == 5 else ""),
+        }
+    return details
+
+
+# 首頁資管新聞區塊的資料
+# 讀寫的資料表：系統設定
+# 功能 C-19｜共用程式
 def home_data(background=True):
     data = _load()
     auto = (background and not current_app.config.get("TESTING") and not os.environ.get("PYTEST_CURRENT_TEST")

@@ -43,13 +43,16 @@ def _is_snoozed(card_id, snoozed, now):
     return until > now
 
 
+# 首頁引導卡片：依學生進度提示下一步
+# 讀寫的資料表：招生規則版本、操作稽核紀錄、證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件……
+# 功能 S-12｜共用程式
 def guide_cards(user, snoozed=None, now=None):
     now = now or datetime.now(timezone.utc)
     journey = build_journey(user)
     totals = journey["totals"]
     grade = journey["current_grade"] or 1
     has_any = sum(totals.values()) > 0
-    has_target = StudentTarget.query.filter_by(student_id=user.id).count() > 0
+    has_target = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).count() > 0
     pending_docs = SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
     progress = student_progress(user)

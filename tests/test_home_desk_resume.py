@@ -92,7 +92,8 @@ def test_home_page_shows_sheets_dialog_and_bottom_route(app):
     assert "data-sheet-doc" in page and 'data-title="資訊社社課"' in page
     assert "js/home-desk.js" in page and "css/student-v2/home-desk.css" in page
     # 紙張在最上面，「今天先完成哪一步」縮在紙張下面，五年路線在最底下
-    assert page.index("data-desk ") < page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders-link"')
+    # 12-01 使用者：「今天先完成哪一步」移到拼圖桌上面
+    assert page.index('id="today-title"') < page.index("data-desk ") < page.index('class="route-map"') < page.index('id="folders-link"')
     # F2：各年的詳細規劃（課程、證照）搬到總覽的資料夾；首頁只留路線上的摘要
     assert "上學期交實習申請，下學期去實習" in page
     assert "學校專四的規劃：上學期交實習申請，下學期去實習" in _year_folders(_login(app))
@@ -114,15 +115,15 @@ def test_resume_button_only_from_grade_four(app):
     assert "<span>產生學校格式的實習履歷</span>" in page
     assert "data-resume-later" not in page
 
+    # 12-01 使用者：「鎖頭拿掉，全部都開給學生用」——專三首頁也有按鈕，履歷頁可以正式存檔
     younger = _make_app(3)
     client = _login(younger)
     page = client.get("/student/dashboard").get_data(as_text=True)
-    assert 'href="/student/internship-resume"' not in page and "data-resume-later" in page
-    locked = client.get("/student/internship-resume").get_data(as_text=True)
-    assert "專四上學期才會用到實習履歷" in locked and "data-resume-form" not in locked
-    # 專三直接送表單也不會產生檔案
-    response = client.post("/student/internship-resume", data={})
-    assert response.mimetype == "text/html"
+    assert 'href="/student/internship-resume"' in page and "data-resume-later" not in page
+    form = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-preview" not in form and 'value="save"' in form
+    response = client.post("/student/internship-resume", data={"action": "save"})
+    assert response.status_code == 302 and "saved=1" in response.headers["Location"]
 
 
 def test_resume_page_lists_my_records_with_school_sections(app):
@@ -143,7 +144,9 @@ def test_editor_pages_follow_the_school_pdf_layout(app):
     absence = page[start:]
     assert "rz-abs-table" in absence and "貼上缺曠記錄查詢截圖" in absence
     table = absence[absence.index("rz-abs-table"):absence.index("</table>", absence.index("rz-abs-table"))]
-    assert table.count("<tr>") == 9 and table.count("<input") == 8  # 標題列 + 8 個項目，每項一格可填
+    from app.services.internship_resume_draft import ABSENCE_ROWS
+    # 12-02：全部假別＋總計，每項一格可填
+    assert table.count("<tr>") == len(ABSENCE_ROWS) + 1 and table.count("<input") == len(ABSENCE_ROWS)
 
 
 def test_credentials_are_sorted_into_the_school_columns(app):
@@ -352,12 +355,15 @@ def test_school_plan_and_resume_format_link_to_the_school_originals(app):
     page = client.get("/student/dashboard").get_data(as_text=True)
     subject_list = 'href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"'
     overview = _year_folders(client)  # F2：各年級的規劃連結搬到總覽的資料夾
-    assert page.count(subject_list) == 1 and overview.count(subject_list) == 5  # 首頁路線下方一次；總覽五個年級各一次
-    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 路線下方
+    # 首頁路線下方一次＋12-01 規劃卡點開的五個「學校專 N 的規劃」各一次；總覽五個年級各一次
+    assert page.count(subject_list) == 6 and overview.count(subject_list) == 5
+    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 2  # 路線下方＋專四規劃卡
+    assert 'id="year-plan-4"' in page and 'data-year-plan="4"' in page
     assert overview.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 專四
     resume_page = client.get("/student/internship-resume").get_data(as_text=True)
     assert 'href="https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw"' in resume_page
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_desk_shows_both_actions_at_each_grade(app):
     for grade in (3, 4, 5):
         use_app = app if grade == 4 else _make_app(grade)
@@ -366,18 +372,18 @@ def test_desk_shows_both_actions_at_each_grade(app):
         # 11-26 使用者：專五起實習履歷唯讀，按鈕改成「查看我的實習履歷」
         assert ("查看我的實習履歷" if grade >= 5 else "產生學校格式的實習履歷") in actions
         assert "拼好拼圖、生成自傳" in actions
-        assert ('href="/student/internship-resume"' in actions) == (grade >= 4)
+        assert 'href="/student/internship-resume"' in actions  # 12-01 使用者：全部開放，每個年級都有
         assert ('href="/student/autobiography/overview"' in actions) == (grade >= 5)
         if grade < 5:
             assert "專五開放生成自傳" in actions
-        if grade < 4:
-            assert "專四上學期開放" in actions
+        assert "專四上學期開放" not in actions
 
 
 def test_dashboard_discloses_locked_actions_and_initially_hides_reset():
     page = _login(_make_app(3)).get("/student/dashboard").get_data(as_text=True)
-    assert page.count('aria-disabled="true" aria-describedby="desk-') == 2
-    assert page.count('class="desk-action-tip" role="tooltip"') == 2
+    # 12-01：實習履歷全部開放，只剩「專五開放生成自傳」那一顆是灰的
+    assert page.count('aria-disabled="true" aria-describedby="desk-') == 1
+    assert page.count('class="desk-action-tip" role="tooltip"') == 1
     assert 'data-desk-owner="' in page
     assert 'data-desk-reset hidden' in page
     assert 'class="route-legend"' in page

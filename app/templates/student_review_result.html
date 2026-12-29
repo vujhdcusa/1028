@@ -1,3 +1,12 @@
+{# 功能 S-58 導師確認結果｜畫面
+   誰會看到：學生
+   網址：/student/package-reviews/<int:review_id>/result
+   程式在：app/routes/student.py 的 package_review_result()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 讓學生回看導師審查的結果與意見。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -9,7 +18,7 @@
   <section class="work-panel" data-tour="查看取消目標前的送審狀態與建議。" data-tour-order="1">
     <p>這個目標校系已取消，以下保留當次送審結果。</p>
     <p>狀態：{{ {"pending": "等待導師確認", "confirmed": ("導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）") if review.autobiography_viewed is not none else "導師已確認", "needs_revision": "導師建議修改"}.get(review.status, "狀態待確認") }}</p>
-    {% if review.comment %}<p><strong>導師建議：</strong>{{ review.comment }}</p>{% endif %}
+    {% if review.comment and review.status != "pending" %}<p style="white-space: pre-line"><strong>導師建議：</strong>{{ review.comment }}</p>{% endif %}
     <a class="button button--line" href="{{ url_for('student.target_list') }}" data-tour="看完後返回目標校系列表。" data-tour-order="2">返回目標校系</a>
   </section>
 </section>

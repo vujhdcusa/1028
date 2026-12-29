@@ -19,7 +19,8 @@ def test_cover_toc_and_pages_follow_program(app):
     assert data["cover"]["school"] == school and data["cover"]["applicant"]
     pages = [row["page"] for row in data["toc"]]
     assert pages == sorted(pages) and pages[0] == 3  # 1 封面、2 目錄，章節從第 3 頁起
-    assert [row["no"] for row in data["toc"]] == [f"{n:02d}" for n in range(1, len(data["toc"]) + 1)]
+    numbers = [row["no"] for row in data["toc"] if row["no"]]      # 12-17：第幾項-第幾章
+    assert numbers[0] == "1-1" and len(numbers) == len(set(numbers))
     assert data["has_draft"] and data["bio"] and any("未來" in p["title"] for p in data["plan"])
 
 
@@ -88,9 +89,9 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
         word = Document(build_package_docx(student, target))
         assert sum(p.text == fact["text"] for p in word.paragraphs) == 3
         resume = portfolio_view.build(student, target)["resume"]
-        identity_table = next(table for table in word.tables
-                              if table.cell(0, 0).text == "學生姓名")
-        fields = {row.cells[0].text: row.cells[1].text for row in identity_table.rows}
+        # 11-30 組員改版封面後，簡歷表變成 Word 第一個表格；用「學生姓名」找，不寫死位置
+        resume_table = next(t for t in word.tables if t.cell(0, 0).text == "學生姓名")
+        fields = {row.cells[0].text: row.cells[1].text for row in resume_table.rows}
         assert fields == {"學生姓名": resume["name"], "就讀班級": resume["class_name"]}
         assert fields == {"學生姓名": "僅為測試資料", "就讀班級": "測試班級"}
         draft_id = draft.id
@@ -111,7 +112,7 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     from werkzeug.datastructures import FileStorage
 
     from app.extensions import db
-    from app.models import CredentialRecord, Portfolio, PortfolioEvidence, SourceDocument
+    from app.models import Portfolio, PortfolioEvidence, SourceDocument
     from app.services import autobiography_images
     from app.services.autobiography_service import latest_draft
     from app.services.package_service import build_package_docx
@@ -136,18 +137,13 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
         evidence = PortfolioEvidence(portfolio_id=competition.id, evidence_type="file",
                                      display_name="測試獎狀.pdf", file_path=str(source_pdf))
         db.session.add_all([document, evidence])
-        db.session.flush()
-        credential = CredentialRecord(student_id=student.id, source_document_id=document.id,
-                                      credential_name="測試證照", confirmation_status="confirmed")
-        db.session.add(credential)
         db.session.commit()
         source_id = document.id
-        credential_id = credential.id
         evidence_id = evidence.id
         foreign_id = autobiography_images.save_image(student.id + 10000, BytesIO(picture_bytes))
 
     editor = client.get(f"/student/autobiography?program_id={program_id}").get_data(as_text=True)
-    assert f'data-choose-credential-file="{credential_id}"' in editor
+    # 11-30 組員改版：證照章（06）改成每張證照各自「插入照片／從我的檔案選擇」，整章上傳只留在競賽章（07）
     assert 'data-chapter-image-upload="07"' in editor
     assert f'data-import-chapter-image="/student/internship-resume/import/{source_id}"' in editor
     assert f'data-import-chapter-image="/student/autobiography/import-evidence/{evidence_id}"' in editor
@@ -162,31 +158,31 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     }).get_json()
     response = client.post(f"/student/autobiography/{draft_id}/save", data={
         "paragraph_0": "測試第一段", "paper_materials_present": "1",
-        f"paper_note_credential_{credential_id}": "1",
-        f"paper_note_credential_{credential_id}_image": [imported["id"], foreign_id],
+        "paper_material_06": ["image:" + imported["id"], "image:" + foreign_id],
         "paper_material_07": ["image:" + contest["id"], "image:" + uploaded["id"]],
     })
     assert response.status_code == 302
     preview = client.get(f"/student/portfolio-view/{program_id}").get_data(as_text=True)
-    for chapter, image in (("06", imported), ("07", contest), ("07", uploaded)):
+    for chapter, image in (("07", contest), ("07", uploaded)):
         section = preview.split(f'id="chapter-{chapter}"', 1)[1].split('</section>', 1)[0]
         assert f'src="{image["url"]}"' in section
+    # 11-30 組員改版：證照章（06）的照片改掛在每張證照底下，新的整章圖片不再收（前端選 06 時會改問要放哪張證照）
+    credential_chapter = preview.split('id="chapter-06"', 1)[1].split('</section>', 1)[0]
+    assert f'src="{imported["url"]}"' not in credential_chapter
     assert foreign_id not in preview
     with app.app_context():
         student = User.query.filter_by(username="stu").one()
         target = db.session.get(AdmissionProgram, program_id)
-        assert latest_draft(student, target).content_json["paper_credential_images"] == {
-            str(credential_id): [imported["id"]],
-        }
         word = Document(build_package_docx(student, target))
-        chapter = None
-        images = {"證照證明": 0, "競賽成果": 0}
+        # 封面另外有正式標誌，只計算有「補充素材」標題的內文圖片。
+        in_materials = False
+        images = 0
         for paragraph in word.paragraphs:
-            if paragraph.style.name == "Heading 1":
-                chapter = paragraph.text[3:].removesuffix("（選放）")
-            if chapter in images:
-                images[chapter] += len(paragraph._p.xpath(".//w:drawing"))
-        assert images == {"證照證明": 2, "競賽成果": 2}
+            if paragraph.style.name in ("Heading 1", "Heading 2"):
+                in_materials = paragraph.text == "補充素材"
+            if in_materials:
+                images += len(paragraph._p.xpath(".//w:drawing"))
+        assert images == 2  # 只剩競賽章兩張；證照章新圖片改掛在各張證照下
 
 
 def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
@@ -226,24 +222,65 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
         image_id, webp_id, pdf_id, draft_id = (d.id for d in documents)
         target = db.session.get(AdmissionProgram, program_id)
         word = Document(build_package_docx(student, target))
-        word_images = {}
-        credential_name = None
-        for paragraph in word.paragraphs:
-            if paragraph.style.name in ("Heading 1", "Heading 2"):
-                credential_name = None
-            elif paragraph.style.name == "Heading 3":
-                credential_name = paragraph.text
-                word_images[credential_name] = 0
-            if credential_name:
-                word_images[credential_name] += len(paragraph._p.xpath(".//w:drawing"))
-        assert word_images["測試圖片證照"] == word_images["測試網頁圖證照"] == 1
-        assert word_images["測試PDF證照"] == 0
-        assert "測試未確認證照" not in word_images
+        # 11-30 組員改版：Word 證照清單改成「證照名稱標題＋資訊＋照片段落」，不再放在表格裡
+        paragraphs = word.paragraphs
+        start = next(i for i, p in enumerate(paragraphs) if p.text == "證照清單")
+        end = next((i for i, p in enumerate(paragraphs[start + 1:], start + 1)
+                    if p.style.name.startswith("Heading") and p.style.name < "Heading 3"), len(paragraphs))
+        section = paragraphs[start:end]
+        assert any(p.text == "測試圖片證照" for p in section)
+        word_images = sum(len(p._p.xpath(".//w:drawing")) for p in section)
 
     for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
         html = client.get(url).get_data(as_text=True)
         chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
         assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
         assert f'src="/student/learning-profile/documents/{webp_id}/view"' in chapter
-        assert "測試圖片證照" in chapter and "pv-credential-photos" in chapter
+        assert "測試圖片證照" in chapter
         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
+    assert word_images == 2
+
+
+def test_transcript_scan_follows_confirmed_courses_into_a4_and_word(app, tmp_path):
+    """12-03 使用者：成績單上傳了，掃描圖要跟到備審第 03 章（畫面與 Word）。只放「已確認課程」的來源檔，轉過方向照轉。（僅為測試資料）"""
+    from docx import Document
+    from PIL import Image
+
+    from app.extensions import db
+    from app.models import LearningCourseRecord, SourceDocument
+    from app.services import autobiography_images
+    from app.services.package_service import build_package_docx, transcript_scans
+
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    client.post("/student/autobiography/manual", data={"program_id": program_id, "proud": "測試第一段"})
+    picture = tmp_path / "transcript.png"
+    with Image.new("RGB", (80, 40), color="white") as image:
+        image.save(picture)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        confirmed = SourceDocument(owner_id=student.id, display_name="測試成績單.png", document_type="transcript",
+                                   file_path=str(picture), sha256="1" * 64, page_rotation=90)
+        waiting = SourceDocument(owner_id=student.id, display_name="還沒確認的成績單.png", document_type="transcript",
+                                 file_path=str(picture), sha256="2" * 64)
+        db.session.add_all([confirmed, waiting])
+        db.session.flush()
+        for source, status, name in ((confirmed, "confirmed", "測試課程甲"), (confirmed, "confirmed", "測試課程乙"),
+                                     (waiting, "draft", "測試課程丙")):
+            db.session.add(LearningCourseRecord(student_id=student.id, source_document_id=source.id, course_name=name,
+                                                normalized_course_name=name, school_year=113, semester="1", credits=2, score=90,
+                                                confirmation_status=status))
+        db.session.commit()
+        target = db.session.get(AdmissionProgram, program_id)
+        scans = transcript_scans(student, target)
+        assert [scan["name"] for scan in scans] == ["測試成績單.png"]  # 同一份只放一次；沒確認的不放
+        assert transcript_scans(student, target) == scans           # 重開頁面不會多出新檔
+        with Image.open(autobiography_images.image_path(student.id, scans[0]["image_id"])) as saved:
+            assert saved.height > saved.width                        # 橫的 80×40，學生選向右轉 90 度後變直的
+        word = Document(build_package_docx(student, target))
+        index = next(i for i, p in enumerate(word.paragraphs) if p.text == "成績單掃描檔：測試成績單.png")
+        assert word.paragraphs[index + 1]._p.xpath(".//w:drawing")
+        image_id = scans[0]["image_id"]
+    html = client.get(f"/student/portfolio-view/{program_id}").get_data(as_text=True)
+    assert "data-transcript-scans" in html and image_id in html and "還沒確認的成績單" not in html

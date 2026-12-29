@@ -182,3 +182,22 @@ def test_pathways_page_states_leave_of_absence_rule_and_sources(app):
     assert "law.moj.gov.tw" in page
     assert "會計學、經濟學" in page
     assert 'value="y5" checked' in page  # 五年級學生預設選五年級
+
+
+def test_transfer_targets_show_up_until_a_plan_is_started(app):
+    """12-24 回報 F-348：目標校系加了插大校系，插大準備頁要看得到。"""
+    from app.services.transfer_exam import TRANSFER_CATEGORY
+    from types import SimpleNamespace
+    from app.services import student_rules
+    program = SimpleNamespace(school_name="測試大學", department_name="資訊管理學系", admission_year=115,
+                              admission_category=TRANSFER_CATEGORY, source_url="https://example.edu.tw/a.pdf")
+    original = student_rules.target_slots
+    student_rules.target_slots = lambda user: {**original(user), "current": [SimpleNamespace(program=program)]}
+    try:
+        client = login(app, "tp-stu")
+        page = client.get("/student/transfer-plans").get_data(as_text=True)
+        assert "data-transfer-waiting" in page and "加入第一個插大目標" not in page
+        client.post("/student/transfer-plans", data={"school_name": "測試大學", "department_name": "資訊管理學系", "admission_year": "115"})
+        assert "data-transfer-waiting" not in client.get("/student/transfer-plans").get_data(as_text=True)
+    finally:
+        student_rules.target_slots = original

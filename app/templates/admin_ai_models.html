@@ -1,3 +1,12 @@
+{# 功能 A-18 AI 模型設定｜畫面
+   誰會看到：系統管理員
+   網址：/admin/ai-models
+   程式在：app/routes/admin_ai_hub.py 的 ai_models_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員「AI 模型設定」（2026-11-28 G8）：模型獨立成一頁，和「AI 設定」存同一份設定。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -23,8 +32,8 @@
         <tbody>
           {% for row in data.rows %}
           <tr data-provider="{{ row.name }}">
-            <td><b>{{ row.label }}</b>{% if not row.enabled %}<br><small class="muted">未啟用</small>{% endif %}</td>
-            <td><input name="model_{{ row.name }}" value="{{ row.model }}" aria-label="{{ row.label }} 的模型"><br><small class="muted">預設 {{ row.default }}</small></td>
+            <td><b>{{ row.label }}</b>{% if not row.enabled %}<br><small class="muted">未啟用</small>{% endif %}{% if row.problem %}<br><small class="tag tag--warn" data-model-problem>{{ row.problem }}</small>{% endif %}</td>
+            <td><input name="model_{{ row.name }}" value="{{ row.model }}" maxlength="100" pattern="[A-Za-z0-9._:\/\-]+" autocapitalize="off" spellcheck="false" title="只能有英文字母、數字和 . _ : / -，例如 gemini-2.5-flash" aria-label="{{ row.label }} 的模型"><br><small class="muted">預設 {{ row.default }}</small></td>
             <td>{{ row.note }}</td>
           </tr>
           {% endfor %}
@@ -35,8 +44,9 @@
   </form>
 
   <section class="work-panel mb-1" data-autobiography-model>
-    <h2>自傳生成另外用的本機模型</h2>
-    <p>目前是 <b class="mono">{{ data.autobiography_model or "（未設定）" }}</b>。這個模型是伺服器 <span class="mono">.env</span> 的 <span class="mono">OLLAMA_MODEL</span>，不在這頁改；改完要重新啟動網站。它只管自傳的段落生成，不影響上面各家 AI。</p>
+    <h2>自傳用哪個 AI</h2>
+    {% if not data.autobiography_model %}<p>自傳和其他功能一樣，照上面啟用的 AI 與模型。</p>
+    {% else %}<p>自傳另外用本機模型 <b class="mono">{{ data.autobiography_model }}</b>。這個模型是伺服器 <span class="mono">.env</span> 的 <span class="mono">OLLAMA_MODEL</span>，不在這頁改；改完要重新啟動網站。它只管自傳的段落生成，不影響上面各家 AI。</p>{% endif %}
   </section>
 
   <section class="work-panel mb-1" data-ollama-installed>

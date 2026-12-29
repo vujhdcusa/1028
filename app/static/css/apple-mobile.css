@@ -34,6 +34,18 @@
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
 }
+/* 12-03 使用者：登入頁紅色提示看不清楚。原因：上面把提示底色換成 var(--card, #f8f4ee)，深色頁面沒有 --card，
+   底色變成淺米色，字卻還是深色主題的淺色字。提示框在這兩種模式下一律用「淺紅底＋深紅字」，深淺主題都讀得到。 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-chosen]) .alert { background: #fdeae5 !important; color: #5c1d12 !important; }
+  html:not([data-glass-chosen]) .alert a { color: #5c1d12 !important; }
+  html:not([data-glass-chosen]) .auth :is(.notice, .flash) { background: #f8f4ee !important; color: #2b2622 !important; }
+}
+@media (prefers-contrast: more) {
+  html .alert { background: #fdeae5 !important; color: #5c1d12 !important; }
+  html .alert a { color: #5c1d12 !important; }
+  html .auth :is(.notice, .flash) { background: #f8f4ee !important; color: #2b2622 !important; }
+}
 /* 增強對比：一律實心 */
 @media (prefers-contrast: more) {
   html, html * {
@@ -124,7 +136,7 @@ html[data-ui="student-v2"] .subnav a { font-size: min(.9375rem, 16px); padding-i
 @media (max-width: 720px) {
   html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: min(var(--ctl-h), 46px); min-width: 44px; padding-inline: 0; }
   html[data-ui="student-v2"] .masthead--student .masthead__tools { gap: 4px; margin-left: auto; }
-  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 56px); height: min(3.25rem, 56px); }
+  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 56px); height: min(3.25rem, 56px); min-height: min(3.25rem, 56px); }
 }
 /* 沒登入的公開頁頂端列：維持一行 */
 html body .masthead:not(.masthead--app) { --fs-sm: min(.88rem, 15px); --ctl-fs: min(.9375rem, 15px); }
@@ -199,9 +211,11 @@ html[data-ui="student-v2"] .masthead--student .masthead__inner { border-radius: 
   html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 2px; }
   html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }
   html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
-  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 6px; white-space: nowrap; }
   html[data-ui="student-v2"] .masthead--student .masthead__tools { flex-wrap: nowrap; gap: 0; margin-left: auto; }
   html[data-ui="student-v2"] .masthead--student .account-menu__name { display: none; }
+  /* 12-01：721 寬＋字級拉到最大時帳號鈕超出畫面 23px；這個寬度收起小箭頭、選單間距再縮一點（頭像仍可按） */
+  html[data-ui="student-v2"] .masthead--student .account-menu__caret { display: none; }
 }
 
 /* ---------- 管理員後台（蘋果規範現況檢查第八節） ---------- */
@@ -237,4 +251,45 @@ html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-w
   html body :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), select, textarea):not(.rz-page *) {
     font-size: max(16px, 1em) !important;
   }
+}
+
+/* 12-13：頂端列多了「回報問題」信封之後，字放大時帳號鈕被擠出畫面（375 寬超出 56px、320 寬超出 109px）。
+   手機頂端列的圖示固定大小、不跟著字放大；帳號只留頭像，小箭頭收起來（頭像本身就能點）。
+   新版側欄（.topbar）和舊版頂端列（.masthead--student）一起處理。 */
+@media (max-width: 720px) {
+  html body .topbar { --ctl-h: 44px; gap: 4px; padding-inline: 4px; min-height: 52px; height: 52px; }
+  html body .topbar .topbar__tools { flex-wrap: nowrap; gap: 4px; }
+  html body .topbar :is(.snav-bell, .student-search-link, .topbar__menu) { flex: none; width: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  html body .topbar :is(.snav-bell, .student-search-link, .topbar__menu) svg { width: min(1.375rem, 22px); height: min(1.375rem, 22px); }
+  html body :is(.topbar, .masthead--student) .account-menu__button { flex: none; min-width: 44px; padding-inline: 4px; }
+  html body .topbar .account-menu__avatar { width: min(2rem, 34px); height: min(2rem, 34px); font-size: min(.95rem, 16px); }
+  html body :is(.topbar, .masthead--student) .account-menu__caret { display: none; }
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex: none; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { padding-inline: 4px; gap: 2px; }
+  html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: 44px; }
+  html[data-ui="student-v2"] .masthead--student .snav-toggle { font-size: min(.875rem, 14px); padding-inline: 6px; gap: 4px; }
+  html[data-ui="student-v2"] .masthead--student .brand { padding-inline: 4px; }
+  html[data-ui="student-v2"] .masthead--student .brand :is(img, .brand__mark) { max-width: 48px; }
+  /* 鈴鐺上的未讀數字：固定大小，字放大時不要蓋住整個鈴鐺 */
+  html body .topbar .snav-bell { position: relative; }
+  html body .topbar .snav-bell .mainnav__count { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; margin: 0; padding: 0 4px; font-size: 12px; line-height: 18px; }
+  /* 校系的招生管道標籤：字很大時換行，不要伸出畫面 */
+  html body .target-ranking__channel { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 721px) and (max-width: 860px) {
+  html[data-ui="student-v2"] .masthead--student .mainnav a { font-size: min(.875rem, 14px); padding-inline: 4px; }
+}
+@media (max-width: 359.98px) {
+  html body :is(.topbar, .topbar .topbar__tools) { gap: 2px; }  /* 12-28 E-04：多了 Aa 鈕，最窄的手機把間距收緊，帳號鈕不凸出頂端列 */
+  html[data-ui="student-v2"] .masthead--student .snav-toggle__text { display: none; }
+}
+/* 舊版頂端列在平板、小筆電：字級拉大時收起姓名與箭頭、縮小選單間距，維持一行 */
+@media (min-width: 861px) and (max-width: 1280px) {
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 4px; }
+  html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex: none; flex-wrap: nowrap; gap: 0; margin-left: auto; }
+  html[data-ui="student-v2"] .masthead--student .brand { min-width: 0; overflow: hidden; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student :is(.account-menu__name, .account-menu__caret) { display: none; }
 }

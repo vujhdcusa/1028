@@ -161,7 +161,7 @@ def test_teacher_student_page_guides_navigation_review_and_sources(app):
     with app.app_context():
         student_id = User.query.filter_by(username='stu').one().id
     page = login(app, 'teacher').get(f'/teacher/students/{student_id}').get_data(as_text=True)
-    assert 'data-tour="點這裡的項目，直接跳到該區資料。"' in page
-    assert 'data-tour="畢業門檻：學分、證照的進度與不及格科目。"' in page
-    assert 'data-tour="可點開成績單、證照原檔，對照有沒有打錯。"' in page
-    assert 'data-tour="活動、競賽的佐證照片，點照片放大核對。"' in page
+    # 2026-11-30 改版：導覽改為頁首、等你處理、分頁籤三步（有待確認送審時再加確認表單）
+    assert 'data-tour="等你處理的事都列在這裡，點一列直接到那裡。"' in page
+    assert 'data-tour="分四頁看：備審送審、畢業門檻、五年資料、佐證與原檔。"' in page
+    assert 'role="tab" href="#teacher-graduation"' in page and 'role="tab" href="#teacher-evidence"' in page

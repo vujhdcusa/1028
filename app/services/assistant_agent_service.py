@@ -4,6 +4,7 @@ AI 可以閱讀資料、提出下一步；但建立可追蹤的規劃紀錄前�
 站內連結完全由伺服器產生，模型不會提供任意 URL。
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from app.extensions import db
@@ -25,6 +26,10 @@ SAFE_PATHS = {
     "schedule": "/student/schedule",
     "graduation": "/student/graduation-check",
     "files": "/student/files",
+    "workbench": "/student/workbench",
+    "matching": "/student/matching",
+    "attendance": "/student/attendance-records",
+    "pathways": "/student/pathways",
 }
 
 CATEGORY_PATHS = {
@@ -42,6 +47,7 @@ FILE_WORDS = ("檔案", "上傳的", "傳上去", "原檔", "佐證")
 WHERE_WORDS = ("在哪", "哪裡", "放哪", "去哪", "找不到", "不見")
 
 
+# 功能 C-06、S-03｜共用程式
 def is_file_question(message):
     """「我剛剛上傳的成績單在哪裡？」這類找檔案的問題（B27，2026-11-14 假學生實測：沒開 AI 時回了重補修段落）。"""
     text = message or ""
@@ -52,6 +58,213 @@ FILE_ANSWER = ("你上傳過的檔案都在「我的資料 → 我的檔案」�
                "每一筆都寫了存在哪、會不會放進備審。按下面的按鈕就能過去。")
 
 
+GRADUATION_ASK_WORDS = ("差", "缺", "還要", "還需", "夠不夠", "夠嗎", "能畢業", "可以畢業", "畢得了", "幾學分", "多少學分",
+                        "達到", "達成", "過了", "符合", "通過")
+# 沒講「畢業」也算問自己的缺口：「我的學分夠不夠」「我還缺幾張證照」（12-01 實測這兩句交給 AI 答錯）
+CREDIT_ASK_WORDS = ("夠", "還差", "還缺", "差幾", "缺幾", "差多少", "缺多少")
+# 不放「幾張」：「畢業門檻要幾張證照？」是問規定，要交給科上文件回答
+CERTIFICATE_ASK_WORDS = ("夠", "還差", "還缺", "差幾", "缺幾")
+# 問規定或辦法的說法，不當成問自己的現況
+RULE_WORDS = ("怎麼", "如何", "哪裡", "在哪", "規定", "要幾", "需要幾", "是什麼", "什麼是")
+NOT_OWN_STATUS_WORDS = RULE_WORDS + ("抵免", "重補修", "報名", "考試")
+
+
+# 功能 C-06｜共用程式
+def is_own_graduation_question(message):
+    """學生問自己畢業門檻、學分、證照夠不夠。問規定、問辦法（怎麼、哪裡、要幾張、抵免…）不算。"""
+    text = (message or "").replace(" ", "").replace("　", "")
+    if any(word in text for word in ("畢業", "門檻")) and any(word in text for word in GRADUATION_ASK_WORDS):
+        return not any(word in text for word in RULE_WORDS)
+    if any(word in text for word in NOT_OWN_STATUS_WORDS):
+        return False
+    if "學分" in text and any(word in text for word in CREDIT_ASK_WORDS):
+        return True
+    return "證照" in text and any(word in text for word in CERTIFICATE_ASK_WORDS)
+
+
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、系統設定
+# 功能 C-06｜共用程式
+def graduation_gap_answer(user, message):
+    """學生問「我畢業還差什麼」這類問題：直接用畢業門檻頁同一套計算回答，不交給 AI 猜。不是這類問題回傳 None。
+    （12-01 實測：本機 AI 照科上文件回答「還差三張證照」，但這位學生三張都已採計，缺的是學分。）"""
+    if getattr(user, "role", None) != "student" or not is_own_graduation_question(message):
+        return None
+    from app.services.assistant_settings import is_on
+    if not is_on("student", "get_my_overview"):  # 管理員關掉「查你的資料」，畢業現況也不讀
+        return None
+    from app.services import graduation_check_service as check
+    year, lines = check.summary_lines(user)
+    head = f"依你已確認的資料（{year} 學年度入學）：" if year else "依你已確認的資料："
+    return head + "\n" + "\n".join(lines) + "\n" + "這是提醒，不是正式審查；正式畢業資格以教務處為準。"
+
+
+# ---------- 系統直接回答的操作與建議問題（12-01 深度實測第 7 項） ----------
+# 本機小模型對這幾類問題答錯：問適合哪間學校答「康寧大學」、問怎麼打包只列簡章文件、問缺曠講學分。
+# 這些答案系統自己就有，不交給 AI。
+
+PACKAGE_WORDS = ("打包", "zip", "壓縮檔", "下載備審", "備審下載", "匯出備審", "產出備審")
+RECOMMEND_WORDS = ("適合", "推薦", "可以報", "能報", "報哪", "選哪", "建議我報", "建議報")
+RECOMMEND_OBJECTS = ("學校", "校系", "科系", "哪間", "哪些", "哪一間", "哪所", "二技", "大學")
+ATTENDANCE_WORDS = ("缺曠", "曠課", "缺課", "請假", "扣考")
+
+
+# ---------- 有固定答案的規定問題（12-24 回報 F-291） ----------
+# 本機 AI 把「準備度」當成報名資格、說不出四技和二技差在哪；答案系統裡都有出處，直接回答。
+
+# 要明確在問「可以報幾個」才答：「報幾個系」「最多…系」「報的系有上限」；不跨標點
+_THING, _GAP = "(?:校系|科系|系|志願|學校)", "[^，。？?！!、；]"
+LIMIT_ASK = (f"(?:報名?|填|選)(?!告){_GAP}{{0,4}}(?:幾|多少)(?:個|間|所)?{_THING}"
+             f"|(?:最多|上限){_GAP}{{0,4}}(?:報名?|填|選)(?!告){_GAP}{{0,5}}{_THING}"
+             f"|(?:報名?|填|選)(?!告){_GAP}{{0,6}}{_THING}{_GAP}{{0,4}}上限")
+
+
+def _limit_answer(user, message, text):
+    """「臺中科大最多可以報幾個系？」：照各校簡章的報名限制回答；查不到就說查不到，不說沒有限制。"""
+    if not re.search(LIMIT_ASK, text) or any(w in text for w in ("統測", "加權", "配分", "系可以選", "系可選", "系能選")):
+        return None
+    from app.services import application_limits, assistant_service
+    programs, _missing = assistant_service.mentioned_programs(message, user)
+    if not programs:
+        return None
+    # 問了哪個管道就只答那個；沒說就日間部、進修部、技優都列（插大各校規定多，問到才列）
+    asked = [key for key, words in (("day", ("日間",)), ("night", ("進修",)), ("skill", ("技優", "甄審")),
+                                    ("transfer", ("插大", "轉學"))) if any(w in text for w in words)]
+    channels = asked or ["day", "night", "skill"]
+    lines, sources = [], []
+    for school in dict.fromkeys(p.school_name for p in programs):
+        years = [p.admission_year for p in programs if p.school_name == school]
+        rules = application_limits.for_school(school, channels, max(years))
+        for rule in {r["text"]: r for r in rules}.values():
+            lines.append(f"・{school}：{rule['text']}" + ("" if rule["checked"] else "（系統自動找到，還沒有人核對）"))
+            if rule["link"]:
+                sources.append({"title": f"{school}簡章第 {rule['page']} 頁", "url": rule["link"]})
+        if not rules:
+            lines.append(f"・{school}：系統裡沒有這所學校{('、'.join({'day': '日間部', 'night': '進修部', 'skill': '技優甄審', 'transfer': '插大'}[k] for k in asked))}「最多報幾個系」的規定。這不代表沒有限制，請看簡章或問招生單位。")
+    lines.append("準備度只是看你的資料準備到哪裡，不是報名資格，也不影響你能報幾個系；報名規定以招生簡章為準。")
+    return "\n".join(lines), sources, ["查各校報名限制"], [_link("看目標校系", "targets")]
+
+
+def _pathway_answer(text):
+    """「四技二專和二技差在哪裡？」：用「升學路線比較」頁同一份內容。"""
+    if not ("二技" in text and any(w in text for w in ("四技", "插大", "轉學考"))
+            and any(w in text for w in ("差在", "差別", "差異", "什麼差", "差什麼", "差哪", "不同", "不一樣", "比較", "區別"))) or any(
+            w in text for w in ("統測", "考科", "科目", "準備度", "分數", "學費", "學分", "還差", "報名", "時間")):
+        return None
+    from app.services import pathways
+    wanted = ["twotech"] + (["fouryear"] if "四技" in text else []) + (["transfer"] if "插大" in text or "轉學" in text else [])
+    paths = {p["key"]: p for p in pathways.build_pathways("", "")}
+    lines = []
+    for key in wanted:
+        lines.append(f"【{paths[key]['title']}】")
+        lines += [f"・{label}：{value}" for label, value in paths[key]["facts"][:3]]
+        if paths[key]["warning"]:
+            lines.append(f"・注意：{paths[key]['warning']}")
+    lines.append("五專畢業生一般走二技。")
+    return "\n".join(lines), [{"title": "升學路線比較", "url": SAFE_PATHS["pathways"]}], ["查升學路線比較"], [
+        _link("看升學路線比較", "pathways")]
+
+
+def _certificate_remedy_answer(user, text):
+    """「證照沒考到 3 張怎麼辦？」：先列科上規定的補救方式，再附學生自己的現況。"""
+    if not ("證照" in text and any(w in text for w in ("補救", "沒考到", "考不到", "沒考過", "考不過", "考不滿", "沒有考到"))
+            and any(w in text for w in ("張", "畢業", "門檻", "補救", "怎麼辦"))):
+        return None
+    if "學分" in text and any(w in text for w in CREDIT_ASK_WORDS):  # 同時問學分還差多少：交給畢業現況回答
+        return None
+    from app.services import upkeep_files, upkeep_values
+    content = upkeep_files.text("doc", "graduation-requirements") or ""  # 管理員改過就用那一版
+    start = content.find("### 配套措施")
+    if start < 0:
+        return None
+    section = content[start:].split("\n六、")[0].strip().lstrip("# ")
+    profile = getattr(user, "student_profile", None)
+    minimum = upkeep_values.certificate_rule(profile.admission_year if profile else None)["minimum"]
+    answer = f"你這一屆的畢業門檻要 {minimum} 張證照。沒考到的話，" + section[section.index("可以"):] if "可以" in section else section
+    from app.services.assistant_settings import is_on
+    if is_on("student", "get_my_overview"):
+        from app.services import graduation_check_service as check
+        mine = [line for line in check.summary_lines(user)[1] if "證照" in line]
+        if mine:
+            answer += "\n\n你目前的狀況：\n" + "\n".join(mine)
+    return (answer + "\n要用哪一種補救，請先和導師或科辦確認。",
+            [{"title": "資訊管理科學生畢業門檻實施要點", "url": SAFE_PATHS["graduation"]}], ["查科上規定"],
+            [_link("看畢業門檻", "graduation")])
+
+
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學生升學目標、系統設定
+# 功能 C-06｜共用程式
+def rule_answer(user, message):
+    """回傳 (回答, 來源, 步驟, 連結) 或 None：報名系數限制、二技和四技差別、證照沒考到的補救。"""
+    if getattr(user, "role", None) != "student":
+        return None
+    text = (message or "").replace(" ", "").replace("　", "")
+    return _limit_answer(user, message, text) or _pathway_answer(text) or _certificate_remedy_answer(user, text)
+
+
+# 讀寫的資料表：招生規則版本、招生時程、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、學校……
+# 功能 C-06｜共用程式
+def guide_answer(user, message):
+    """回傳 (回答, 來源, 步驟, 連結) 或 None。只處理學生：找檔案、怎麼打包、適合報哪些校系、缺曠規定。"""
+    if getattr(user, "role", None) != "student":
+        return None
+    text = (message or "").replace(" ", "").lower()
+    if is_file_question(message):
+        return FILE_ANSWER, [], ["指路"], [_link("前往我的檔案", "files")]
+    if any(w in text for w in PACKAGE_WORDS):
+        answer = ("打包備審資料的步驟：\n1. 到「備審資料 → 各校備審進度」，點你要打包的目標校系。\n"
+                  "2. 在那一頁往下找到「產出備審資料」。\n"
+                  "3. 「產出備審資料」上方就有「下載 Word 備審」和「打包 ZIP」兩個按鈕，不用展開；ZIP 會把自傳、成績單、證照和佐證打包在一起。\n"
+                  "還沒選目標校系的話，要先到「目標校系」加一間。")
+        return answer, [], ["指路"], [_link("前往各校備審進度", "workbench"), _link("前往目標校系", "targets")]
+    if any(w in text for w in ATTENDANCE_WORDS):
+        answer = ("科上文件裡沒有寫缺曠、扣考的規定，這部分請看學生手冊或直接問導師、學務處。\n"
+                  "你自己的學期缺曠合計在「缺曠記錄」可以看；缺曠資料只有你、導師和科辦看得到，系統不會送給 AI。")
+        return answer, [], ["指路"], [_link("前往缺曠記錄", "attendance")]
+    if any(w in text for w in RECOMMEND_WORDS) and any(w in text for w in RECOMMEND_OBJECTS):
+        return _recommend_answer(user)
+    return None
+
+
+def _recommend_answer(user):
+    """用「推薦排序」頁同一套排序列出前幾間二技校系；管理員關掉查校系資料時不回答。"""
+    from app.services.assistant_settings import is_on
+    if not is_on("student", "list_admission_programs"):
+        return None
+    from app.services.admission_service import published_programs
+    from app.services.matching_service import is_transfer, low_relation, rank_programs
+    programs = published_programs()
+    rows = [r for r in rank_programs(user, programs) if not is_transfer(r["program"]) and r["status"] != "ineligible"]
+    class_name = user.student_profile.class_name if user.student_profile else ""
+    home = any(name in (class_name or "") for name in ("資管科", "資訊管理科"))
+
+    def is_home(program):
+        department = (program.department_name or "").split("（", 1)[0].split("(", 1)[0].replace(" ", "")
+        return home and department in {"資管系", "資訊管理系", "資訊管理學系"}
+
+    rows.sort(key=lambda r: (low_relation(r["program"], r["related"], is_home(r["program"]), home),
+                             r["fit"] is None, -(r["fit"] or 0), r["program"].school_name, r["program"].department_name))
+    related = [r for r in rows if is_home(r["program"]) or r["related"] is True] or rows
+    top, seen = [], set()
+    for r in related:  # 同一間學校同一個系有不同招生管道時只列準備度最高的那一筆
+        key = (r["program"].school_name, (r["program"].department_name or "").split("（", 1)[0].split("(", 1)[0])
+        if key not in seen:
+            seen.add(key)
+            top.append(r)
+        if len(top) == 5:
+            break
+    if not top:
+        return None
+    lines = [f"{index}. {r['program'].school_name} {r['program'].department_name}"
+             + (f"：準備度 {r['fit']}%" if r["fit"] is not None else "：準備度還算不出來")
+             for index, r in enumerate(top, start=1)]
+    answer = ("依你已確認的資料，系統裡和你的科別相關、準備度最高的二技校系是：\n" + "\n".join(lines)
+              + "\n準備度是你的資料對照各校簡章評分項目算出來的，不是錄取機率；能不能報名以招生簡章為準。"
+              "完整排行和每一間的理由在「推薦排序」。")
+    return answer, [{"title": "推薦排序", "url": "/student/matching"}], ["查校系資料", "排序校系"], [
+        _link("前往推薦排序", "matching"), _link("前往目標校系", "targets")]
+
+
+# 功能 C-06、S-03｜共用程式
 def navigation_links(user, message):
     """依學生的問題回傳最多兩個安全的站內導引連結。"""
     if user.role != "student":
@@ -167,7 +380,7 @@ def _todo_state(user, todo, journey=None):
     if kind == "confirm_ocr":
         return "completed" if _unconfirmed_document_count(user) == 0 else todo.get("status", "open")
     if kind == "choose_targets":
-        return "completed" if StudentTarget.query.filter_by(student_id=user.id).count() else todo.get("status", "open")
+        return "completed" if StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).count() else todo.get("status", "open")
     if kind == "category":
         return "completed" if journey["totals"].get(todo.get("category"), 0) else todo.get("status", "open")
     if kind == "experience":
@@ -182,6 +395,8 @@ def _todo_state(user, todo, journey=None):
     return todo.get("status", "open")
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-01、S-02、S-03、S-04｜共用程式
 def plan_history(user, limit=8):
     """學生只讀取自己的 Agent 計畫紀錄；不回傳對話內容。"""
     query = (AgentTask.query.filter_by(task_type="assistant_plan", requester_id=user.id)
@@ -220,6 +435,8 @@ def _expire_if_old(task):
     return False
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-02｜共用程式
 def propose_plan(user, message):
     """只提出可控計畫；同一位學生先前尚未決定的計畫不重複建立。"""
     if user.role != "student" or not any(word in (message or "") for word in PLAN_WORDS):
@@ -231,7 +448,7 @@ def propose_plan(user, message):
             return _plan_payload(pending)
 
     unconfirmed = _unconfirmed_document_count(user)
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     target_count = len(targets)
     # 規格：同意前就要讓學生看到「會產生哪些待辦」；同意時依當下資料重新產生，以免資料已變動。
     preview = _build_todos(user, build_journey(user), targets, unconfirmed)
@@ -258,6 +475,9 @@ def propose_plan(user, message):
     return _plan_payload(task)
 
 
+# 學生採用或略過小助手提出的建議計畫
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-03｜共用程式
 def decide_plan(user, plan_id, decision):
     task = db.session.get(AgentTask, plan_id)
     if not task or task.task_type != "assistant_plan" or task.requester_id != user.id:
@@ -277,7 +497,7 @@ def decide_plan(user, plan_id, decision):
         return None
 
     journey = build_journey(user)
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     todos = _build_todos(user, journey, targets, _unconfirmed_document_count(user))
     if targets:
         readiness = [analyze_gap(user, target.program, journey)["readiness"] for target in targets]
@@ -302,6 +522,8 @@ def decide_plan(user, plan_id, decision):
     return {"status": "succeeded", "message": summary, "links": links, "todos": todos, "plan_id": task.id}
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-01｜共用程式
 def set_todo_status(user, plan_id, todo_index, status):
     """學生手動完成或重新開啟自己的 Agent 待辦；不改任何學習歷程資料。"""
     task = db.session.get(AgentTask, plan_id)
@@ -325,6 +547,7 @@ def set_todo_status(user, plan_id, todo_index, status):
     return {**todo, "status": _todo_state(user, todo), "plan_id": task.id, "todo_index": todo_index}
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
 def open_todo_count(user):
     """選單上的數字：還沒完成的待辦幾項、有沒有等你同意的計畫。整理資料只做一次，避免每頁都變慢。"""
     rows = (AgentTask.query.filter(AgentTask.task_type == "assistant_plan", AgentTask.requester_id == user.id,

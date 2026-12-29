@@ -8,22 +8,21 @@ AI 不能用時改走固定流程：照樣檢查來源，擷取（需要 AI）�
 from app.extensions import db
 from app.models import PublicSource, PublicSourceChange, PublicSourceSnapshot
 from app.services import admission_agent_service as admission_agent
+from app.services import agent_skills
 from app.services.agent_engine import AiDecider, Tool, ToolError, pick_decider, run
 from app.services.gemini_client import admin_enabled, ai_ready
 
 GOAL = "請巡查招生資料的官方來源：先上網搜尋有沒有新的官方招生簡章或備審資料準備指引，再檢查有沒有更新，再把等待擷取的簡章擷取成候選校系，最後總結這次做了什麼、管理員要處理什麼。"
 
-INSTRUCTION = """你是康寧大學資管科學習歷程系統的「資管科小助手」，現在做背景巡查。
-規則：
-1. 先用 search_sources 上網找新的官方來源（可以自己決定關鍵字，但一定要寫今年或明年的學年度，例如 116 學年度；也可以加上二技技優甄審、日間部二技申請入學、資管系備審指引），
-   再檢查官方來源、列出等待擷取的變更；只擷取列出來的變更編號，不要自己編號碼。
-2. 擷取的結果（候選校系、候選日程）只是「候選」，要等管理員核准；總結時不要說已經發布或學生已經看得到。
-3. 工具回傳錯誤時，說明原因，不要一直重試同一個動作。
-4. 不要用 Markdown 符號（例如 ** 或 #）。最後用繁體中文、三句話以內總結：上網找到幾個新來源、檢查了幾個來源、哪些有更新、建立了哪些候選校系、管理員下一步要做什麼。"""
+def _instruction():
+    """指示寫在 app/agent_skills/source-patrol/SKILL.md，管理員可以在網頁上改。"""
+    return agent_skills.instructions("source-patrol")
+
 
 AUTO = "auto"
 
 
+# 功能 A-07｜共用程式
 def with_school_years(query, roc_year=None):
     """AI 自己下的關鍵字沒寫學年度時，一律拆成今年與明年兩組（2026-11-19：沒帶年份會搜到去年已經考完的簡章）。"""
     import re
@@ -35,8 +34,9 @@ def with_school_years(query, roc_year=None):
     return [f"{y} 學年度 {query}" for y in (year, year + 1)]
 
 
+# 讀寫的資料表：系統設定
 def patrol_decider(chat=None):
-    return AiDecider(INSTRUCTION, chat=chat, feature="agent_patrol")
+    return AiDecider(_instruction(), chat=chat, feature="agent_patrol")
 
 
 def _tools(requester, fetch, generate, search=None, resolve=None):
@@ -149,10 +149,12 @@ def _fixed_plan(can_extract, can_search=False):
     return plan
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照……
+# 功能 A-07｜共用程式
 def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, resolve=None):
     """執行一次巡查。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。fetch／generate／search／resolve 測試時換成假的。"""
     if decide == AUTO:
-        decide = pick_decider(INSTRUCTION)  # 11-27：「AI 設定」裡任一家 AI 都能決定下一步
+        decide = pick_decider(_instruction())  # 11-27：「AI 設定」裡任一家 AI 都能決定下一步
     from app.services import ai_gateway
     can_extract = generate is not None or ai_gateway.ready("admission_agent")  # 11-11：任何一家管理員啟用的 AI 都可以擷取
     from app.services import ai_catalog

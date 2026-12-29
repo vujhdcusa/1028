@@ -1,5 +1,5 @@
-"""主管理員（使用者 2026-11-26）：誰都不能停用它，其他管理員不能幫它重設密碼；
-只有主管理員能新增、停用其他管理員或幫他們重設密碼；其他管理員照常管理導師、科辦、學生。僅為測試資料。"""
+"""最高管理員（使用者 2026-11-26）：誰都不能停用它，其他管理員不能幫它重設密碼；
+只有最高管理員能新增、停用其他管理員或幫他們重設密碼；其他管理員照常管理導師、科辦、學生。僅為測試資料。"""
 import pytest
 
 from app import create_app
@@ -83,13 +83,58 @@ def test_only_primary_admin_can_create_admin_accounts(app):
 
 def test_page_shows_primary_tag_and_hides_buttons(app):
     other = login(app, "admin2").get("/admin/accounts").get_data(as_text=True)
-    assert "data-primary-admin" in other and "主管理員只能本人修改" in other and "只有主管理員能管理" in other
+    assert "data-primary-admin" in other and "最高管理員只能本人修改" in other and "只有最高管理員能管理" in other
     assert '<option value="admin">' not in other
     primary = login(app, "admin").get("/admin/accounts").get_data(as_text=True)
-    assert '<option value="admin">' in primary and "只有主管理員能管理" not in primary
+    assert '<option value="admin">' in primary and "只有最高管理員能管理" not in primary
 
 
 def test_other_admin_can_still_unlock_primary_admin(app):
     i = ids(app)
     response = login(app, "admin2").post(f"/admin/accounts/{i['admin']}/unlock-login")
-    assert response.status_code == 302  # 主管理員被鎖住時，要有人能幫它解鎖
+    assert response.status_code == 302  # 最高管理員被鎖住時，要有人能幫它解鎖
+
+
+# ---- 12-03 使用者：目前這一個是最高管理員，其餘是一般管理員；一般管理員沒有系統維護 ----
+
+def test_only_top_admin_opens_maintenance_page(app):
+    assert login(app, "admin").get("/admin/maintenance").status_code == 200
+    other = login(app, "admin2")
+    assert other.get("/admin/maintenance").status_code == 403
+    assert other.get("/admin/maintenance?url=/student/dashboard").status_code == 403   # 貼網址找程式也在這頁
+
+
+def test_general_admin_cannot_switch_maintenance(app):
+    from app.services import maintenance
+    assert login(app, "admin2").post("/admin/maintenance/switch", data={"on": "1"}).status_code == 403
+    with app.app_context():
+        assert not maintenance.is_on()
+    assert login(app, "admin").post("/admin/maintenance/switch", data={"on": "1"}).status_code == 302
+    with app.app_context():
+        assert maintenance.is_on()
+
+
+def test_sidebar_hides_maintenance_for_general_admin(app):
+    top = login(app, "admin").get("/admin/dashboard").get_data(as_text=True)
+    other = login(app, "admin2").get("/admin/dashboard").get_data(as_text=True)
+    assert 'href="/admin/maintenance"' in top
+    assert "/admin/maintenance" not in other
+    assert "功能開關" in other                                    # 其他系統設定照常
+
+
+def test_accounts_page_names_top_and_general_admin(app):
+    i = ids(app)
+    html = login(app, "admin").get("/admin/accounts?role=admin").get_data(as_text=True)
+    top_row = html.split(f'id="account-{i["admin"]}"')[1].split("</li>")[0]
+    other_row = html.split(f'id="account-{i["admin2"]}"')[1].split("</li>")[0]
+    assert "最高管理員" in top_row and "一般管理員" not in top_row
+    assert "一般管理員" in other_row and "最高管理員</b>" not in other_row
+    assert "主管理員" not in html.replace("最高管理員", "")
+
+
+def test_general_admin_maintenance_notice_has_no_link(app):
+    login(app, "admin").post("/admin/maintenance/switch", data={"on": "1"})
+    other = login(app, "admin2").get("/admin/dashboard").get_data(as_text=True)
+    assert "data-maintenance-admin-notice" in other and "/admin/maintenance" not in other
+    top = login(app, "admin").get("/admin/dashboard").get_data(as_text=True)
+    assert "到系統維護關閉" in top

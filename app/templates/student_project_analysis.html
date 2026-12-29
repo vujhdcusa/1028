@@ -1,3 +1,12 @@
+{# 功能 S-39 經歷 AI 分析｜畫面
+   誰會看到：學生
+   網址：/student/portfolio/<int:portfolio_id>/analyze
+   程式在：app/routes/student.py 的 project_analyze()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 呈現專題作品的分析結果與相關素材。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -8,13 +17,16 @@
 {{ page_band("請小助手分析", [("回作品", url_for('student.portfolio_edit', portfolio_id=portfolio.id))]) }}
 <div class="page narrow page--banded"><section class="sheet">
 <h2>{{ portfolio.title }}</h2>
-<p>先選擇要讀取的公開網址，再按開始分析。僅讀取 GitHub 與 Canva 不需登入的文字；不會修改作品資料。</p>
+<p>先選擇要讀取的公開網址，再按開始分析。僅讀取 GitHub 與 Canva 不需登入的文字；讀完會把作品空著的欄位填好。</p>
 <p data-tour="先確認公開頁面適合傳送給小助手。" data-tour-order="1">內容會先遮蓋系統已知的姓名、學號等資料，再送給小助手服務；自動遮蓋可能無法辨識所有個資，請確認公開頁面適合傳送。</p>
 {% if links and ai_on("project_analyze") %}<form method="post" class="form-stack" data-tour="選公開網址，再按開始讀取並分析。" data-tour-order="2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<fieldset class="source-pick"><legend>選擇要讀取的網址</legend>{% for item in links %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {{ item.display_name }}：{{ item.external_url }}</label>{% endfor %}</fieldset>
+<fieldset class="source-pick"><legend>選擇要讀取的網址</legend>{% for item in links %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {% if item.display_name and item.display_name != item.external_url %}{{ item.display_name }}：{% endif %}{{ item.external_url }}</label>{% endfor %}</fieldset>
 <button class="button" type="submit">開始讀取並分析</button></form>{% elif links %}{% else %}<p>請先回作品頁新增連結。</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% if source %}<p>來源：<a href="{{ source }}" target="_blank" rel="noopener noreferrer">{{ source }}</a></p>{% endif %}
-{% if result %}<h3>作品原文依據</h3><p>{{ result.evidence }}</p><h3>分析摘要</h3><p style="white-space: pre-line">{{ result.summary }}</p><h3>無法確認的部分</h3><p>{{ result.uncertain }}</p><p>分析供參考，請自行核對來源；不會自動修改作品。</p>{% endif %}
+{% if result %}<h3>作品原文依據</h3><p>{{ result.evidence }}</p><h3>分析摘要</h3><p style="white-space: pre-line">{{ result.summary }}</p>{# 12-02 使用者：拿掉「無法確認的部分」這一段（模型照樣回傳 uncertain，只是不顯示） #}<p>分析供參考，請自行核對來源；小助手只會填作品裡空著的欄位，不會蓋掉你寫過的字。</p>
+{# 12-02 使用者「直接貼連結，由 AI 填寫表格，不要讓人填寫」：讀完就直接填進作品空著的欄位，學生回作品按「確認並儲存」 #}
+{% if filled %}<p role="status"><b>已幫你填進作品：{{ filled|join("、") }}。請回作品看一遍，沒問題就按「確認並儲存」；「學到什麼」請自己寫。</b></p>{% else %}<p>作品的欄位都已經有內容，小助手沒有改動；想換成這次的內容，請回作品自己修改。</p>{% endif %}
+<div class="record-card__actions"><a class="button" href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">回作品確認</a></div>{% endif %}
 </section></div>{% endblock %}
 {% block footer %}{{ footer() }}{% endblock %}

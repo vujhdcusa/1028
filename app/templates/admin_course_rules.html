@@ -1,3 +1,12 @@
+{# 功能 A-01 課程規則｜畫面
+   誰會看到：系統管理員
+   網址：/admin/course-rules
+   程式在：app/routes/admin.py 的 course_rules()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 維護課程比對規則，供歷程與修業資料核對。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -17,11 +26,11 @@
     <form class="admin-inline-form" method="post" action="{{ url_for('admin.course_rules') }}" data-tour="填入學年度與課程資訊後新增規則。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>入學學年度<input type="number" name="school_year" min="1" max="999" placeholder="例如 111" required></label>
-      <label>課程名稱<input name="course_name" required></label>
-      <label>分類<input name="category" placeholder="例如 專業必修" required></label>
+      <label>課程名稱<input name="course_name" required maxlength="150"></label>
+      <label>分類<input name="category" placeholder="例如 專業必修" required maxlength="50"></label>
       <label>必選修<select name="requirement_type"><option value="required">必修</option><option value="elective">選修</option></select></label>
-      <label>學分<input type="number" name="credits" min="0"></label>
-      <label>能力領域<input name="ability_domain" placeholder="選填"></label>
+      <label>學分<input type="number" name="credits" min="0" max="99"></label>
+      <label>能力領域<input name="ability_domain" placeholder="選填" maxlength="100"></label>
       <button class="button" type="submit">新增規則</button>
     </form>
   </section>

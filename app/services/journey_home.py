@@ -20,7 +20,7 @@ from app.services import student_review_status
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_LABELS, build_journey
 
 RETURN_DAYS = 60
-RESUME_FROM_GRADE = 4  # 專四上學期起，首頁多一個「產生學校格式的實習履歷」按鈕
+RESUME_FROM_GRADE = 1  # 12-01 使用者決定全部開放：首頁「產生學校格式的實習履歷」按鈕從專一就有（原本專四上）
 NOTE_LABELS = {"project": "專題", "internship": "實習", "coursework": "學習檔案", "award": "獎狀"}
 PIECE_LABELS = {"grades": "成績", "credential": "證照", "activity": "活動", "competition": "競賽", "service": "服務", "leadership": "幹部"}
 
@@ -54,6 +54,7 @@ def _edge(p, q, normal):
     return " ".join(out)
 
 
+# 功能 S-12｜共用程式
 def piece_path(x, y, w, h, top=0, right=0, bottom=0, left=0):
     """一片拼圖的外框；四個邊的值 +1／-1 是凸耳往下（右）或往上（左），0 是直邊。"""
     return (f"M{x:g} {y:g} " + _edge((x, y), (x + w, y), (0, top)) + " "
@@ -110,27 +111,33 @@ def _bump(row, col, kind):
     return 1 if (row * 7 + col * 5 + row * col * 3 + kind * 11) % 3 else -1
 
 
+UNSORTED_LABEL = "年級未定"
+
+
+# 功能 S-12｜共用程式
 def table_pieces(journey):
     """五年全部資料，一筆一片：位置、角度依資料的穩定 id 雜湊決定；形狀依拼好時的格子決定，相鄰片咬合。"""
     items = []
-    for year in journey["years"]:
+    # 12-02 走查（清單第 17 項）：學年選「還不確定」的資料原本不上桌，新增後首頁筆數、桌面都沒變；改成也放上桌，標「年級未定」
+    unsorted = {"grade": None, "categories": journey.get("unsorted") or {}}
+    for year in [*journey["years"], unsorted]:
         for key in CATEGORY_KEYS:
             seen = {}
             if key == "grades":
                 # 成績一年一片（11-04 實測：一門課一片，上傳成績單後一次冒出 89 片）
-                courses = year["categories"][key]
+                courses = year["categories"].get(key) or []
                 if courses:
                     items.append({
                         "id": f"grades-{year['grade']}",
                         "key": key,
                         "label": PIECE_LABELS[key],
-                        "grade_label": GRADE_LABELS[year["grade"]],
-                        "title": f"{GRADE_LABELS[year['grade']]}成績 {len(courses)} 門課",
+                        "grade_label": GRADE_LABELS.get(year["grade"], UNSORTED_LABEL),
+                        "title": f"{GRADE_LABELS.get(year['grade'], UNSORTED_LABEL)}成績 {len(courses)} 門課",
                         "detail": "、".join(course["title"] for course in courses[:8]) + ("……" if len(courses) > 8 else ""),
                         "size": len(courses),
                     })
                 continue
-            for item in year["categories"][key]:
+            for item in year["categories"].get(key) or []:
                 title = item.get("title") or ""
                 # 片的 id＝資料來源＋資料庫編號（改標題、換年級都不變）；沒有編號的假資料才退回用標題
                 if item.get("id"):
@@ -143,7 +150,7 @@ def table_pieces(journey):
                     "key": key,
                     # 走查 R7：便條文字用原始分類（實習不再標成活動）；顏色仍跟著 key
                     "label": NOTE_LABELS.get(item.get("category")) or PIECE_LABELS[key],
-                    "grade_label": GRADE_LABELS[year["grade"]],
+                    "grade_label": GRADE_LABELS.get(year["grade"], UNSORTED_LABEL),
                     "title": title,
                     "detail": item.get("detail") or "",
                 })
@@ -231,6 +238,7 @@ def _cell_spot(index, count, cells):
     return cells[min(spot, len(cells) - 1)]
 
 
+# 功能 S-12｜共用程式
 def desk_sheets(pieces):
     """把拼圖桌的同一批資料變成散落的紙：位置、角度依資料 id 雜湊（重新整理不會亂跳）。
 
@@ -277,6 +285,9 @@ def _aware(moment):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+# 學生距離上次登入隔了幾天（首頁歡迎回來訊息用）
+# 讀寫的資料表：操作稽核紀錄
+# 功能 S-12｜共用程式
 def away_days(user, now=None):
     logins = (AuditLog.query.filter_by(user_id=user.id, action="student.login")
               .order_by(AuditLog.created_at.desc()).limit(2).all())
@@ -286,6 +297,7 @@ def away_days(user, now=None):
     return days if days >= RETURN_DAYS else None
 
 
+# 功能 S-12｜共用程式
 def board_progress(journey):
     """走過的每一年 × 六類，回傳（總格數, 已有資料格數）；首頁「五年累積」的比例用。"""
     grade = journey["current_grade"] or 1
@@ -295,6 +307,9 @@ def board_progress(journey):
     return total, filled
 
 
+# 整理學生首頁要顯示的歷程資料
+# 讀寫的資料表：操作稽核紀錄、證照成果、課程與成績紀錄、備審審查紀錄、學習歷程成果、原始文件、學生升學目標
+# 功能 S-12｜共用程式
 def journey_home(user, journey=None, now=None):
     from app.services import internship_resume
     journey = journey or build_journey(user)

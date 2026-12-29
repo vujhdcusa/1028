@@ -1,7 +1,7 @@
 """產出完整備審資料（Word，正式排版）。
 
 版面參考學長姐的備審與學校的實習履歷格式（只參考版面，不引用內容）：
-封面 → 章節連結目錄 → 依目標校系加權排序的章節（佔分高的在前）。
+封面（目標學校校徽）→ 目錄（章名＋配分，不放頁碼）→ 固定順序的章節（11-30 組員改版，12-01 使用者決定照這個設計）。
 證照章節開頭有「課程與證照對照」表；各章節附已確認的資料與佐證圖片（兩欄圖片格）。
 內容只用學生已確認的資料；導師還沒確認時，內頁頁首與每章開頭會註明。
 """
@@ -29,8 +29,10 @@ from app.services.autobiography_service import (
     paper_materials_for, paper_notes_for, photo_parts,
 )
 from app.services.file_preview import preview_kind
-from app.services.admission_required_forms import required_forms
-from app.services.gap_service import analyze_gap, chapter_order
+from app.services.admission_required_forms import chapter_order_for, note_page_label, required_forms
+from app.services import prospectus_toc
+from app.services.admission_service import shown_highlights
+from app.services.gap_service import CHAPTERS, analyze_gap, chapter_order
 
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
 
@@ -44,21 +46,43 @@ RESUME_SECTIONS = (
     ("projects", "專題與作品集", "08"),
 )
 RESUME_ITEM_LIMIT = 3
+LEVEL_RANK = {"甲級": 3, "乙級": 2, "丙級": 1}
+
+
+def _resume_pick(key, items):
+    """簡歷表一類最多列 3 項（一頁放得下）。12-01 備審下載實測：證照照日期取前 3 張，舊的丙級把乙級擠掉了；
+    證照改成等級高的先列（甲＞乙＞丙），同等級照原順序。其他類照原順序。"""
+    if key != "credentials":
+        return list(items)
+    def rank(item):
+        text = f"{item.get('detail', '')}{item.get('title', '')}"
+        return max((value for level, value in LEVEL_RANK.items() if level in text), default=0)
+    return sorted(items, key=rank, reverse=True)   # sorted 是穩定排序，同等級保留原順序
+
+
 CREDENTIAL_PHOTO_WIDTH = 7.2
 CREDENTIAL_PHOTO_HEIGHT = 4.8
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def package_chapters(program):
     resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
+    if prospectus_toc.plan(program) is not None:      # 12-17：照這個校系簡章的項目排
+        plain = [{"code": code, "title": "求學歷程" if code == "03" else title, "keys": keys, "weight": 0}
+                 for code, title, keys in CHAPTERS if code != "01"]
+        return prospectus_toc.arrange(program, [resume] + plain)
     chapters = [resume] + [
         {**chapter, "title": "求學歷程"} if chapter["code"] == "03" else chapter
         for chapter in chapter_order(program) if chapter["code"] != "01"
     ]
-    if required_forms(program):
-        # 北商資管 116 技優甄審：表 A / B 由學生填妥後另附。
-        order = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
+    order = chapter_order_for(program)
+    if order:
+        # 北商資管 116 技優甄審：簡章指定的章節順序。12-12 起指定表件改存資料表，
+        # 別的學校有指定表件不代表要用北商的順序，所以順序另外判斷。
         positions = {code: index for index, code in enumerate(order)}
         chapters.sort(key=lambda chapter: positions.get(chapter["code"], len(order)))
+    else:
+        chapters.sort(key=lambda chapter: "01" if chapter["code"] == "resume" else chapter["code"])
     return chapters
 
 
@@ -80,6 +104,9 @@ COURSE_SKILLS = [
 ]
 
 
+# 學生對某校系最新一次備審資料審查結果
+# 讀寫的資料表：備審審查紀錄
+# 很多功能都會用到（共 25 個功能），改這裡會影響全站，改之前先跑完整測試
 def latest_review(student, program):
     return (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id)
             .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc()).first())
@@ -257,6 +284,44 @@ def _confirmed_courses(student, required=None):
     return courses if required is None else package_exclusion.keep_courses(courses, required)
 
 
+MAX_SCAN_PAGES = 6  # 一份成績單最多放幾頁掃描圖（歷年成績單通常 1～3 頁）
+
+
+# 讀寫的資料表：課程與成績紀錄、學習歷程原始檔
+def transcript_scans(student, program=None, courses=None):
+    """備審第 03 章要附的成績單掃描圖（12-03 使用者：成績單上傳了，圖卻沒有跟到備審裡）。
+
+    來源：放進備審的「已確認」課程是從哪幾份上傳檔辨識出來的，就放那幾份（圖片，或 PDF 每一頁，最多 MAX_SCAN_PAGES 頁）；
+    學生在確認頁轉過方向的，照轉過的方向放。手動補的課程沒有上傳檔，不會有圖。
+    回傳 [{"image_id": 圖的編號, "name": 檔名（多頁會加「第 n 頁」）}]；轉不成圖的略過。
+    現場要改的話：改最多幾頁 → 上面的 MAX_SCAN_PAGES；不想自動放 → 讓這個函式直接 return []。
+    """
+    from app.services import ocr_pipeline
+
+    if courses is None:
+        courses = _confirmed_courses(student, package_exclusion.required_keys(program) if program else None)
+    documents = {}
+    for course in courses:
+        source = course.source_document
+        if source is not None and source.owner_id == student.id and source.document_type == "transcript":
+            documents.setdefault(source.id, source)
+    scans = []
+    for source in sorted(documents.values(), key=lambda item: item.id):
+        path = storage_service.local_path_or_none(source.file_path)
+        if not path:
+            continue
+        rotation = ocr_pipeline.normalize_rotation(source.page_rotation)
+        total = min(ocr_pipeline.count_pages(path) or 1, MAX_SCAN_PAGES)
+        for page in range(total):
+            image_id = autobiography_images.import_source_once(
+                student.id, f"transcript:{source.id}:p{page}:r{rotation}", path, source.display_name,
+                page=page, rotation=rotation)
+            if image_id:
+                scans.append({"image_id": image_id,
+                              "name": source.display_name + (f"（第 {page + 1} 頁）" if total > 1 else "")})
+    return scans
+
+
 def _confirmed_credentials(student, required=None):
     credentials = CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").order_by(
         CredentialRecord.issue_date, CredentialRecord.id).all()
@@ -264,15 +329,21 @@ def _confirmed_credentials(student, required=None):
 
 
 def _confirmed_records(student, categories=None, required=None):
+    """已確認的經歷。categories 依 chapter_keys 對應：每筆只放進一個主要章節（實習、學習檔案放專題，獎狀放競賽）。
+
+    12-01 補回：11-27 走查 W1 的寫法在 11-30 整合（0c38f5e7）時被換回「直接比對 category」，
+    結果獎狀（award）不會進競賽章、實習（internship）不會進專題章，學生下載的備審少資料。"""
     query = Portfolio.active().filter(Portfolio.student_id == student.id,
                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
     if categories is not None:
-        keys = set(categories)
-        records = [record for record in records if keys & package_exclusion.chapter_keys(record)]
+        records = [r for r in records if set(categories) & package_exclusion.chapter_keys(r)]
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
+# 列出要放進備審資料的已確認證照
+# 讀寫的資料表：證照成果
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def package_credentials(student, program):
     return _confirmed_credentials(student, package_exclusion.required_keys(program))
 
@@ -284,6 +355,8 @@ def _credential_source(credential):
     return None, None
 
 
+# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def paper_resume(student, program, draft):
     required = package_exclusion.required_keys(program)
     records = _confirmed_records(student, required=required)
@@ -294,8 +367,7 @@ def paper_resume(student, program, draft):
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records
-                if category in package_exclusion.chapter_keys(record)]
+                for record in records if category in package_exclusion.chapter_keys(record)]  # 12-01 補回 W1／A2
 
     return {
         "photo": identity.get("photo"),
@@ -310,15 +382,18 @@ def paper_resume(student, program, draft):
         ],
         "leaderships": record_rows("leadership"),
         "activities": record_rows("activity"),
-        "projects": record_rows("project"),
+        "projects": [
+            {"title": record.title, "detail": record.description or ""}
+            for record in records if {"project", "internship"} & package_exclusion.chapter_keys(record)  # 12-01 補回 A2：標題含「專題」的競賽只放競賽
+        ],
     }
 
 
 def _unconfirmed_count(student, categories):
-    keys = set(categories)
+    # 12-01 補回 W1：和 _confirmed_records 用同一套章節對應，未確認的實習才會算在專題章
     records = Portfolio.active().filter(Portfolio.student_id == student.id,
                                         ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
-    return sum(bool(keys & package_exclusion.chapter_keys(record)) for record in records)
+    return sum(1 for r in records if set(categories) & package_exclusion.chapter_keys(r))
 
 
 def _curriculum_notes(student):
@@ -333,6 +408,8 @@ def _curriculum_notes(student):
             for course in CurriculumCourse.query.filter_by(version_id=version.id) if course.note}
 
 
+# 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程成果
+# 功能 S-59、S-60｜共用程式
 def course_credential_rows(student, required=None):
     """課程與證照對照：哪些課程學到的能力，對應到哪些證照與成果。只列有對應的課程。"""
     notes = _curriculum_notes(student)
@@ -678,6 +755,14 @@ def _chapter_body(document, student, chapter, program, layout_key, draft):
         if scored:
             document.add_paragraph(f"已確認課程 {len(courses)} 門，平均 {sum(scored) / len(scored):.1f} 分。")
         document.add_paragraph("另附學校核發之歷年成績單正本。")
+        # 12-03 使用者：上傳的成績單掃描圖也要跟著放進來（和畫面 A4 第 03 章同一個來源）
+        for scan in transcript_scans(student, courses=courses):
+            path = autobiography_images.image_path(student.id, scan["image_id"])
+            if not path:
+                continue
+            caption = document.add_paragraph(f"成績單掃描檔：{scan['name']}")
+            caption.paragraph_format.page_break_before = True
+            _add_grid_picture(document.add_paragraph().add_run(), path, max_width=16, max_height=22)
         return
     if "credential" in codes:
         _credential_body(document, student, required, draft)
@@ -720,6 +805,23 @@ def _chapter_body(document, student, chapter, program, layout_key, draft):
     _records_body(document, student, codes, required, layout_key=layout_key)
 
 
+def chapter_has_content(student, chapter, program, draft=None, notes=None, materials=None):
+    """這一章有沒有東西可以印（12-12 指導老師：匯出不要有整頁空白）。
+    只看已確認、而且學生願意放的資料；學生寫的章節附註、補充素材也算有內容。"""
+    code, codes = chapter["code"], chapter["keys"]
+    if code in ("resume", "02") or (notes or {}).get(code) or (materials or {}).get(code):
+        return True
+    required = package_exclusion.required_keys(program)
+    if "grades" in codes:
+        return bool(_confirmed_courses(student, required))
+    if "credential" in codes:
+        return bool(_confirmed_credentials(student, required))
+    if code == "04" or "autobiography" in codes:
+        bio, plan, _heading = _draft_parts(student, program, draft=draft)
+        return bool(bio if code == "04" else plan)
+    return bool(_confirmed_records(student, codes, required))
+
+
 def _resume_body(document, student, resume, layout_key, layout):
     photo_id = resume["photo"]
     path = autobiography_images.image_path(student.id, photo_id) if photo_id else None
@@ -757,8 +859,11 @@ def _resume_body(document, student, resume, layout_key, layout):
             _fill_bio_cell(label, (title,), widths[0], layout["panel_fill"])
             label.paragraphs[0].style = "Heading 2"
             content.width = Cm(widths[1])
-        for item in resume[key][:RESUME_ITEM_LIMIT]:
+        items = _resume_pick(key, resume[key])
+        for item in items[:RESUME_ITEM_LIMIT]:
             content.add_paragraph(item["title"], style="List Bullet")
+        if len(items) > RESUME_ITEM_LIMIT:   # 12-01 測試發現：只列 3 項時讀者以為和後面章節對不起來
+            content.add_paragraph(f"另有 {len(items) - RESUME_ITEM_LIMIT} 項，詳見後面章節。")
         if not resume[key]:
             content.add_paragraph("尚無已確認資料")
 
@@ -773,6 +878,7 @@ def _school_site_icons():
     return json.loads(catalog.read_text(encoding="utf-8"))
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def cover_details(student, program, draft):
     identity = draft.content_json.get("paper_identity", {}) if draft else {}
     applicant = identity.get("name") or student.display_name
@@ -866,7 +972,7 @@ def _chapter_link(paragraph, bookmark, text):
 
 
 def _toc(document, chapters, optional, layout_key, layout):
-    """目錄列章名、實際頁碼欄位、比重及選放標示。"""
+    """目錄依固定章節順序，每章只列章名、比重及選放標示（12-01 使用者決定照組員新設計）。"""
     title = _centered(document, "目錄", 20, bold=True, space_after=18)
     title.paragraph_format.page_break_before = True
     _package_heading(title, layout)
@@ -929,8 +1035,7 @@ def _toc(document, chapters, optional, layout_key, layout):
             prefix = ""
         line.paragraph_format.space_after = Pt(4)
         suffix = "（選放）" if chapter["code"] in optional else ""
-        bookmark = f"_Toc_ch{position:02d}"
-        _chapter_link(line, bookmark, f"{prefix}{chapter['title']}{suffix}")
+        _chapter_link(line, f"_Toc_ch{position:02d}", f"{prefix}{chapter['title']}{suffix}")
         if chapter["weight"]:
             weight = f"{chapter['weight']}%"
             if weight_cell is None:
@@ -938,12 +1043,35 @@ def _toc(document, chapters, optional, layout_key, layout):
                 _font(line.add_run(f"  {label} {weight}"), size=10)
             else:
                 _font(weight_cell.add_run(weight), size=10)
-        _font(line.add_run("　"), size=10)
-        _add_field(line, f"PAGEREF {bookmark}", size=10)
     weights = "、".join(f"{c['title']} {c['weight']}%" for c in chapters if c["weight"])
     if weights:
         document.add_paragraph()
-        _font(document.add_paragraph().add_run(f"各章對應的備審比重（{weights}）。"), size=10)
+        # 12-01 使用者決定照組員新設計：章節固定順序（北商附表 A／B 時另一套），這句只說明配分，不再說「佔分高的在前」
+        _font(document.add_paragraph().add_run(f"本校系備審項目配分：{weights}。"), size=10)
+
+
+def _grouped_toc(document, rows, layout):
+    """照簡章排的目錄：簡章項目一行（配分只寫一次），底下是放進這一項的章節。"""
+    title = _centered(document, "目錄", 20, bold=True, space_after=18)
+    title.paragraph_format.page_break_before = True
+    _package_heading(title, layout)
+    position = 0
+    for row in rows:
+        if row["no"]:
+            line = document.add_paragraph()
+            line.paragraph_format.space_before, line.paragraph_format.space_after = Pt(10), Pt(4)
+            line.paragraph_format.keep_with_next = bool(row["chapters"])
+            _font(line.add_run(prospectus_toc.group_text(row)), size=14, bold=True)
+            if "panel_fill" in layout:
+                _shade(line._p.get_or_add_pPr(), layout["panel_fill"])
+        for chapter in row["chapters"]:
+            position += 1
+            line = document.add_paragraph()
+            line.paragraph_format.space_after = Pt(4)
+            if row["no"]:
+                line.paragraph_format.left_indent = Cm(1)
+            suffix = "（選放）" if not row["no"] and chapter["code"] != "resume" else ""
+            _chapter_link(line, f"_Toc_ch{position:02d}", f"{chapter.get('no') or ''}{'　' if chapter.get('no') else ''}{chapter['title']}{suffix}")
 
 
 def _header_footer(section, confirmed):
@@ -956,6 +1084,9 @@ def _header_footer(section, confirmed):
         _font(header.add_run(UNCONFIRMED_HEADER), size=10, bold=True, color=RED)
 
 
+# 產生備審資料 Word 檔
+# 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
+# 功能 S-59、S-60｜共用程式
 def build_package_docx(student, program):
     review = latest_review(student, program)
     confirmed = bool(review and review.status == "confirmed")
@@ -998,48 +1129,110 @@ def build_package_docx(student, program):
     _cover(document, cover_details(student, program, draft), student.id, layout_key, layout)
     write_note("cover")
     optional = {chapter["code"] for chapter in chapters
-                if program.items and not chapter["weight"] and chapter["code"] not in ("resume", "02", "03", "10")}
-    _toc(document, chapters, optional, layout_key, layout)
+                if program.items and not chapter["weight"] and not chapter.get("listed")
+                and chapter["code"] not in ("resume", "02", "03", "10")}
+    materials = paper_materials_for(student, program, draft)
+    # 12-12 指導老師：匯出有整頁空白。簡章沒配分（選放）又沒有資料的章節整章不印；
+    # 簡章有配分但還沒資料的章節保留，並在章內註明是這所學校要求的。
+    filled = {chapter["code"] for chapter in chapters
+              if chapter_has_content(student, chapter, program, draft, notes, materials)}
+    grouped = prospectus_toc.outline(program, chapters) is not None
+    if grouped:
+        # 照簡章排：沒有資料的章節不印；整項都沒有資料時，那一項留一頁提醒。報名資格證明只有學生寫了附註才印
+        if not (notes.get("02") or materials.get("02")):
+            filled.discard("02")
+        # 簡章要的自傳、讀書計畫還沒寫：仍留一頁「請在此撰寫」，不能悄悄少一章
+        filled |= {chapter["code"] for chapter in chapters if chapter.get("group") and chapter["code"] in ("04", "05")}
+        chapters = prospectus_toc.renumber([chapter for chapter in chapters if chapter["code"] in filled])
+        optional = {chapter["code"] for chapter in chapters if chapter.get("group") is None and chapter["code"] != "resume"}
+        rows = prospectus_toc.outline(program, chapters)
+        _grouped_toc(document, rows, layout)
+        pages = [page for row in rows for page in (
+            [(chapter, row if row["no"] and index == 0 else None) for index, chapter in enumerate(row["chapters"])]
+            or ([] if row["form"] else [(None, row)]))]
+    else:
+        chapters = [chapter for chapter in chapters if chapter["code"] not in optional or chapter["code"] in filled]
+        _toc(document, chapters, optional, layout_key, layout)
+        pages = [(chapter, None) for chapter in chapters]
     write_note("toc")
 
     requirements = [item for item in program.items if item.requirement]
     forms = required_forms(program)
+    limits = [text for text, _pages in prospectus_toc.limits(program)]
     if requirements or program.highlights or forms:
         heading = document.add_heading("簡章要求", level=2)
         heading.paragraph_format.page_break_before = True
         if forms:
-            document.add_paragraph("請下載並填寫以下二技表單，再依簡章隨備審資料繳交。")
+            document.add_paragraph(f"{program.school_name}簡章指定的表件如下。請用學校提供的原始表格填寫，再依簡章隨備審資料繳交。")
+            table = document.add_table(rows=1, cols=5)
+            table.style = "Table Grid"
+            for cell, text in zip(table.rows[0].cells, ("表件名稱", "附錄編號", "簡章頁碼", "由誰填寫", "必繳／選繳")):
+                cell.text = text
             for item in forms["items"]:
-                paragraph = document.add_paragraph(style="List Bullet")
-                link = OxmlElement("w:hyperlink")
-                link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
-                run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))
-                run.underline = True
-                link.append(run._r)
-                paragraph._p.append(link)
+                cells = table.add_row().cells
+                paragraph = cells[0].paragraphs[0]
+                if item.get("url"):   # 資料表裡的表件不一定有下載網址，沒有就只列名稱
+                    link = OxmlElement("w:hyperlink")
+                    link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
+                    run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))
+                    run.underline = True
+                    link.append(run._r)
+                    paragraph._p.append(link)
+                else:
+                    paragraph.add_run(item["label"])
+                if item.get("note"):
+                    cells[0].add_paragraph(item["note"])
+                cells[1].text = item.get("appendix") or ""
+                cells[2].text = item.get("page_label") or ""
+                cells[3].text = item.get("filled_by_label") or ""
+                cells[4].text = "必繳" if item.get("is_required", True) else "選繳"
+            for width, column in zip((6.6, 2.4, 2.2, 2.8, 2.4), table.columns):
+                for cell in column.cells:
+                    cell.width = Cm(width)
+            document.add_paragraph("")
         if gap["readiness"] is not None:
             document.add_paragraph(f"資料準備度：{gap['readiness']}%（依校系加權計算，僅供參考）")
-        for item in requirements:
-            document.add_paragraph(f"{item.source_item_name}（{item.weight_percent}%）：{item.requirement}", style="List Bullet")
+        # 12-14 匯出比對：只印有要求說明的項目，臺中科大三項評分只印出一項。有配分的項目全部印。
+        for item in (program.items if requirements else []):
+            if item.requirement or item.weight_percent:
+                document.add_paragraph(f"{item.source_item_name}（{item.weight_percent}%）"
+                                       + (f"：{item.requirement}" if item.requirement else ""), style="List Bullet")
+        for text in limits:
+            document.add_paragraph(text)
         if program.highlights:
             document.add_heading("重點提醒", level=2)
-        for highlight in program.highlights or []:
-            page = f"（{highlight['page']}）" if highlight.get("page") else ""
+        for highlight in shown_highlights(program):
+            if highlight.get("pending"):   # 本機 AI 讀的、管理員還沒核准的不印給學生
+                continue
+            page = f"（{note_page_label(program, highlight['page'])}）" if highlight.get("page") else ""
             document.add_paragraph(f"{highlight['text']}{page}", style="List Bullet")
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
-    materials = paper_materials_for(student, program, draft)
-
-    for position, chapter in enumerate(chapters, start=1):
-        # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
+    position = 0
+    for chapter, group in pages:
+        if group:
+            line = document.add_paragraph()
+            line.paragraph_format.page_break_before = True
+            line.paragraph_format.keep_with_next = True
+            _font(line.add_run(prospectus_toc.group_text(group)), size=16, bold=True)
+        if chapter is None:
+            _note(document, f"（「{group['title']}」目前還沒有已確認的資料，請先補上再送出）")
+            continue
+        position += 1
+        # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號；照簡章排時是「第幾項-第幾章」
         suffix = "（選放）" if chapter["code"] in optional else ""  # 和目錄上的標示一致
-        heading = document.add_heading(f"{position:02d}　{chapter['title']}{suffix}", level=1)
-        heading.paragraph_format.page_break_before = True
+        number = (chapter.get("no") or "") if grouped else f"{position:02d}"
+        heading = document.add_heading(f"{number}　{chapter['title']}{suffix}".strip("　"), level=1)
+        heading.paragraph_format.page_break_before = group is None
         _package_heading(heading, layout)
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
+        if chapter["code"] not in filled and chapter["weight"]:
+            _note(document, f"（{program.school_name}簡章要求這一項，占 {chapter['weight']}%，目前還沒有已確認的資料）")
+        elif chapter["code"] not in filled and chapter.get("listed") and chapter["code"] not in ("resume", "02"):
+            _note(document, f"（{program.school_name}簡章的繳交資料有列這一項，目前還沒有已確認的資料）")
         if chapter["code"] == "resume":
             _resume_body(document, student, paper_resume(student, program, draft), layout_key, layout)
         else:

@@ -87,6 +87,14 @@ def test_key_admin_actions_leave_operation_logs():
     staff_id, teacher_id = user_id(app, "walk-staff"), user_id(app, "walk-teacher")
     with app.app_context():
         program_id = AdmissionProgram.query.one().id
+        # 12-02 起只能指派系統裡已有學生的班級：先放一位僅為測試資料的學生
+        from app.models import StudentProfile
+        pupil = User(username="walk-class-student", display_name="測試學生", role="student")
+        pupil.set_password("pw")
+        db.session.add(pupil)
+        db.session.flush()
+        db.session.add(StudentProfile(user_id=pupil.id, student_no="DEMO-WALK", class_name="資管科三甲", admission_year=113))
+        db.session.commit()
 
     client.post(f"/admin/accounts/{staff_id}/toggle-active")
     client.post(f"/admin/accounts/{staff_id}/toggle-active")
@@ -108,8 +116,6 @@ def test_admin_pages_do_not_show_a_real_student_number_as_example():
     client = admin_client(app)
     for path in ("/admin/accounts", "/admin/google-workspace"):
         assert "111534105" not in client.get(path).get_data(as_text=True)
-    from app.services.certificate_batch_service import SAMPLE
-    assert "111534105" not in SAMPLE
 
 
 def test_program_list_has_search_box_and_cards_carry_search_text():
@@ -117,16 +123,6 @@ def test_program_list_has_search_box_and_cards_carry_search_text():
     body = admin_client(app).get("/admin/programs").get_data(as_text=True)
     assert "data-program-query" in body and "data-program-todo" in body
     assert 'data-program-text="測試科技大學 資訊管理系 999001 管理類四 115"' in body
-
-
-def test_staff_certificate_pages_say_assistant_can_return_but_only_chief_approves():
-    for name, instructions in (
-        ("staff_certificates.html", "修改內文或退回；核准要由主任或副主任按"),
-        ("dashboard.html", "可儲存修改或退回補正。獎狀由主任或副主任核准"),
-    ):
-        text = (ROOT / "app/templates" / name).read_text(encoding="utf-8")
-        assert "核准或退回由主任或副主任按" not in text
-        assert instructions in text
 
 
 def test_student_review_timeline_uses_taipei_date():
@@ -139,7 +135,8 @@ def test_assistant_launcher_is_placed_again_after_mobile_tab_bar_exists():
     script = (ROOT / "app/static/js/assistant-window.js").read_text(encoding="utf-8")
     template = (ROOT / "app/templates/partials/assistant.html").read_text(encoding="utf-8")
     assert "filename='js/assistant-window.js') }}\" defer" in template
-    assert "document.querySelector('.sv2-tabbar')" in script
+    # 11-28 新版版面的底部列是 .v3-tabbar，兩種都要找
+    assert "'.sv2-tabbar, .v3-tabbar'" in script
     assert "tabRect.top - 12" in script
     assert "addEventListener('resize', viewport)" in script
     assert script.strip().endswith("viewport();\n});")

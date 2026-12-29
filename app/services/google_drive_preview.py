@@ -19,6 +19,7 @@ _ALLOWED_LINK_HOSTS = {"drive.google.com", "docs.google.com"}
 _FIELDS = "id,name,mimeType,webViewLink"
 
 
+# 功能 C-35｜共用程式
 def get_selected_file_metadata(file_id, access_token):
     """向 Drive files.get 驗證使用者選取的檔案，只索取展示所需中繼資料。
 

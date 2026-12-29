@@ -76,7 +76,8 @@ def test_student_cannot_edit_other_student_portfolio(tmp_path):
 
     client = app.test_client()
     login(client)
-    assert client.get(f"/student/portfolio/{portfolio_id}/edit").status_code == 403
+    # 12-28 大測試 S-14：別人的和不存在的一樣回 404（以前 403，分得出這個編號有人用）
+    assert client.get(f"/student/portfolio/{portfolio_id}/edit").status_code == 404
 
 
 def test_private_evidence_download_checks_owner(tmp_path):
@@ -95,7 +96,7 @@ def test_private_evidence_download_checks_owner(tmp_path):
 
     client = app.test_client()
     login(client, "other")
-    assert client.get(f"/student/evidence/{evidence_id}").status_code == 403
+    assert client.get(f"/student/evidence/{evidence_id}").status_code == 404  # 12-28 大測試 S-14：別人的改回 404
     client.post("/logout")
     login(client)
     response = client.get(f"/student/evidence/{evidence_id}")

@@ -1,6 +1,7 @@
 # 匯入資料模型，讓應用程式及資料庫遷移能取得各資料表定義。
 from app.models.agent_task import AgentTask
 from app.models.attendance import AttendanceSummary
+from app.models.admission_result import StudentAdmissionResult, StudentOutcome
 from app.models.autobiography_comment import AutobiographyComment
 from app.models.autobiography_suggestion import AutobiographySuggestion
 from app.models.ai_usage import AiDailyUsage
@@ -33,11 +34,14 @@ from app.models.transfer_plan import TransferPlan, TransferPlanSubject
 from app.models.admission import (
     AdmissionEligibilityRule,
     AdmissionProgram,
+    AdmissionRequiredForm,
     AdmissionRequirementItem,
     AdmissionRuleItemCategory,
     AdmissionScheduleEvent,
+    AdmissionSkillRelevance,
     ClassAdvisor,
     PackageReview,
+    StudentSchoolForm,
     StudentTarget,
 )
 from app.models.student_calendar_event import StudentCalendarEvent
@@ -102,6 +106,7 @@ __all__ = [
     "PublicSourceChange",
     "PublicSourcePublication",
     "AdmissionProgram",
+    "AdmissionRequiredForm",
     "AdmissionEligibilityRule",
     "AdmissionRequirementItem",
     "AdmissionRuleItemCategory",
@@ -109,6 +114,7 @@ __all__ = [
     "School",
     "SchoolDepartmentLink",
     "AdmissionScheduleEvent",
+    "StudentSchoolForm",
     "StudentTarget",
     "StudentCalendarEvent",
     "ClassAdvisor",
@@ -137,3 +143,4 @@ __all__ = [
 from app.models.transfer_review import TransferReviewCase, TransferReviewEvent
 from app.models.term_review import TermReview, TermReviewSuggestion
 from app.models.nav_pref import UserNavPreference
+from app.models.password_reset import PasswordResetCode

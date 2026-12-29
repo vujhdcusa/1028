@@ -20,7 +20,7 @@ def test_add_target_stays_on_list_with_filters_and_opens_row(app):
     assert "track=twotech" in location and "major=home" in location
     assert f"added={first}" in location and location.endswith(f"#target-program-{first}")
     page = client.get(location.split("#")[0]).get_data(as_text=True)
-    assert "已加入目標校系" in page
+    assert "已加入志願序" in page  # 12-02：「目標校系」改叫志願序
     assert f'id="target-program-{first}" open' in page
     # 不用回上一頁，直接在同一頁加第二個
     assert client.post("/student/targets?track=twotech", data={"program_id": second}).status_code == 302
@@ -36,7 +36,7 @@ def test_add_target_from_matching_returns_to_matching(app):
     location = response.headers["Location"]
     assert "/student/matching?sort=gain&added=" in location and location.endswith(f"#match-{first}")
     page = client.get(location.split("#")[0]).get_data(as_text=True)
-    assert "已加入目標校系" in page
+    assert "已加入志願序" in page  # 12-02：「目標校系」改叫志願序
     if f'id="match-{first}"' in page:
         assert '<details class="match-cards mb-1" open' in page
 
@@ -56,7 +56,8 @@ def test_adding_existing_target_stays_and_says_so(app):
     response = client.post("/student/targets", data={"program_id": first})
     assert f"/student/targets/{first}" not in response.headers["Location"]
     page = client.get(response.headers["Location"].split("#")[0]).get_data(as_text=True)
-    assert "已加入目標校系" in page and f'id="target-program-{first}" open' in page
+    # 12-28 大測試 S-13：本來就在志願序裡，那一列改寫「已經在志願序裡」，不再寫「已加入志願序」
+    assert "已經在志願序裡" in page and f'id="target-program-{first}" open' in page
     with app.app_context():
         assert StudentTarget.query.filter_by(rule_version_id=first).count() == 1
 

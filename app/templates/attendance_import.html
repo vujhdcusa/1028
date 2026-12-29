@@ -1,3 +1,12 @@
+{# 功能 S-05 缺曠記錄、T-01 學生缺曠紀錄｜畫面
+   誰會看到：學生、導師
+   網址：/student/attendance-records、/teacher/students/<int:student_id>/attendance-records
+   程式在：app/routes/attendance.py 的 records()、app/routes/attendance.py 的 confirm()、app/routes/attendance.py 的 advisor_records()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 呈現缺曠匯入的表單與處理結果。
 #}{% extends "base.html" %}
 {% from "partials/viewing_student.html" import viewing_student %}
@@ -5,12 +14,12 @@
 {% block title %}缺曠記錄查詢｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, "工作台" if student else "缺曠課") }}{% endblock %}
 
-{% macro number_field(field, label, value, min=0, max=99999, required=false) %}
+{% macro number_field(field, label, value, min=0, max=99999, required=false, placeholder='') %}
 <input type="number" name="{{ field }}" value="{{ value }}" min="{{ min }}" max="{{ max }}"
-       aria-label="{{ label }}" inputmode="numeric"{% if required %} required{% endif %}>
+       aria-label="{{ label }}" inputmode="numeric"{% if required %} required{% endif %}{% if placeholder != '' %} placeholder="{{ placeholder }}"{% endif %}>
 {% endmacro %}
 
-{% macro summary_table(title, values, prefix='', editing=false) %}
+{% macro summary_table(title, values, prefix='', editing=false, placeholder='') %}
 <div class="attendance-table" tabindex="0" role="region" aria-label="{{ title }}">
   <table>
     <caption><span>{{ title }}</span></caption>
@@ -23,7 +32,7 @@
         {% for label in absence_labels %}
         <td>
           {% if editing %}
-            {{ number_field(prefix ~ label, title ~ ' ' ~ label, values.get(prefix ~ label, '')) }}
+            {{ number_field(prefix ~ label, title ~ ' ' ~ label, values.get(prefix ~ label, ''), placeholder=placeholder) }}
           {% else %}
             {{ values.get(label, '—') }}
           {% endif %}
@@ -72,7 +81,10 @@
 </div>
 <p class="attendance-policy">PS：一學期內，若請假超過全學期上課總時數三分之一者，予以勒令休學辦理。</p>
 {{ daily_grid(daily) }}
-{{ summary_table('一般缺曠合計', row, editing=editing) }}
+{# 12-03 使用者：「這裡怎麼填入？合計都空的」。由逐日明細算出來的合計，沒有的假別原本留空白，看起來像沒算到；
+   改成淡色顯示 0（只是提示，不會多存資料），並在下面說明哪些格子本來就要對照學校畫面自己填。 #}
+{{ summary_table('一般缺曠合計', row, editing=editing, placeholder=('0' if derived|default(false) else '')) }}
+{% if editing and derived|default(false) %}<p class="small muted attendance-derived-hint" data-attendance-derived-hint data-no-tip>上面這一列已經依逐日明細算好：有數字的是這學期實際的節數，淡色的 0 表示這學期沒有，不用填。「應上課 1/3 總時數」「至今缺課總時數」和下面「實習、調補課及其他請假」逐日明細裡沒有，學校畫面有才填，沒有就留空。</p>{% endif %}
 {{ summary_table('實習、調補課及其他請假', row if editing else row.get('exception_totals', {}), 'exception_', editing) }}
 {% endmacro %}
 
@@ -115,8 +127,35 @@
       {% if derived %}
       <p class="notice" role="status">這份明細跨了 {{ rows|length }} 個學期，已由逐日明細依日期分學期算出合計（8/1～1/31 上學期、2/1～7/31 下學期）。「朝會未到」等原表其他字樣不算進合計；請和學校的學期合計核對，數字可以直接改。只會儲存學期合計，不存逐日明細。</p>
       {% endif %}
+      {# 12-03 使用者：一次貼全部學期時，以為只匯入一筆。原因是整份逐日明細塞在第 1 筆裡、其他學期排在很下面。
+         改成：多筆時最上面列出所有學期（點了直接跳），逐日明細只放一次、放在各學期之前。 #}
+      {% if rows|length > 1 %}
+      <nav class="attendance-jump" aria-label="這次要核對的學期">
+        <strong>共 {{ rows|length }} 個學期，都要核對：</strong>
+        {% for row in rows %}<a href="#attendance-term-{{ loop.index }}">{{ row.get('school_year', '') }} 學年第 {{ row.get('semester', '') }} 學期</a>{% endfor %}
+      </nav>
+      {% if daily %}<div class="attendance-review attendance-review--daily">{{ daily_grid(daily) }}</div>{% endif %}
+      {% endif %}
+      {% for note in owner_notes %}<p class="notice" role="status" data-owner-note data-no-tip>{{ note }}</p>{% endfor %}
+      {% if unread %}<p class="notice notice--warn" role="status" data-unread data-no-tip>這幾格沒有讀到，請對照截圖自己填：{{ unread|join("、") }}。</p>{% endif %}
+      {# 12-17：學校頁面預設是「入學到現在」全部加總；截圖沒拍到學年期就看不出來，要學生自己確認 #}
+      {% if ask_single_term %}
+      <div class="notice notice--warn" data-single-term data-no-tip>
+        <p>截圖沒有拍到「學年期」。學校頁面一開始會把<b>好幾個學期加在一起</b>，那種數字不能存成一個學期。</p>
+        <label><input type="checkbox" name="single_term" value="1" required> 我確認過，學校頁面的起訖學年期選的是同一個學期</label>
+      </div>
+      {% endif %}
+      {# 12-17：同一學期再匯入不會加倍，是更新；存之前先列出原本和新的 #}
+      {% for change in changes %}
+      <div class="notice{% if change.fewer %} notice--warn{% endif %}" role="status" data-term-change="{{ change.term }}" data-no-tip>
+        <strong>{{ change.school_year }} 學年第 {{ change.semester }} 學期之前存過，確認後會更新成新的數字（不會加在一起）：</strong>
+        <ul>{% for item in change["items"] %}<li>{{ item.label }}：{{ item.old if item.old is not none else "沒有" }} → {{ item.new if item.new is not none else "沒有" }}</li>{% endfor %}</ul>
+        {% if change.fewer %}<p>有數字比原本少，可能是傳到舊的截圖，請再確認。</p>{% endif %}
+        <input type="hidden" name="seen_change" value="{{ change.term }}">
+      </div>
+      {% endfor %}
       {% for row in rows %}
-      <fieldset class="attendance-review"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
+      <fieldset class="attendance-review" id="attendance-term-{{ loop.index }}"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
         <legend class="visually-hidden">學年期{% if rows|length > 1 %} · 第 {{ loop.index }} 筆{% endif %}</legend>
         <div class="attendance-term">
           <strong aria-hidden="true">學年期{% if rows|length > 1 %} · {{ loop.index }}{% endif %}</strong>
@@ -133,7 +172,7 @@
         {% if not row.get('school_year') or not row.get('semester') %}
         <p class="attendance-term__hint">請填寫校方查詢的單一學期。</p>
         {% endif %}
-        {{ school_summary(row, true, daily if loop.first else none) }}
+        {{ school_summary(row, true, daily if rows|length == 1 else none) }}
       </fieldset>
       {% endfor %}
       <div class="attendance-register__foot">
@@ -153,7 +192,9 @@
       <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
     </header>
     <div class="attendance-register__body">
-    <p>請在校方系統將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>
+    {# 12-01：和匯入獎懲同一個學校系統，加快速連結（開新分頁，複製完回來貼上） #}
+    <p><a class="button button--line" href="https://ec.ukn.edu.tw/Student/Login.aspx" target="_blank" rel="noopener noreferrer" data-school-system-link>打開學校學生資訊服務系統 ↗</a></p>
+    <p>登入後點左邊「<b>缺曠記錄查詢</b>」，將起訖「學年期」選成同一學期，再複製明細與合計表，或截圖，或用「整頁模式」列印成 PDF。</p>
     <p class="muted">逐日明細僅供這次核對。系統只儲存你確認的學期合計。</p>
     <div class="attendance-sources">
       <form method="post" action="{{ url_for('attendance.records') }}" data-tour="貼上單學期缺曠表格，再預覽核對。" data-tour-order="1">
@@ -162,11 +203,12 @@
         <textarea id="attendance-paste" name="pasted_table" rows="5" maxlength="100000" required></textarea>
         <button class="button" type="submit">預覽貼上的表格</button>
       </form>
-      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data" data-tour="或選擇校方列印的 PDF 讀取。" data-tour-order="2">
+      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data" data-tour="或選擇截圖、校方列印的 PDF 讀取。" data-tour-order="2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="attendance-pdf">上傳 PDF（最多 5 MB）</label>
-        <input id="attendance-pdf" name="file" type="file" accept="application/pdf,.pdf" required>
-        <button class="button button--line" type="submit">讀取 PDF</button>
+        <label for="attendance-pdf">上傳截圖（最多 10 MB）或 PDF（最多 5 MB）</label>
+        <input id="attendance-pdf" name="file" type="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required>
+        <p class="small muted" data-no-tip><b>PDF 可以一次選全部學年期</b>，系統會依日期分成各學期。<b>截圖要先把起訖學年期選成同一個學期</b>，不然學校會把好幾個學期加在一起。頁面太長時，用學校的「分頁模式」就會變短，學年期和最下面「項目、合計」兩張表可以一起截到。只在系統自己的主機上讀，不會送給外部 AI，讀完不留圖片。同一學期重複上傳是更新，不會加倍。</p>
+        <button class="button button--line" type="submit">讀取截圖或 PDF</button>
       </form>
     </div>
     </div>
@@ -201,9 +243,10 @@
     </form>
     {% endif %}
     {% if range_error %}<p class="notice notice--warn" role="alert">{{ range_error }}</p>{% endif %}
+    {% if records %}<p class="small muted" data-no-tip>每個學期後面寫的是這筆資料的來源。「學生自己匯入」的數字學生可以自己改，沒有和學校核對，只當參考；正式資料以科辦匯入的為準。</p>{% endif %}
     {% for record in records %}
     <details{% if records|length == 1 and (from_term or to_term) %} open{% endif %}>
-      <summary>{{ record.school_year }} 學年度・第 {{ record.semester }} 學期</summary>
+      <summary>{{ record.school_year }} 學年度・第 {{ record.semester }} 學期　<span class="tag">{{ record.source_label }}</span></summary>
       {{ school_summary(record.totals or {}) }}
     </details>
     {% else %}

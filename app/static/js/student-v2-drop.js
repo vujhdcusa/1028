@@ -50,6 +50,12 @@
     var zone = form.querySelector(".dropzone");
     setTimeout(function () {
       if (zone && zone.classList.contains("is-error")) { return; }
+      // 12-01 個資警語：上傳頁已有提醒文字（12-01 晚拿掉必勾）；列表頁直接拖進來的沒有提醒，先問一次
+      if (!form.querySelector("[data-upload-privacy]") &&
+          !window.confirm("上傳的檔案會保存，管理者看得到；介意的話可以先遮住身分證字號和大頭照（系統辨識出的身分證字號、出生日期會自動遮掉）。\n\n要上傳嗎？")) {
+        input.value = "";
+        return;
+      }
       if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
     }, 60);
   });

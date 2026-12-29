@@ -11,17 +11,20 @@ import re
 from datetime import date
 
 from app.services.journey_service import academic_year_of
+from app.services import input_guard
 from app.services.transfer_exam import TRANSFER_FILE, _rows
 
 MAX_SUBJECTS = 8
 
 
+# 功能 S-47、T-10｜共用程式
 def target_year(today=None):
     """學生現在準備的是下一學年度的轉學考。"""
     return academic_year_of(today or date.today()) + 1
 
 
 # 以學生填寫的進度與日期整理準備狀態。
+# 功能 S-47、T-10｜共用程式
 def readiness(plan, today=None):
     today = today or date.today()
     subjects = list(plan.subjects)
@@ -53,6 +56,7 @@ def readiness(plan, today=None):
     }
 
 
+# 功能 S-47、T-12｜共用程式
 def clean_subject(text):
     """「計算機概論×1.5」→「計算機概論」。"""
     text = re.sub(r"[（(].*?[）)]", "", text)
@@ -60,6 +64,7 @@ def clean_subject(text):
     return text.strip()
 
 
+# 功能 S-47、T-12｜共用程式
 def split_subjects(text):
     if not text or "待確認" in text or "不考筆試" in text:
         return []
@@ -67,16 +72,16 @@ def split_subjects(text):
     return [name for name in names if name][:MAX_SUBJECTS]
 
 
-def _parse_date(value):
-    value = (value or "").strip()
-    if not value:
-        return None
+def _parse_date(value, label="日期", keep=None):
+    """12-01 防呆：以前格式錯會默默變成空白（使用者以為存了），現在改成提示；也不收 9999 年這種日期。
+    12-01 使用者：不能選已經過去的日子；編輯時原本存的日期不改可以照存。"""
     try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
+        return input_guard.parse_upcoming(value, label, keep=(keep,) if keep else ())
+    except ValueError as error:
+        raise PlanFormError(str(error)) from None
 
 
+# 功能 S-47｜共用程式
 def example_schools(path=None):
     """B17 少數範例校（115 學年度，只當格式參考），給學生「從範例帶入」。"""
     try:
@@ -98,11 +103,14 @@ def example_schools(path=None):
     return examples
 
 
+# 轉學考準備計畫表單填錯的錯誤
+# 功能 S-47、T-12｜共用程式
 class PlanFormError(ValueError):
     pass
 
 
-def parse_plan_form(form):
+# 功能 S-47、T-12｜共用程式
+def parse_plan_form(form, plan=None):
     """回傳可以直接寫進 TransferPlan 的欄位與考科名稱清單；欄位錯誤丟 PlanFormError。"""
     school = (form.get("school_name") or "").strip()[:100]
     department = (form.get("department_name") or "").strip()[:100]
@@ -124,17 +132,23 @@ def parse_plan_form(form):
         "entry_grade": int(grade) if grade in ("2", "3") else None,
         "admission_year": year,
         "brochure_url": url or None,
-        "apply_start": _parse_date(form.get("apply_start")),
-        "apply_end": _parse_date(form.get("apply_end")),
-        "exam_date": _parse_date(form.get("exam_date")),
+        "apply_start": _parse_date(form.get("apply_start"), "報名開始日", plan.apply_start if plan else None),
+        "apply_end": _parse_date(form.get("apply_end"), "報名截止日", plan.apply_end if plan else None),
+        "exam_date": _parse_date(form.get("exam_date"), "考試日期", plan.exam_date if plan else None),
         "note": (form.get("note") or "").strip()[:2000] or None,
     }
     if fields["apply_start"] and fields["apply_end"] and fields["apply_start"] > fields["apply_end"]:
         raise PlanFormError("報名開始日不能晚於報名截止日。")
+    # 12-01 使用者：考試日期不能早於報名截止日（也不能早於報名開始日）
+    last_apply = fields["apply_end"] or fields["apply_start"]
+    if fields["exam_date"] and last_apply and fields["exam_date"] < last_apply:
+        raise PlanFormError("考試日期不能早於報名截止日。")
     names = split_subjects(form.get("subjects") or "")
     return fields, names
 
 
+# 讀寫的資料表：轉學考準備科目
+# 功能 S-47、T-12｜共用程式
 def apply_subjects(plan, names, progress=None):
     """依名稱清單重建考科；同名的考科保留原本進度。"""
     from app.models import TransferPlanSubject
@@ -147,6 +161,8 @@ def apply_subjects(plan, names, progress=None):
     ]
 
 
+# 把進度數字限制在 0 到 100
+# 功能 S-47｜共用程式
 def clamp_progress(value):
     try:
         return min(max(int(value), 0), 100)

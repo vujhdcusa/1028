@@ -77,6 +77,8 @@ def _item(kind, row, owner_id, location):
             "name": _original_name(location), "size": size}
 
 
+# 讀寫的資料表：學習歷程產出、學習歷程成果、成果佐證、原始文件、使用者帳號
+# 功能 A-41｜共用程式
 def preview():
     """回傳 {"items", "counts", "by_student", "total_bytes"}；只讀，不碰 Google、不改資料。"""
     from app.models import User
@@ -97,6 +99,7 @@ def preview():
             "total_bytes": sum(item["size"] or 0 for item in items if item["status"] == "ready")}
 
 
+# 功能 A-41｜共用程式
 def blockers():
     """真的要搬之前必須先解決的事；空清單才能執行。"""
     app = current_app._get_current_object()
@@ -107,6 +110,8 @@ def blockers():
     return problems
 
 
+# 讀寫的資料表：學習歷程產出、學習歷程成果、成果佐證、原始文件、使用者帳號
+# 功能 A-41｜共用程式
 def dry_run():
     """試跑：把每個可搬的檔案讀一遍、算 SHA-256，列出目標資料夾。不連 Google、不改資料。"""
     result = preview()
@@ -149,6 +154,8 @@ def _set_location(row, kind, location):
         row.file_path = location
 
 
+# 讀寫的資料表：操作稽核紀錄、學習歷程產出、學習歷程成果、成果佐證、原始文件、使用者帳號
+# 功能 A-41｜共用程式
 def execute(actor, limit=None):
     """真的搬：一次一個檔案，成功一個提交一個；失敗的留在本機、記下原因，不影響其他檔案。
 

@@ -1,19 +1,36 @@
+{# 功能 S-66 自傳總覽、S-67 寫自傳｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：student_autobiography.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# F4：按下「請 AI 寫草稿」後的「AI 分析中」視窗。名單來自 build_facts，只放名稱與筆數，只有學生本人看得到。 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-analysis.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-analysis.css', v='progress-1222c') }}">
 <script type="application/json" id="ai-analysis-data">{{ ai_modal|tojson }}</script>
 <dialog class="ai-dialog" data-ai-analysis-dialog aria-labelledby="ai-dialog-title" aria-describedby="ai-dialog-note">
   <div class="ai-dialog__head">
     <span class="ai-dialog__spinner" aria-hidden="true"></span>
     <h2 id="ai-dialog-title" tabindex="-1">AI 分析中</h2>
   </div>
-  <p id="ai-dialog-note" class="ai-dialog__note" role="status">正在看你已確認的資料，共 <b data-ai-total>{{ ai_modal.total }}</b> 筆。送出前已遮蔽姓名與學號。</p>
+  <p id="ai-dialog-note" class="ai-dialog__note" role="status">這次會用到你已確認的資料，共 <b data-ai-total>{{ ai_modal.total }}</b> 筆。送出前已遮蔽姓名與學號。</p>
+  {# 12-22：下面這一塊照伺服器實際回報顯示（每秒問一次），不是用時間猜的。程式：app/static/js/ai-analysis.js、app/services/generation_progress.py #}
+  <section class="ai-wait" data-ai-wait data-progress-url="{{ url_for('student.autobiography_generate_progress') }}" hidden>
+    <p class="ai-wait__row"><b data-ai-elapsed>已等 0 秒</b><span data-ai-heard></span></p>
+    <ol class="ai-wait__steps" data-ai-steps aria-label="伺服器做到哪一步"></ol>
+    <p class="ai-wait__live small" data-ai-live aria-live="polite"></p>
+    <details class="ai-wait__log">
+      <summary>伺服器回報紀錄（每一筆都有時間）</summary>
+      <ol data-ai-log></ol>
+    </details>
+  </section>
   <p class="ai-dialog__progress small" data-ai-progress aria-live="polite"></p>
   {% if ai_modal.skipped %}<p class="ai-dialog__note small">另有 {{ ai_modal.skipped }} 筆含敏感字樣（缺曠、請假、遲到等），送出前會略過。</p>{% endif %}
-  <ol class="ai-dialog__list" data-ai-list aria-label="正在看的資料"></ol>
+  <ol class="ai-dialog__list" data-ai-list aria-label="這次會用到的資料"></ol>
   <details class="ai-dialog__counts">
-    <summary>各類別看了幾筆</summary>
+    <summary>各類別有幾筆</summary>
     <ul data-ai-counts></ul>
   </details>
   <button type="button" class="button button--line ai-dialog__close" data-ai-close hidden>關閉</button>
 </dialog>
-<script src="{{ url_for('static', filename='js/ai-analysis.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ai-analysis.js', v='progress-1222c') }}" defer></script>

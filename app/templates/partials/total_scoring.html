@@ -1,0 +1,14 @@
+{# 功能 S-45 目標校系、T-24 查各校配分｜畫面（片段）
+   總成績怎麼算（2026-12-14 使用者：筆試、面試也要寫進去）。數字照抄簡章，不換算；寫「分」就顯示分，寫「%」就顯示 %。
+   資料在 AdmissionProgram.highlights 裡 kind="total" 的那一筆；還沒核准的不會顯示（admission_score_reader.total_of）。
+   用法：{{ total_scoring(program) }} #}
+{% macro total_scoring(program) %}
+{% set total = total_of(program) %}
+{% if total %}
+<div class="total-scoring" data-total-scoring data-no-tip>
+  <h4>總成績怎麼算</h4>
+  <ul class="target-program__weights">{% for part in total.parts %}<li><span>{{ part.name }}</span><strong>{{ part.share }}</strong></li>{% endfor %}</ul>
+  <p class="small muted">照抄簡章{% if program.source_url %} <a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">{{ total.page }}</a>{% else %} {{ total.page }}{% endif %}，系統沒有換算，也不推估分數。</p>
+</div>
+{% endif %}
+{% endmacro %}

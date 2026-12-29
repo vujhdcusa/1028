@@ -1,3 +1,12 @@
+{# 功能 A-36 系統總覽｜畫面
+   誰會看到：系統管理員
+   網址：/admin/dashboard
+   程式在：app/routes/main.py 的 admin_dashboard()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員工作台，提供各項資料維護與系統設定入口。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -9,15 +18,17 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin" data-system-overview>
-  <header class="work-heading" data-tour="先看今天有幾件事要處理。" data-tour-order="1">
-    <div><h1>系統總覽</h1><p>{% if todo_total %}今天有 {{ todo_total }} 類事情要處理，點數字卡直接到處理頁。{% else %}目前沒有待處理的事項。{% endif %}</p></div>
+  <header class="work-heading" data-tour="先看今天有幾件事要處理；第一次來先點標題旁的「?」。" data-tour-order="1">
+    <div><h1>系統總覽</h1><p class="ov-role" data-role-line data-no-tip>管理員：顧系統，帳號、年度資料、使用狀況</p><p>{% if todo_total %}今天有 {{ todo_total }} 類事情要處理，點數字卡直接到處理頁。數字上千的是長期累積的，可以分批做，不用今天做完。{% else %}目前沒有待處理的事項。{% endif %}</p></div>
     <span class="queue-badge{% if todo_total %} queue-badge--strong{% endif %}">{{ todo_total }} 類待處理</span>
   </header>
 
   {# 2026-11-26 使用者：管理員端「完全看不懂、不知道怎麼操作」。報告前只加文字與連結，不改任何功能：
-     把管理員的工作分成「開學前設定一次」「平常會用」「很少用」三層，告訴第一次來的人只要先看哪幾頁。 #}
-  <details class="ov-guide" open data-admin-guide>
-    <summary data-tour="第一次來先看這裡：管理員的工作只有三層，照順序做就好。" data-tour-order="2"><b>從這裡開始</b><span>管理員只要做三類事，其他頁面平常不用管</span></summary>
+     把管理員的工作分成「開學前設定一次」「平常會用」「很少用」三層，告訴第一次來的人只要先看哪幾頁。
+     12-01 使用者：「這個字太多了，請收起來」——整塊收進頁首「系統總覽」旁的「?」（data-tip-block，components.js 處理）；
+     沒有 JavaScript 時照原樣顯示。 #}
+  <section class="ov-guide" data-admin-guide data-tip-block aria-label="從這裡開始">
+    <p class="ov-guide__lead"><b>從這裡開始</b>：管理員只要做三類事，其他頁面平常不用管。</p>
     <div class="ov-guide__cols">
       <section>
         <h3>1. 開學前設定一次（照順序）</h3>
@@ -31,25 +42,25 @@
       <section>
         <h3>2. 平常會用</h3>
         <ul>
-          <li>上面「今天要處理」的卡片：有數字才需要處理，點卡片就到處理頁。</li>
+          <li>上面「今天有什麼要處理？」的卡片：有數字才需要處理，點卡片就到處理頁。</li>
           <li><a href="{{ url_for('admin.accounts') }}">帳號管理</a>：有人忘記密碼就「重設密碼」；畢業或離職就「停用」（資料會保留）。</li>
           <li><a href="{{ url_for('admin.audit_logs') }}">操作紀錄</a>：想知道誰在什麼時候做了什麼。</li>
         </ul>
       </section>
       <section>
         <h3>3. 很少用（系統維護人員才需要）</h3>
-        <p>側欄「課程與升學」「系統設定」裡的二技升學校系、升學學校與地圖、升學管道與簡章 Agent、AI、OCR、檔案存放、Google 登入、安全檢查、功能開關，系統已經預設好，平常不用動；出問題或換學年時再看。</p>
+        <p>側欄「課程與升學」「系統設定」裡的二技升學校系、升學學校與地圖、「升學管道與簡章 Agent」（系統自動整理簡章）、AI 設定、「OCR 辨識設定」（讀出上傳檔案上的文字）、檔案存放、Google 登入、安全檢查、功能開關，系統已經預設好，平常不用動；出問題或換學年時再看。</p>
       </section>
     </div>
     <p class="ov-guide__tip">每一頁右上角頭像選單都有「看這頁的導覽」，會一步一步說明那一頁怎麼用。</p>
-  </details>
+  </section>
 
   {# 2026-11-26 使用者：總覽「不是很清楚」，套用全站定案的 U4 卡片（清透玻璃、圓角 12px、大數字領頭；
      要處理的卡片整圈警示框；沒事的收成「沒事的 N 項」摺疊列），不用左側色線。 #}
   {% set busy = todos|selectattr("count")|list %}
   {% set clear = todos|rejectattr("count")|list %}
-  <section id="admin-todos" tabindex="-1" data-admin-todos class="ov-block" data-tour="有數字的卡片才需要處理，點卡片直接到處理頁；沒事的收在下面。" data-tour-order="3">
-    <h2 class="ov-title">今天要處理</h2>
+  <section id="admin-todos" tabindex="-1" data-admin-todos class="ov-block" data-tour="有數字的卡片才需要處理，點卡片直接到處理頁；沒事的列在下面。" data-tour-order="3">
+    <h2 class="ov-title">今天有什麼要處理？</h2>
     {% if busy %}
     <div class="ov-grid">
       {% for todo in busy %}
@@ -57,6 +68,7 @@
         <strong class="ov-card__num">{{ todo.count }}</strong>
         <span class="ov-card__body"><b>{{ todo.label }}</b><small>{{ todo.hint }}</small></span>
         <span class="ov-card__go" aria-hidden="true">去處理 →</span>
+        {% if todo.why %}<small class="ov-card__why" data-todo-why>{{ todo.why }}</small>{% endif %}
       </a>
       {% endfor %}
     </div>
@@ -64,31 +76,47 @@
     <p class="ov-card ov-card--calm">目前沒有要你處理的事。</p>
     {% endif %}
     {% if clear %}
-    <details class="ov-fold">
-      <summary>沒事的 {{ clear|length }} 項</summary>
+    <div class="ov-fold" data-admin-clear>
+      <p class="ov-fold__head">沒事的 {{ clear|length }} 項</p>
       <ul class="ov-fold__list">
-        {% for todo in clear %}<li><a href="{{ todo.href }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
+        {% for todo in clear %}<li><a href="{{ todo.href.split('#')[0] }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
       </ul>
-    </details>
+    </div>
     {% endif %}
   </section>
 
   <section id="admin-accounts" tabindex="-1" class="ov-block" data-tour="各角色有幾個帳號；點進去就是那個角色的帳號清單。" data-tour-order="4">
-    <h2 class="ov-title">帳號</h2>
+    <h2 class="ov-title">帳號都建好了嗎？</h2>
     <div class="ov-grid ov-grid--count">
       <a class="ov-card" href="{{ url_for('admin.accounts', role='student') }}#account-list"><strong class="ov-card__num">{{ student_count }}</strong><span class="ov-card__body"><b>學生</b><small>整理成績、證照與學習歷程</small></span></a>
       <a class="ov-card" href="{{ url_for('admin.accounts', role='teacher') }}#account-list"><strong class="ov-card__num">{{ teacher_count }}</strong><span class="ov-card__body"><b>導師</b><small>查看本班學生的畢業門檻與備審資料</small></span></a>
-      <a class="ov-card" href="{{ url_for('admin.accounts', role='staff') }}#account-list"><strong class="ov-card__num">{{ staff_count }}</strong><span class="ov-card__body"><b>科辦</b><small>主任看全年級達成率與預警、指派導師班級；科助處理轉學生交接、表單{% if show_e_certificate %}與電子獎狀{% endif %}</small></span></a>
+      <a class="ov-card" href="{{ url_for('admin.accounts', role='staff') }}#account-list"><strong class="ov-card__num">{{ staff_count }}</strong><span class="ov-card__body"><b>科辦</b><small>主任看全年級達成率與預警、指派導師班級；科助處理轉學生交接、表單</small></span></a>
     </div>
+    {% if not (student_count or teacher_count or staff_count) %}<p class="ov-note" data-accounts-empty>還沒有學生、導師、科辦的帳號，先到下面「帳號管理」新增。</p>{% endif %}
   </section>
+
+  {# 12-28 定案：順序改成「要處理 → 帳號 → 統計圖 → 常用」。統計圖本身不改，只換位置與標題。 #}
+  {% include "partials/admin_chart.html" %}
+  {% if not (admin_chart and admin_chart.total) %}
+  <section class="ov-block" data-admin-chart-empty>
+    <h2 class="ov-title">系統有人在用嗎？各年級有多少學生？</h2>
+    <p class="ov-card ov-card--calm">還沒有帳號，所以還沒有統計圖；建好帳號、有人登入或上傳之後，這裡會出現登入與上傳的折線圖和各年級學生人數。</p>
+  </section>
+  {% endif %}
 
   {# 2026-11-26 管理員走查：檢核日期、電子郵件、登入網段這些「設定」原本和「今天要處理」擠在總覽，搬到「一般設定」頁 #}
   <section class="ov-block" data-settings-link>
     <h2 class="ov-title">常用</h2>
     <div class="ov-grid ov-grid--count">
+      {# 12-28 定案：AI 總覽排第一，再來 AI 執行紀錄與額度；連結直接寫，不另外問選單。 #}
+      <a class="ov-card ov-card--link" href="{{ url_for('admin.ai_overview') }}"><span class="ov-card__body"><b>AI 總覽</b><small>現在用哪一個 AI、哪些功能會用到</small></span></a>
+      <a class="ov-card ov-card--link" href="{{ url_for('admin.ai_runs_page') }}"><span class="ov-card__body"><b>AI 執行紀錄與額度</b><small>每天用了幾次、還剩多少額度</small></span></a>
       <a class="ov-card ov-card--link" href="{{ url_for('admin.accounts') }}"><span class="ov-card__body"><b>帳號管理</b><small>新增、重設密碼、停用、班級</small></span></a>
       <a class="ov-card ov-card--link" href="{{ url_for('main.admin_settings') }}"><span class="ov-card__body"><b>一般設定</b><small>檢核日期、電子郵件通知、登入網段</small></span></a>
       <a class="ov-card ov-card--link" id="admin-audit" href="{{ url_for('admin.audit_logs') }}"><span class="ov-card__body"><b>操作紀錄</b><small>誰在什麼時候登入、確認、刪除或上傳；不記內容與個資</small></span></a>
+      <a class="ov-card ov-card--link" href="{{ url_for('admin.year_data_page') }}"><span class="ov-card__body"><b>年度資料檢查</b><small>每年要換的資料現在是哪一年、有沒有過期</small></span></a>
+      <a class="ov-card ov-card--link" href="{{ url_for('admin_security.login_logs') }}"><span class="ov-card__body"><b>登入紀錄</b><small>誰在什麼時候登入、成功還是失敗</small></span></a>
+      <a class="ov-card ov-card--link" href="{{ url_for('feedback.admin_list') }}"><span class="ov-card__body"><b>使用者回報</b><small>使用者寫來的問題，看完標記處理情況</small></span></a>
     </div>
   </section>
 <style>
@@ -97,14 +125,13 @@
   .ov-block { margin: 0 0 1.75rem; }
   .ov-guide { margin: 0 0 1.75rem; padding: 0 1.1rem; background: var(--ov-glass); border: 1px solid var(--ov-line); border-radius: var(--ov-r);
     -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
-  .ov-guide summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding: .9rem 0; min-height: 44px; }
-  .ov-guide summary b { font-size: 1.15rem; }
-  .ov-guide summary span { color: var(--muted); }
+  /* 12-01 收進頁首「?」後，說明視窗只複製內容、不帶 .ov-guide，所以樣式掛在裡面的 class 上 */
+  .ov-guide__lead { margin: 0; padding: .9rem 0 .5rem; line-height: 1.6; }
   .ov-guide__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5rem 1.5rem; }
-  .ov-guide h3 { font-size: 1rem; margin: .25rem 0 .4rem; }
-  .ov-guide ol, .ov-guide ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; line-height: 1.6; }
-  .ov-guide p { margin: 0; line-height: 1.6; }
-  .ov-guide__tip { padding: .75rem 0 1rem; color: var(--muted); }
+  .ov-guide__cols h3 { font-size: 1rem; margin: .25rem 0 .4rem; }
+  .ov-guide__cols ol, .ov-guide__cols ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; line-height: 1.6; }
+  .ov-guide__cols p { margin: 0; line-height: 1.6; }
+  .ov-guide__tip { margin: 0; padding: .75rem 0 1rem; color: var(--muted); line-height: 1.6; }
 
   .ov-title { font-size: 1.15rem; margin: 0 0 .75rem; }
   .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .75rem; }
@@ -115,18 +142,33 @@
   a.ov-card:hover { border-color: var(--accent); }
   a.ov-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .ov-card__num { flex: none; min-width: 3ch; text-align: center; font-size: 2.4rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .ov-card__body { display: grid; gap: .2rem; min-width: 0; }
+  /* 12-28：卡片窄的時候（例如視窗寬 1203），標題被數字和「去處理」擠到一個字一行。
+     標題區至少留 7 個字寬，放不下就讓「去處理」掉到下一行靠右，標題不再直排。 */
+  .ov-card--todo { flex-wrap: wrap; row-gap: .4rem; align-content: flex-start; }
+  .ov-card__body { display: grid; gap: .2rem; min-width: 0; flex: 1 1 7rem; }
+  .ov-role { margin: 0 0 .25rem; font-weight: 700; }
+  /* 統計圖的標題和其他三塊一樣大（圖本身不動） */
+  [data-system-overview] #achart-title { font-size: 1.15rem; margin: 0 0 .75rem; }
+  .ov-note { margin: .75rem 0 0; color: var(--muted); line-height: 1.6; }
   .ov-card__body small { color: var(--muted); line-height: 1.5; }
   /* 要處理：整圈警示框、數字用警示色 */
   .ov-card--todo { border: 2px solid var(--warn); }
   .ov-card--todo .ov-card__num { color: var(--warn); }
   .ov-card__go { margin-left: auto; flex: none; font-weight: 700; white-space: nowrap; }
+  /* 12-28：數字很大的卡多一句白話（這個數字在算什麼、為什麼這麼多、不處理會怎樣），獨立佔卡片最下面一整列，不和大數字搶寬度 */
+  .ov-card__why { flex: 1 0 100%; padding-top: .5rem; border-top: 1px solid var(--ov-line); color: var(--muted); line-height: 1.6; font-size: .875rem; }
   .ov-card--calm { color: var(--muted); }
   .ov-fold { margin-top: .75rem; border: 1px solid var(--ov-line); border-radius: var(--ov-r); background: var(--ov-glass); }
-  .ov-fold summary { cursor: pointer; padding: .7rem 1rem; color: var(--muted); font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+  .ov-fold__head { margin: 0; padding: .7rem 1rem .4rem; color: var(--muted); font-weight: 700; }
   .ov-fold__list { list-style: none; margin: 0; padding: 0 1rem .75rem; display: grid; gap: .5rem; }
   .ov-fold__list li { display: grid; gap: .1rem; }
   .ov-fold__list small { color: var(--muted); }
+  /* 12-01 走查：手機、平板上「從這裡開始」與「沒事的 N 項」的文字連結只有 21px 高 → 上下加 12px 點擊範圍（不放大字、不推版面），列距拉開避免相鄰連結重疊 */
+  @media (max-width: 1023.98px) {
+    .ov-guide__cols li a, .ov-fold__list a { padding-block: 12px; }
+    .ov-guide__cols ol, .ov-guide__cols ul { gap: .9rem; }
+    .ov-fold__list { gap: .9rem; }
+  }
   @media (max-width: 560px) {
     .ov-grid { grid-template-columns: 1fr; }
     .ov-card__go { display: none; }

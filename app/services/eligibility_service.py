@@ -30,17 +30,22 @@ MIN_PROFESSIONAL_COURSES = 3
 _CAMPUS_SUFFIX = re.compile(r"[（(][^）)]*[）)]$")
 # 學期序號：「程式設計（一）」→「程式設計」
 _ORDINAL_SUFFIX = re.compile(r"\((一|二|三|四|五|六|上|下|I|II|III|IV|Ⅰ|Ⅱ|Ⅲ|Ⅳ)\)$")
+# 成績單把共同科目印成「一年國文」「二年體育」，科目表只寫「國文」「體育」（12-01 深度實測第 1 項）
+_GRADE_PREFIX = re.compile(r"^[一二三四五]年(?=[^級])")
 
 
+# 很多功能都會用到（共 29 個功能），改這裡會影響全站，改之前先跑完整測試
 def normalize_course_name(name):
     text = "".join((name or "").split()).replace("（", "(").replace("）", ")").upper()
-    return _ORDINAL_SUFFIX.sub("", text)
+    return _GRADE_PREFIX.sub("", _ORDINAL_SUFFIX.sub("", text))
 
 
 def _department_key(name):
     return _CAMPUS_SUFFIX.sub("", "".join((name or "").split()))
 
 
+# 讀寫的資料表：課程規劃版本
+# 很多功能都會用到（共 26 個功能），改這裡會影響全站，改之前先跑完整測試
 def load_curriculum(path=None):
     """回傳 {入學年度: {正規化課名: {name, category, group, source}}}；同名科目以專業科目那一筆為準。"""
     curriculum = {}
@@ -75,6 +80,7 @@ def _overlay_published(curriculum):
         curriculum[year] = table
 
 
+# 功能 C-06、S-36、S-45、S-48、S-49、S-53｜共用程式
 def load_department_groups(path=None):
     """回傳 {(科系, 招生類別): {groups: [...], basis}}；學群標「待確認」的 groups 為空。"""
     table = {}
@@ -85,6 +91,7 @@ def load_department_groups(path=None):
     return table
 
 
+# 功能 C-06、S-36、S-45、S-48、S-49、S-53｜共用程式
 def department_groups(program, table=None):
     """校系屬於哪些學群；查不到或待確認時回傳 None。"""
     table = load_department_groups() if table is None else table
@@ -99,6 +106,8 @@ def _needs_check(summary, reason):
     return summary
 
 
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄
+# 功能 C-06、S-36、S-45、S-48、S-49、S-53｜共用程式
 def summarize_student_groups(student, curriculum=None):
     """學生條件摘要（學群部分）：{status, main_group, group_counts, professional_course_count, ...}。"""
     profile = student.student_profile

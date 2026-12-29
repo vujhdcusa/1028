@@ -1,0 +1,76 @@
+{# 功能 C-11 Excel 欄位說明｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）
+   網址：/excel-guide
+   程式在：app/routes/excel_guide.py 的 page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 「這份 Excel 裡有什麼？」：下載選單旁的連結會開到這頁（2026-12-01）。說明文字在 app/services/excel_guide.py。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "excel-guide" %}
+{% block title %}Excel 欄位說明｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "Excel 欄位說明") }}{% endblock %}
+{% macro preview_table(header, rows, caption) %}
+  {# data-no-stack：預覽要保持 Excel 的樣子，不要被手機的「表格轉卡片」改掉（components.js） #}
+  <div class="excel-guide__scroll" tabindex="0" role="region" aria-label="{{ caption }}" data-no-stack>
+    <table class="excel-guide__preview">
+      <caption>{{ caption }}</caption>
+      <thead><tr>{% for name in header %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="excel-guide__scroll-hint">表格比畫面寬時，可以左右滑動看其他欄。</p>
+{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/excel-guide.css') }}">
+<section class="work-shell excel-guide">
+  <header class="work-heading"><div><h1>Excel 欄位說明</h1>
+    <p>下載的 Excel 每一張工作表、每一欄是什麼、怎麼算的。下面的預覽用你自己的資料，跟下載後打開看到的一樣。</p></div>
+  </header>
+  {% if guides|length > 1 %}
+  <nav class="excel-guide__jump" aria-label="跳到哪一份">{% for g in guides %}<a href="#{{ g.key }}">{{ g.title }}</a>{% endfor %}</nav>
+  {% endif %}
+
+  {% for g in guides %}
+  {% set preview = previews.get(g.key) %}
+  <section class="work-panel excel-guide__file" id="{{ g.key }}" aria-labelledby="{{ g.key }}-title">
+    <h2 id="{{ g.key }}-title">{{ g.title }}</h2>
+    <dl class="excel-guide__facts">
+      <dt>從哪裡下載</dt><dd>{{ g.where }}</dd>
+      <dt>包含誰</dt><dd>{{ g.who }}</dd>
+      <dt>檔名</dt><dd>{{ g.file }}</dd>
+    </dl>
+
+    {% if preview %}
+    <h3>預覽：打開後第一張「{{ g.sheets[0].name }}」</h3>
+    {{ preview_table(preview.header, preview.rows, preview.caption) }}
+    {% if preview.roster %}
+    <h3>預覽：學生名單</h3>
+    {{ preview_table(preview.roster_header, preview.roster, "前 " ~ (preview.roster|length) ~ " 位學生") }}
+    {% endif %}
+    {% endif %}
+
+    <h3>每張工作表與每一欄</h3>
+    {% for sheet in g.sheets %}
+    <details class="excel-guide__sheet"{% if loop.first %} open{% endif %}>
+      <summary><b>{{ sheet.name }}</b><span>{{ sheet.note }}</span></summary>
+      {% if sheet.columns %}
+      <table class="excel-guide__cols">
+        <thead><tr><th scope="col">欄位</th><th scope="col">意思與算法</th></tr></thead>
+        <tbody>{% for name, meaning in sheet.columns %}<tr><th scope="row">{{ name }}</th><td>{{ meaning }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+    </details>
+    {% endfor %}
+
+    {% if g.key == "meeting" %}
+    <h3>計算規則（Excel「口徑說明」工作表也有）</h3>
+    <ul class="excel-guide__rules">{% for line in rules %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}

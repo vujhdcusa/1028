@@ -1,0 +1,49 @@
+{# 功能 S-26 看上傳的實習履歷、T-13 看學生上傳的實習履歷、S-78 看上傳的備審、T-26 看學生上傳的備審、F-31 看學生上傳的備審（科主任）｜畫面
+   誰會看到：學生、導師；備審另外有科主任、副主任
+   網址：/student/internship-resume/uploads/<int:upload_id>/view、/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/view、
+         /student/package-uploads/<int:upload_id>/view、/teacher/students/<int:student_id>/package-uploads/<int:upload_id>/view、/staff/students/<int:student_id>/package-uploads/<int:upload_id>/view
+   程式在：app/routes/student.py 的 internship_resume_upload_view()、app/routes/teacher.py 的 internship_resume_upload_view()、
+           app/routes/package_upload.py 的 student_view()、teacher_view()、staff_view()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 在系統上看學生上傳的實習履歷（2026-12-01）：PDF 用瀏覽器內建顯示；.docx 轉成網頁（文字已跳脫）；舊版 .doc 只能下載。
+   學生與導師共用；back_url、download_url、inline_url 由路由給。
+   12-28：學生上傳的備審也用這一頁，路由多給 kind_label＝"備審"（不給就是實習履歷）。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "internship-upload-view" %}
+{% block title %}{{ row.content_json.name }}｜{{ kind_label|default("實習履歷") }}｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, current_nav) }}{% endblock %}
+{% block content %}
+<section class="work-shell upload-preview" data-upload-preview>
+  <header class="work-heading"><div>
+    <p class="small"><a href="{{ back_url }}">← {{ back_label }}</a></p>
+    <h1>{{ row.content_json.name }}</h1>
+    <p class="small muted">{{ owner.display_name }} 上傳・{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</p>
+  </div>
+  <p><a class="button button--line" href="{{ download_url }}">下載這個檔案</a></p></header>
+  {# 12-01 使用者：「這個版面怎麼跑掉了？」——Word 先在伺服器轉成 PDF 再顯示（和用 Word 打開一樣）；轉檔中先給網頁版，轉不了才只給網頁版 #}
+  {% if state == "pdf" and pages %}
+  {# 一頁一張圖：手機（Android 不能內嵌 PDF）、電腦都看得到，版面和 Word 一樣 #}
+  <p class="small muted" data-no-tip>{% if row.content_json.ext != ".pdf" %}這是伺服器用 Word 轉成的頁面，版面和用 Word 打開一樣；{% endif %}共 {{ pages }} 頁。要改內容請下載後用 Word 打開。</p>
+  <div class="upload-preview__pages" data-upload-pdf>
+    {% for number in range(1, pages + 1) %}<img src="{{ page_url_base }}{{ number }}" alt="第 {{ number }} 頁" loading="lazy" width="952">{% endfor %}
+  </div>
+  {% elif state == "pdf" %}
+  <iframe class="upload-preview__pdf" src="{{ inline_url }}" title="{{ row.content_json.name }}" data-upload-pdf></iframe>
+  <p class="small muted">看不到內容的話，按上面「下載這個檔案」。</p>
+  {% elif state == "converting" %}
+  <p class="notice" role="status" data-upload-converting>正在把 Word 轉成 PDF（大約 10～30 秒），轉好會自動重新整理，版面就會和用 Word 打開一樣。下面先放網頁版，排版可能不同。</p>
+  <script>setTimeout(function () { location.reload(); }, 8000);</script>
+  {% if docx_html is not none %}<article class="upload-preview__doc" data-upload-docx>{{ docx_html|safe }}</article>{% endif %}
+  {% elif docx_html is not none %}
+  <p class="notice">伺服器沒辦法把這份 Word 轉成 PDF，下面是系統轉成網頁的樣子，欄寬、照片框和分頁可能和 Word 不同；正式版本請下載後用 Word 打開。</p>
+  <article class="upload-preview__doc" data-upload-docx>{{ docx_html|safe }}</article>
+  {% else %}
+  <p class="notice">{% if row.content_json.ext == ".doc" %}舊版 Word（.doc）不能在網頁上直接看，請按「下載這個檔案」用 Word 打開；之後可以另存成 .docx 再上傳，就能在這裡看。{% else %}這個檔案讀不出內容，請下載後用 Word 打開。{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

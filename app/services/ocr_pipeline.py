@@ -17,9 +17,93 @@ PDF_DPI = 300
 FIELDS = ("course_name", "credits", "score", "semester", "grade_level")
 
 
-def load_document_pages(file_path):
-    """Yield independent RGB pages; bound PDF allocation before rendering."""
-    path = Path(file_path)
+# 12-02 使用者：學生在確認頁按「向左轉／向右轉」選的方向（順時針度數）。
+# 用 ContextVar 傳，和讀頁進度一樣不用改 analyze_document 的參數；只有包在 use_input_rotation 裡的讀取會轉。
+_input_rotation = ContextVar("ocr_input_rotation", default=0)
+ROTATIONS = (0, 90, 180, 270)
+_CLOCKWISE = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}
+
+
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-32、S-34、S-35、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-69、T-02、T-12、T-18｜共用程式
+def normalize_rotation(value):
+    """任何整數角度換成 0、90、180、270（順時針）；不是 90 的倍數就當 0。"""
+    try:
+        value = int(value or 0) % 360
+    except (TypeError, ValueError):
+        return 0
+    return value if value in ROTATIONS else 0
+
+
+# 功能 S-15、S-31、S-34、S-35｜共用程式
+@contextmanager
+def use_input_rotation(degrees):
+    """這段期間 load_document_pages 讀出的每一頁先順時針轉 degrees 度，再交給辨識或縮圖。"""
+    token = _input_rotation.set(normalize_rotation(degrees))
+    try:
+        yield
+    finally:
+        _input_rotation.reset(token)
+
+
+# 把圖片順時針轉正
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-32、S-34、S-35、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-69、T-02、T-12、T-18｜共用程式
+def rotate_clockwise(image, degrees):
+    degrees = normalize_rotation(degrees)
+    return image.transpose(_CLOCKWISE[degrees]) if degrees else image
+
+
+OVERSIZED_PAGE_LONG_SIDE = 3508  # A4 用 300 DPI 轉圖的長邊
+
+
+def _fit_scale(width, height, scale):
+    """12-02 使用者回報「頁面過大，要縮小」：手機掃描 App 常把頁面尺寸寫成像素數（例如 3507×2481 點），
+    以前照 300 DPI 換算超過像素上限就整份拒收。改成轉成長邊 3508 像素（和 A4 用 300 DPI 一樣）。
+    實測（docs/OCR測試資料 成績單做成這種 PDF）：放大到剛好碰上限讀到 61 門，長邊 3508 讀到 85 門，和原檔相同。"""
+    if width * height * scale ** 2 <= MAX_PAGE_PIXELS:
+        return scale
+    return min((MAX_PAGE_PIXELS / (width * height)) ** 0.5, OVERSIZED_PAGE_LONG_SIDE / max(width, height))
+
+
+SMALL_PHOTO_LONG_SIDE = 2000  # 長邊不到這個像素的成績單照片，找不到表格時放大再試
+ENLARGED_LONG_SIDE = 3000  # 放大後的長邊，接近 A4 用 300 DPI 掃描（3508）
+FAINT_LINE_CUTOFF = 230  # 放大後比這個灰階深的點都當成框線（原本門檻 175，糊掉的淡灰線抓不到）
+
+
+# 功能 S-15｜共用程式
+def enlarge_small_photo(image):
+    """低解析度照片放大到長邊約 3000 像素（最多 3 倍），讓逐格讀字時字夠大。"""
+    ratio = min(3.0, ENLARGED_LONG_SIDE / max(1, max(image.size)))
+    if ratio <= 1:
+        return image
+    return image.resize((round(image.width * ratio), round(image.height * ratio)), Image.Resampling.LANCZOS)
+
+
+def darken_faint_lines(image):
+    """只給找框線用：把淡灰色的點變成黑色。讀字仍用沒加深的放大圖。"""
+    return image.convert("L").point(lambda value: 0 if value < FAINT_LINE_CUTOFF else value).convert("RGB")
+
+
+def _shrink_to_limit(image):
+    """手機 5000 萬像素的照片也收：超過像素上限就等比例縮小（仍遠大於辨識建議的 3000 像素長邊）。"""
+    if image.width * image.height <= MAX_PAGE_PIXELS:
+        return image
+    ratio = (MAX_PAGE_PIXELS / (image.width * image.height)) ** 0.5
+    return image.resize((max(1, int(image.width * ratio)), max(1, int(image.height * ratio))), Image.Resampling.LANCZOS)
+
+
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-34、S-35、S-39、S-40、S-53、S-66｜共用程式
+# 功能 S-69、T-02、T-12、T-18｜共用程式
+def load_document_pages(file_path, rotation=None):
+    """Yield independent RGB pages; bound PDF allocation before rendering.
+
+    rotation：每頁先順時針轉幾度；沒給就用 use_input_rotation 設的方向（建立時就讀好，不等到開始讀頁）。"""
+    rotation = _input_rotation.get() if rotation is None else normalize_rotation(rotation)
+    return _iter_document_pages(Path(file_path), rotation)
+
+
+def _iter_document_pages(path, rotation):
     if path.suffix.lower() == ".pdf":
         try:
             import pypdfium2 as pdfium
@@ -32,11 +116,11 @@ def load_document_pages(file_path):
                 for index in range(len(document)):
                     with closing(document[index]) as page:
                         width, height = page.get_size()
-                        scale = PDF_DPI / 72
-                        if width * height * scale ** 2 > MAX_PAGE_PIXELS:
-                            raise RuntimeError("PDF 頁面過大，請縮小頁面尺寸後重試。")
+                        if width <= 0 or height <= 0:
+                            raise RuntimeError("PDF 無法讀取，請確認檔案完整且未加密。")
+                        scale = _fit_scale(width, height, PDF_DPI / 72)
                         with closing(page.render(scale=scale)) as bitmap:
-                            yield bitmap.to_pil().convert("RGB").copy()
+                            yield rotate_clockwise(bitmap.to_pil().convert("RGB").copy(), rotation)
         except RuntimeError:
             raise
         except Exception as exc:
@@ -44,9 +128,8 @@ def load_document_pages(file_path):
     elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
         try:
             with Image.open(path) as image:
-                if image.width * image.height > MAX_PAGE_PIXELS:
-                    raise RuntimeError("圖片尺寸過大，請縮小後重試。")
-                yield ImageOps.exif_transpose(image).convert("RGB").copy()
+                page = _shrink_to_limit(ImageOps.exif_transpose(image).convert("RGB"))
+                yield rotate_clockwise(page.copy(), rotation)
         except RuntimeError:
             raise
         except Exception as exc:
@@ -59,6 +142,7 @@ def load_document_pages(file_path):
 _page_listener = ContextVar("ocr_page_listener", default=None)
 
 
+# 功能 S-15、S-31｜共用程式
 @contextmanager
 def watch_progress(listener):
     """這段期間的辨識每開始讀一頁，就呼叫 listener(第幾頁, 共幾頁)。"""
@@ -69,12 +153,14 @@ def watch_progress(listener):
         _page_listener.reset(token)
 
 
+# 功能 S-15、S-31｜共用程式
 def report_page(page, total):
     listener = _page_listener.get()
     if listener:
         listener(page, total)
 
 
+# 功能 S-15、S-31｜共用程式
 def count_pages(file_path):
     """PDF 有幾頁；圖片算 1 頁。數不出來回傳 None（辨識本身會再丟出中文錯誤）。"""
     path = Path(file_path)
@@ -88,6 +174,7 @@ def count_pages(file_path):
         return None
 
 
+# 功能 S-15、S-31｜共用程式
 def numbered_pages(pages, total):
     for number, page in enumerate(pages, 1):
         report_page(number, total or number)
@@ -104,6 +191,7 @@ def _groups(values, gap=3):
     return [int(median(group)) for group in groups]
 
 
+# 功能 S-15、S-31｜共用程式
 def detect_transcript_panels(image):
     """Find marker/name/credit/score/credit/score grids, not hardcoded page ratios.
 
@@ -172,12 +260,61 @@ def detect_transcript_panels(image):
     return panels
 
 
+# 功能 S-15、S-31｜共用程式
 def clean_name(text):
     # Remove a separate required/elective marker, not arbitrary leading letters.
     value = re.sub(r"^\s*(?:[必選密]\s*[|｜]|[必選]\s+)", "", text)
     value = re.sub(r"^[\s|｜>\"'“”「」:：]+", "", value).strip()
     value = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", value)
     return value
+
+
+def split_course_mark(name):
+    """課名後面黏著「必修」「選修」時拆開（12-24 回報：「管理學必修」對不到科目表）。回傳（課名, 必／選／None）。"""
+    match = re.fullmatch(r"(.{2,}?)[\s（(]*(必修|選修)[)）]?", name or "")
+    return (match[1], match[2][0]) if match else (name, None)
+
+
+def _read_strip(image, top, bottom, engine):
+    """整行讀一段橫條（成績單表頭或表尾）；只有本機的整行引擎才讀，失敗就當作沒讀到，不影響成績辨識。"""
+    if engine != "rapidocr" or bottom - top < 8:
+        return []
+    from app.services.ocr_engines import recognize
+    try:
+        words = recognize(image.crop((0, int(top), image.width, int(bottom))), engine)
+    except Exception:  # noqa: BLE001 這一段只是加強核對
+        return []
+    return [{**w, "bbox": [w["bbox"][0], w["bbox"][1] + top, w["bbox"][2], w["bbox"][3] + top]} for w in words]
+
+
+def printed_cumulative_credits(words):
+    """表尾「累計學分」那一列最大的數字（12-24 回報 F-279：拿來核對有沒有漏讀）；讀不到回傳 None。"""
+    values = []
+    for row in _rows(words):
+        text = " ".join(w["text"] for w in sorted(row, key=lambda w: w["bbox"][0]))
+        if re.search(r"累\s*計", text):
+            text = re.sub(r"平\s*均\D{0,8}\d+(?:\.\d+)?", "", text)      # 累計平均不是學分
+            values += [float(v) for v in re.findall(r"(?<![\d.])\d{1,3}\.\d(?!\d)", text)]
+            values += [float(v) for v in re.findall(r"累\s*計\D{0,6}學\s*分\D{0,4}(\d{1,3})(?![\d.])", text)]
+    values = [v for v in values if 0 < v <= 300]
+    return max(values) if values else None
+
+
+def missing_credit_warning(printed, courses):
+    """成績單印的累計學分比讀到的及格學分多，就提醒可能漏讀。"""
+    if not printed or not courses:
+        return None
+    read = sum(c["credits"] for c in courses if isinstance(c.get("credits"), (int, float))
+               and isinstance(c.get("score"), (int, float)) and c["score"] >= 60)
+    unscored = [c for c in courses if isinstance(c.get("credits"), (int, float)) and c["credits"] > 0
+                and not isinstance(c.get("score"), (int, float))]
+    if printed - read < 1:
+        return None
+    if unscored and printed - read - sum(c["credits"] for c in unscored) < 1:
+        return (f"成績單下方印的累計學分是 {printed:g}，電腦讀到的及格課程是 {read:g} 學分；差在有 {len(unscored)} 門課沒有讀到分數"
+                "（抵免的課本來就沒有），請對照原圖看要不要補分數。")
+    return (f"成績單下方印的累計學分是 {printed:g}，但電腦讀到的及格課程加起來只有 {read:g} 學分，"
+            f"可能漏讀了 {printed - read:g} 學分的課；請對照原圖把漏掉的課補上，或重拍清楚一點再上傳。")
 
 
 def _confidence(words):
@@ -209,6 +346,7 @@ def _rows(words):
     return rows
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_panel_words(words, size, region_index, *, body=None, columns=None,
                       offset=0, page=1, rotation=0, layout_verified=False,
                       grade_level=None, grade_confidence=None, grade_note=None):
@@ -219,6 +357,7 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
     edges = columns or [width*v for v in (.06, .65, .735, .82, .90, 1)]
     words = [w for w in words if top < (w["bbox"][1]+w["bbox"][3])/2 < bottom]
     courses = []
+    previous_row = []
     for line, row in enumerate(_rows(words), 1):
         has_makeup_column = len(edges) == 7
         cells = [[] for _ in range(6 if has_makeup_column else 5)]
@@ -245,6 +384,18 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
         name, _season = split_makeup_marker(clean_name(raw_name))
         if not name and not any(cells[numeric_start:]):
             continue
+        if (has_makeup_column and name and previous_row and not cells[0]
+                and not any(cells[numeric_start:])):
+            # 12-02：課名太長跨兩行（例：「進階分類通識課程-國文藝術」「類(文學與人生)」），
+            # 第二行沒有選課別、學分、成績；接回上一列的課名，不另外變成一筆沒有學期的課。
+            for course in previous_row:
+                course["course_name"] += name
+                course["source_bbox"][3] = min(height, max(w["bbox"][3] for w in row) + 3)
+                course["review_reasons"].append("課名跨兩行，已接成一個名稱，請核對。")
+                course["needs_confirmation"] = True
+            previous_row = []
+            continue
+        row_start = len(courses)
         # The body is geometrically bounded; never treat a 0-credit row as noise.
         semesters = [s for s in range(2) if cells[numeric_start+s*2] or cells[numeric_start+1+s*2]] or [None]
         for semester in semesters:
@@ -277,9 +428,11 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
                 "field_confidence": confidence, "needs_confirmation": bool(reasons),
                 "review_reasons": reasons,
                 "raw_cells": [[w["text"] for w in cell] for cell in cells]})
+        previous_row = courses[row_start:]
     return [apply_name_correction(course) for course in courses]
 
 
+# 功能 S-15、S-31｜共用程式
 def grade_from_header(words):
     text = unicodedata.normalize("NFKC", "".join(w["text"] for w in words))
     text = re.sub(r"\s+", "", text)
@@ -292,6 +445,7 @@ def grade_from_header(words):
     return f"{value}年級", _confidence(words)
 
 
+# 功能 S-15、S-31｜共用程式
 def school_year_from_header(words):
     """表頭的起訖年月（例：113年8月至114年6月）→ 起始年 113；讀不到或不是相連兩年回傳 None。"""
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", "".join(w["text"] for w in words)))
@@ -301,6 +455,7 @@ def school_year_from_header(words):
     return int(match.group(1))
 
 
+# 功能 S-15、S-31｜共用程式
 def resolve_panel_grades(headers):
     """依序（由左到右）的各學年表頭文字 → [(年級, 信心, 推定說明)]。
 
@@ -310,6 +465,10 @@ def resolve_panel_grades(headers):
     resolved = [(*grade_from_header(words), None) for words in headers]
     years = [school_year_from_header(words) for words in headers]
     known = [(i, int(grade[0])) for i, (grade, _conf, _note) in enumerate(resolved) if grade]
+    if not known and len(headers) == 5:
+        # 12-02 公開站實測：低解析度照片放大後五個學年的「第 N 學年」一個都讀不出來（讀成「第车」），
+        # 但五專成績單固定由左到右排第 1～5 學年；剛好找到 5 欄就照順序推定，一律標示請核對。
+        return [(f"{i}年級", None, "年級表頭未辨識，依五個學年欄由左到右推定，請核對。") for i in range(1, 6)]
     for i, (grade, _conf, _note) in enumerate(resolved):
         if grade or not known:
             continue
@@ -323,6 +482,7 @@ def resolve_panel_grades(headers):
     return resolved
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_unknown_rows(words, *, page, size, rotation=0):
     """Retain incomplete candidate rows without guessing multi-semester columns."""
     from app.services.document_analysis_service import score_band
@@ -337,6 +497,7 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
             continue
         _without_marker, makeup_season = split_makeup_marker(match[1])
         name, _season = split_makeup_marker(clean_name(match[1]))
+        name, course_mark = split_course_mark(name)
         values = match[2].split()
         if re.search(r"學號|姓名|總計|總修|累計|平均|列印|學年度|學分|科目|課程名稱", name):
             continue
@@ -350,7 +511,7 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
         # assigning a meaning until a human verifies the original columns.
         courses.append({"course_name": name or "課名待確認", "credits": credits,
             "score": score, "score_band": score_band(score), "semester": None,
-            "grade_level": None, "makeup_season": makeup_season,
+            "grade_level": None, "makeup_season": makeup_season, "course_mark": course_mark,
             "field_confidence": {field: None for field in FIELDS},
             "needs_confirmation": True, "review_reasons": [
                 "未辨識到支援的表格版型，請對照原圖核對所有欄位。",
@@ -363,6 +524,34 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
                             min(size[1],max(w["bbox"][3] for w in row)+3)],
             "raw_cells": values})
     return [apply_name_correction(course) for course in courses]
+
+
+def _text_orientation_score(words):
+    """方向對的時候讀得出很多有把握（0.8 以上）的字串；方向錯時多半是低把握的碎字。
+    12-02 實測橫躺的成績單照片：轉對方向 86 個、原方向 41 個（1000 像素）；只比中文字數差距不夠明顯。"""
+    return sum(1 for word in words if (word.get("confidence") or 0) >= .8 and str(word.get("text", "")).strip())
+
+
+# 功能 S-15｜共用程式
+def best_text_rotation(image, engine):
+    """成績單找不到表格框線時，四個方向各讀一次字，回傳讀出最多可信中文字的角度（逆時針 0／90／180／270）。
+    為了快，先把圖縮放到最長邊約 1000 像素再讀；0 度沒有明顯比較差就維持原方向，不亂轉。"""
+    from app.services.ocr_engines import recognize
+    scale = 1000 / max(1, max(image.size))
+    base = image.convert("RGB").resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+                                       Image.Resampling.LANCZOS)
+    scores = {}
+    for angle in (0, 270, 90, 180):
+        candidate = base.rotate(angle, expand=True) if angle else base
+        try:
+            scores[angle] = _text_orientation_score(recognize(ImageOps.expand(candidate, border=12, fill="white"), engine))
+        except Exception:
+            scores[angle] = 0.0
+    best = max(scores, key=scores.get)
+    # 原方向至少要被明顯贏過（多 50% 且多 15 個）才轉，免得正的文件被轉歪
+    if best and scores[best] > max(scores[0] * 1.5, scores[0] + 15):
+        return best
+    return 0
 
 
 def _recognize_crop(image, box, engine, *, scale=None):
@@ -413,6 +602,21 @@ def _ink_without_rules(ink):
     rules[:-1] |= rules[1:]
     cleaned = ink.copy()
     cleaned[:, rules] = False
+    # 12-02：手機拍的成績單直線略為傾斜，每個 x 只有部分高度是線（不到一半），上面的規則抓不到，
+    # 殘留的線把整欄每一列連成一塊（第四學年 11 門課一門都讀不到）。
+    # 再逐點移除「上下連續很長」的墨水：字最高約幾十像素，框線即使傾斜，每個 x 仍連續上百像素。
+    min_run = max(60, round(ink.shape[0] * .05))
+    down = np.zeros(ink.shape, dtype=np.int32)
+    up = np.zeros(ink.shape, dtype=np.int32)
+    run = np.zeros(ink.shape[1], dtype=np.int32)
+    for y in range(ink.shape[0]):
+        run = (run + 1) * cleaned[y]
+        down[y] = run
+    run[:] = 0
+    for y in range(ink.shape[0] - 1, -1, -1):
+        run = (run + 1) * cleaned[y]
+        up[y] = run
+    cleaned[down + up - 1 >= min_run] = False
     return cleaned
 
 
@@ -424,11 +628,12 @@ def _text_row_bands(ink, columns):
     """
     import numpy as np
 
+    spans = _cell_spans(ink, columns)
     ink = _ink_without_rules(ink)
     interior = np.zeros(ink.shape[0], dtype=int)
-    for c_left, c_right in zip(columns, columns[1:]):
-        if c_right - c_left > 10:
-            interior += ink[:, c_left + 4:c_right - 4].sum(axis=1)
+    for (c_left, c_right), (x1, x2) in zip(zip(columns, columns[1:]), spans):
+        if c_right - c_left > 10 and x2 > x1:
+            interior += ink[:, x1:x2].sum(axis=1)
     interior[ink.mean(axis=1) > .6] = 0
     runs, start = [], None
     for y, value in enumerate(interior >= 2):
@@ -448,7 +653,66 @@ def _text_row_bands(ink, columns):
             merged[-1][1] = b
         else:
             merged.append([a, b])
-    return [(a, b) for a, b in merged if b - a >= max(4, typical * .35)]
+    shortest = max(4, typical * .35)
+    bands = [(a, b) for a, b in merged if b - a >= shortest]
+    return [(a, b) for a, b in _split_tall_bands(bands, interior) if b - a >= shortest]
+
+
+def _split_tall_bands(bands, interior):
+    """12-02：拍照的成績單列距不均，兩列只隔幾個像素（空隙還有雜點）就被併成一列。
+    比一般列高很多的，在中段墨水最少的地方切開；切點離上下緣至少半列高，同一列字裡的空隙不會被切。"""
+    if len(bands) < 3:
+        return bands
+    row = median(b - a for a, b in bands)
+    result = []
+    pending = list(bands)
+    while pending:
+        a, b = pending.pop(0)
+        if b - a <= row * 1.6:
+            result.append((a, b))
+            continue
+        lo, hi = a + int(row * .5), b - int(row * .5)
+        if hi <= lo:
+            result.append((a, b))
+            continue
+        cut = lo + int(interior[lo:hi].argmin())
+        if interior[cut] > interior[a:b].max() * .1:
+            result.append((a, b))  # 中段沒有明顯的空隙：可能是兩行的課名，不硬切
+            continue
+        upper_end, lower_start = cut, cut
+        while upper_end > a and interior[upper_end - 1] <= interior[cut]:
+            upper_end -= 1
+        while lower_start < b and interior[lower_start] <= interior[cut]:
+            lower_start += 1
+        pending[:0] = [(a, upper_end), (lower_start, b)]
+    return result
+
+
+def _cell_spans(raw_ink, columns):
+    """每一欄真正放字的範圍（欄內 x 起訖），避開框線。
+
+    原本固定內縮 4 像素。12-02 手機拍的成績單直線又粗又斜、斷斷續續，殘影落在欄線內側 5～8 像素，
+    被裁進數字格讀成「|3」「I」（學分讀不到、多出假的第二學期）。
+    改成從欄線往內看：整欄有一定比例高度都有墨水的 x 是框線殘影（字排在欄中間，不會每列都落在同一個 x），
+    一路跳過才開始算格子；最多跳 12 像素，再少也維持原本的 4 像素。"""
+    occupancy = raw_ink.mean(axis=0)
+    width = len(occupancy)
+
+    def rule_end(x, step):
+        last = x
+        for offset in range(1, 13):
+            probe = x + step * offset
+            if not 0 <= probe < width or occupancy[probe] <= .04:
+                break
+            last = probe
+        return last
+
+    spans = []
+    for c_left, c_right in zip(columns, columns[1:]):
+        x1 = max(c_left + 4, rule_end(c_left, 1) + 2)
+        x2 = min(c_right - 4, rule_end(min(c_right, width - 1), -1) - 2)
+        spans.append((x1, x2))
+    return spans
 
 
 def _recognize_panel_cells(image, panel):
@@ -467,10 +731,10 @@ def _recognize_panel_cells(image, panel):
     raw_ink = gray[top:bottom, int(left):int(right)] < 175
     ink = _ink_without_rules(raw_ink)
     words = []
+    spans = _cell_spans(raw_ink, columns)
     for y1, y2 in _text_row_bands(raw_ink, columns):
         height = y2 - y1
-        for c_left, c_right in zip(columns, columns[1:]):
-            x1, x2 = c_left + 4, c_right - 4
+        for (c_left, c_right), (x1, x2) in zip(zip(columns, columns[1:]), spans):
             if x2 - x1 < 4:
                 continue
             cell = ink[y1:y2, x1:x2]
@@ -501,6 +765,8 @@ def _recognize_panel_cells(image, panel):
 
 
 # 依文件類型辨識並整理由畫面核對的欄位。
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def analyze(document_type, file_path, engine):
     from app.services.document_analysis_service import parse_ocr_text
     from app.services.credential_analysis import (
@@ -510,6 +776,7 @@ def analyze(document_type, file_path, engine):
 
     courses, credentials, traces, texts, evidence = [], [], [], [], []
     warnings, unparsed_pages = [], []
+    identity_words, printed_credits = [], []  # 表頭的姓名學號（只在本機比對，不存進資料庫）、表尾的累計學分
     credential_analysis = None
     credential_analyses = []
     total_pages = count_pages(file_path) if _page_listener.get() else None
@@ -527,8 +794,26 @@ def analyze(document_type, file_path, engine):
                     detected = detect_transcript_panels(candidate)
                     if detected:
                         candidates.append((len(detected), angle, candidate, detected))
+                if not candidates and max(original.size) < SMALL_PHOTO_LONG_SIDE:
+                    # 12-02 公開站實測：1024 像素的成績單照片框線被糊成淡灰色，比找框線的門檻淺，四個方向都找不到表格，
+                    # 只好整頁讀、成績幾乎讀不到。放大到 A4 掃描的大小再把淡線加深來找表格，找到就用放大圖逐格讀字。
+                    enlarged = enlarge_small_photo(original)
+                    for angle in (0, 270, 90, 180):
+                        candidate = enlarged.rotate(angle, expand=True) if angle else enlarged
+                        detected = detect_transcript_panels(darken_faint_lines(candidate))
+                        if detected:
+                            candidates.append((len(detected), angle, candidate, detected))
+                    if candidates:
+                        warnings.append(f"第 {page_number} 頁照片解析度低，系統已放大再讀；小字容易讀錯，請對照原圖逐筆核對。")
                 if candidates:
                     _, rotation, image, panels = max(candidates, key=lambda item: item[0])
+                elif not _input_rotation.get():
+                    # 12-02 公開站實測：低解析度、橫躺的成績單照片在四個方向都找不到表格框線，就停在原方向讀出亂碼。
+                    # 找不到表格時改用「實際讀字」判斷方向：哪個方向讀出最多有把握的中文字就用哪個（學生自己轉過就不再猜）。
+                    rotation = best_text_rotation(original, engine)
+                    if rotation:
+                        image = original.rotate(rotation, expand=True)
+                        warnings.append(f"第 {page_number} 頁看起來是橫的或倒的，系統已自動轉正再讀；請對照原圖確認方向。")
             # Technician credentials are read from focused regions below. A
             # full-page Paddle pass before those crops duplicated the most
             # expensive inference and was especially costly on reflective,
@@ -564,6 +849,10 @@ def analyze(document_type, file_path, engine):
                     page_words.extend(header_words)
                     page_words.extend(words)
                     read_panels.append((region, panel, words, header_words))
+                # 12-24 回報 F-279：表格外面的字原本不讀，別人的成績單看不出來、漏讀也看不出來
+                identity_words.append(_read_strip(image, 0, min(p["body"][0] for p in panels), engine))
+                printed_credits.append(printed_cumulative_credits(
+                    _read_strip(image, min(p["body"][1] for p in panels), image.height, engine)))
                 grades = resolve_panel_grades([header_words for *_rest, header_words in read_panels])
                 for (region, panel, words, _header), (grade, grade_conf, grade_note) in zip(read_panels, grades):
                     left, _, right, _ = panel["bbox"]
@@ -575,6 +864,7 @@ def analyze(document_type, file_path, engine):
             else:
                 if document_type != "credential":
                     page_words = _recognize_crop(image, [0,0,image.width,image.height], engine)
+                    identity_words.append(page_words)
                 text_rows = _rows(page_words)
                 raw = "\n".join(" ".join(w["text"] for w in sorted(row, key=lambda w:w["bbox"][0])) for row in text_rows)
                 if document_type == "transcript":
@@ -701,8 +991,12 @@ def analyze(document_type, file_path, engine):
         credential_analyses.append(credential_analysis)
     if not courses and not credentials and credential_analysis is None:
         raise RuntimeError("未辨識到可確認的資料；請提供清晰、正向的原始檔案。")
+    if document_type == "transcript":
+        missing = missing_credit_warning(max((v for v in printed_credits if v), default=None), courses)
+        if missing:
+            warnings.insert(0, missing)
     return {"document_type": document_type, "courses": courses, "credentials": credentials,
-            "credential_analysis": credential_analysis, "credential_analyses": credential_analyses,
+            "identity_words": identity_words, "credential_analysis": credential_analysis, "credential_analyses": credential_analyses,
             "academic_summary": [], "raw_text": "\n\n".join(texts), "ocr_evidence": evidence,
             "unparsed_pages": unparsed_pages,
             "warnings": ["電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。", *warnings],

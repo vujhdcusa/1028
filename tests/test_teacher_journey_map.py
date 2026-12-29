@@ -162,8 +162,10 @@ def test_teacher_dashboard_filters_only_assigned_classes():
     assert "J0001" not in page
     assert "班級篩選" in page
     assert "班級篩選" in client.get("/teacher/dashboard?class_name=資管科三乙").get_data(as_text=True)
+    # 12-02 第二輪（N7）：不是負責的班級改成忽略篩選、顯示自己全部的學生並說明（原本 400）
     for path in ("/teacher/dashboard", "/teacher/graduation", "/teacher/roster", "/teacher/targets"):
-        assert client.get(f"{path}?class_name=非負責班級").status_code == 400, path
+        response = client.get(f"{path}?class_name=非負責班級")
+        assert response.status_code == 200 and "找不到這個班級" in response.get_data(as_text=True), path
 
 
 def test_student_search_only_shows_own_records_and_function_links():
@@ -191,11 +193,13 @@ def test_student_search_only_shows_own_records_and_function_links():
     assert [(kind, title) for kind, title, _ in response.json["results"]] == [("經歷", "獨有搜尋活動")]
 
 
-def test_teacher_summary_rejects_class_outside_teacher_scope():
+def test_teacher_summary_falls_back_for_class_outside_teacher_scope():
     app, _ = teacher_journey_app()
     client = app.test_client()
     client.post("/login", data={"username": "journey-teacher", "password": "pw"})
-    assert client.post("/teacher/class-summary", data={"class_name": "不是負責的班"}).status_code == 403
+    # 12-28 大測試 T-14：原本回 403，改成和學生名單頁一樣退回自己負責的全部學生並提示（仍然看不到別班）
+    fallback = client.post("/teacher/class-summary", data={"class_name": "不是負責的班"})
+    assert fallback.status_code == 200 and "已改成您帶的全部學生的摘要" in fallback.get_data(as_text=True)
     response = client.post("/teacher/class-summary", data={"class_name": "資管科三甲"})
     assert response.status_code == 200
     assert "人數較少" in response.get_data(as_text=True)

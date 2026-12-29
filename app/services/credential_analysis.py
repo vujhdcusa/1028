@@ -38,6 +38,7 @@ def _traditional_converter():
     return OpenCC("s2twp")
 
 
+# 功能 C-06、S-15、S-31｜共用程式
 def traditional_text(text):
     """Convert OCR output for presentation while preserving stored raw text."""
     return _traditional_converter().convert(text) if isinstance(text, str) else text
@@ -49,10 +50,6 @@ def _number_value(text):
                    match.group()) if match else None)
 
 
-def _issuer_value(text):
-    return "勞動部" if "勞動部" in traditional_text(text or "") else None
-
-
 def _issuer_is_partial(text):
     """圖片下緣切到「勞動部發」時只讀到「勞動」加殘字（實測「勞动音」）。"""
     candidate = re.sub(r"\s+", "", traditional_text(text or ""))
@@ -62,9 +59,14 @@ def _issuer_is_partial(text):
 def _issuer_candidate(text):
     """Keep the OCR reading visible while converting it to Traditional Chinese."""
     candidate = re.sub(r"\s+", "", traditional_text(text or ""))
+    # 12-24 回報：有些證照印「發證機關：勞動部」，欄位名稱不是單位的一部分
+    candidate = re.sub(r"^(?:發證|核發|頒發|發照)(?:機關|單位|機構)[:：]?", "", candidate)
     if candidate in USER_CONFIRMED_ISSUER_READINGS:
         return USER_CONFIRMED_ISSUER_READINGS[candidate]
     if _issuer_is_partial(candidate):
+        return "勞動部"
+    # 12-24 回報：「勞動部發」的「發」常被讀成別的字（勞動部藥）；後面只多一個字、又不是勞動部的下屬單位，就是勞動部
+    if re.fullmatch(r"勞動部[^署局會處司]", candidate):
         return "勞動部"
     # 證照上印的是「勞動部發」（由某單位核發），發證單位本身不含結尾的「發」
     return re.sub(r"(?<=[部會署局])核?發$", "", candidate) or None
@@ -81,6 +83,7 @@ def _occupation_candidate(text):
     return candidate or None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_number_fallback(image):
     """Retry complete number OCR from focused crops, never fill a missing prefix."""
     from app.services.ocr_engines import recognize_tesseract_number
@@ -114,6 +117,7 @@ def _level_value(text):
     return re.sub(r"\s+", "", match.group()).replace("级", "級") if match else None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_level_fallback(image, engine):
     """Use focused Tesseract OCR when either primary engine misses the grade."""
     from app.services.ocr_engines import recognize_tesseract_level
@@ -142,6 +146,8 @@ def recognize_level_fallback(image, engine):
         candidates.append((min(confidences) if confidences else -1, mapped))
     return max(candidates, key=lambda item: item[0])[1] if candidates else []
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def recognize_credential_region(image, box, engine):
     """Read a raw card region and map OCR boxes back to the source image."""
     from app.services.ocr_engines import recognize
@@ -224,6 +230,7 @@ def _reading_order(items):
                                            item["bbox"][0]))
 
 
+# 功能 S-15、S-31｜共用程式
 def analyze_technician_regions(regions, *, page):
     """Require a title or three independent field signals for a tentative match."""
     regions = {key: _reading_order(items) for key, items in regions.items()}
@@ -291,6 +298,7 @@ def analyze_technician_regions(regions, *, page):
     }
 
 
+# 功能 S-15、S-31｜共用程式
 def technician_regions_from_page_words(words):
     """把整張證照的辨識結果依「標籤＋同一列」分到各欄位，不靠固定比例切區。
 
@@ -343,6 +351,7 @@ def technician_regions_from_page_words(words):
     return regions
 
 
+# 功能 S-31｜共用程式
 def prepare_credential_review_result(result, *, preserve_confirmed_credentials=False):
     """Show OCR issuer text in Traditional Chinese and flag uncertain readings."""
     review = deepcopy(result)

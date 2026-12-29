@@ -1,0 +1,38 @@
+{# 功能 S-60 備審資料打包 ZIP｜畫面（線上填學校指定表件：用學校 Word 做成的範本）
+   誰會看到：學生
+   網址：/student/targets/<int:program_id>/school-forms/<int:number>/fill
+   程式在：app/routes/student.py 的 _fill_form_word()；紙上的內容在 partials/word_template_paper.html -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% from "partials/word_template_paper.html" import paper %}
+{% set page_name = "student-school-form" %}
+{% block title %}{{ form.label }}｜{{ program.school_name }}{% endblock %}
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+
+{% block content %}
+{{ page_band(form.label, [("備審資料", url_for('student.target_gap', program_id=program.id))]) }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/school-form.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/word-template.css') }}">
+<div class="page page--banded sf">
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="sf-lead" data-no-tip>這張表是{{ program.school_name }}的 Word 原檔，下載的也是同一份。{% if saved_at %}下面是你上次存的內容。{% else %}你已確認的資料先帶好了，可以直接改。{% endif %}簽名、日期、身分證字號、電話和地址，系統不收，印出來再自己寫。</p>
+
+  <form class="sf-form" method="post" enctype="multipart/form-data" data-word-template data-dirty="{{ 1 if error or fresh else 0 }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="sf-bar">
+      <p class="sf-bar__left" data-sf-left role="status"></p>
+      <span class="sf-bar__saved" data-sf-saved>{% if saved_at and not error and not fresh %}已儲存{% else %}還沒儲存{% endif %}</span>
+      <button class="button button--line" type="submit" name="go" value="save">儲存</button>
+      <button class="button" type="submit" name="go" value="download">儲存並下載 Word</button>
+    </div>
+    {% if has_photo %}<p class="sf-lead" data-no-tip>照片只放進這一次下載的 Word，系統不會存；下次下載要再選一次。</p>{% endif %}
+    <div class="wt-paper">{{ paper(blocks, fields, values) }}</div>
+  </form>
+
+  <p class="sf-links"><a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=number, fresh=1) }}">重新帶入我最新的資料</a>
+    {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">學校的原始檔</a>{% endif %}
+    <a href="{{ url_for('student.target_gap', program_id=program.id) }}">回這所學校的備審資料</a></p>
+</div>
+<script src="{{ url_for('static', filename='js/word-template.js') }}" defer></script>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

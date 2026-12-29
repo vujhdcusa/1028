@@ -1,3 +1,12 @@
+{# 功能 C-27 操作說明｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）
+   網址：/help
+   程式在：app/routes/main.py 的 help_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "help" %}
@@ -18,6 +27,7 @@
       <input type="search" id="help-q" placeholder="搜尋：上傳、自傳、確認…" aria-label="搜尋操作說明" autocomplete="off">
     </label>
     <button type="button" class="button button--line" data-tour-replay="{{ tour_page }}" data-tour-replay-url="{{ tour_url }}">重看我的角色導覽</button>
+    <a class="button button--line" href="{{ url_for('menu_guide.page') }}" data-menu-guide-link>看每個選單的操作動畫</a>
   </div>
 
   {% if user.role == "student" %}

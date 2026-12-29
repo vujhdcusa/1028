@@ -1,0 +1,727 @@
+{
+  "source": {
+    "title": "116 學年度二技技優保送及甄審入學招生簡章",
+    "school_year": 116,
+    "organizer": "116學年度科技校院二年制技優入學聯合招生委員會",
+    "pdf_url": "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf",
+    "pdf_sha256": "80a0efdf038710af3e71090f77faab5924595b41df3e01c1daedadb39d61abc2",
+    "table_pdf_pages": [
+      19,
+      20
+    ],
+    "table_printed_pages": [
+      11,
+      12
+    ],
+    "page_note": "印在頁尾的頁碼 11、12，是 PDF 檔的第 19、20 頁（PDF 前 8 頁是封面、目錄等，用羅馬數字編頁）。",
+    "extracted_on": "2026-12-02",
+    "extracted_by": "PyMuPDF 抽出文字後逐列整理，再用程式比對每一格原文（見修正紀錄_優待加分頁.md）"
+  },
+  "table_title": "(六)二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準如下表：",
+  "columns": [
+    "競賽、證照名稱",
+    "主辦單位",
+    "競賽優勝名次或證照等級",
+    "優待加分百分比率"
+  ],
+  "rows": [
+    {
+      "id": "intl-top3",
+      "group": "intl",
+      "names": [
+        "國際技能競賽",
+        "國際展能節職業技能競賽",
+        "國際科技展覽"
+      ],
+      "organizers": [
+        "國際技能組織",
+        "國際奧林匹克身心障礙聯合會",
+        "(由國立臺灣科學教育館推薦參加)"
+      ],
+      "rank": "第1~3名(金牌、銀牌、銅牌)",
+      "bonus_text": "增加甄審實得總分60％",
+      "percents": [
+        60
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "intl-merit",
+      "group": "intl",
+      "names": [
+        "國際技能競賽",
+        "國際展能節職業技能競賽",
+        "國際科技展覽"
+      ],
+      "organizers": [
+        "國際技能組織",
+        "國際奧林匹克身心障礙聯合會",
+        "(由國立臺灣科學教育館推薦參加)"
+      ],
+      "rank": "優勝",
+      "bonus_text": "增加甄審實得總分50％",
+      "percents": [
+        50
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "intl-team",
+      "group": "intl-team",
+      "names": [
+        "國際技能競賽",
+        "國際展能節職業技能競賽"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "正(備)取國手",
+      "bonus_text": "增加甄審實得總分45％",
+      "percents": [
+        45
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "asia-top3",
+      "group": "asia",
+      "names": [
+        "亞洲技能競賽(青年組)"
+      ],
+      "organizers": [
+        "國際技能組織亞洲分會"
+      ],
+      "rank": "第1~3名(金牌、銀牌、銅牌)",
+      "bonus_text": "增加甄審實得總分50％",
+      "percents": [
+        50
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "asia-merit",
+      "group": "asia",
+      "names": [
+        "亞洲技能競賽(青年組)"
+      ],
+      "organizers": [
+        "國際技能組織亞洲分會"
+      ],
+      "rank": "優勝",
+      "bonus_text": "增加甄審實得總分45％",
+      "percents": [
+        45
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "asia-team",
+      "group": "asia",
+      "names": [
+        "亞洲技能競賽(青年組)"
+      ],
+      "organizers": [
+        "國際技能組織亞洲分會"
+      ],
+      "rank": "正(備)取國手",
+      "bonus_text": "增加甄審實得總分45％",
+      "percents": [
+        45
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "national-youth-1",
+      "group": "national-youth",
+      "names": [
+        "全國技能競賽(青年組)",
+        "全國身心障礙者技能競賽"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第1名(金牌)",
+      "bonus_text": "增加甄審實得總分40％",
+      "percents": [
+        40
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "national-youth-2",
+      "group": "national-youth",
+      "names": [
+        "全國技能競賽(青年組)",
+        "全國身心障礙者技能競賽"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第2名(銀牌)",
+      "bonus_text": "增加甄審實得總分35％",
+      "percents": [
+        35
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "national-youth-3",
+      "group": "national-youth",
+      "names": [
+        "全國技能競賽(青年組)",
+        "全國身心障礙者技能競賽"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第3名(銅牌)",
+      "bonus_text": "增加甄審實得總分30％",
+      "percents": [
+        30
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "national-youth-4",
+      "group": "national-youth",
+      "names": [
+        "全國技能競賽(青年組)",
+        "全國身心障礙者技能競賽"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第4~5名",
+      "bonus_text": "增加甄審實得總分25％",
+      "percents": [
+        25
+      ],
+      "printed_page": 11,
+      "pdf_page": 19,
+      "kind": "competition"
+    },
+    {
+      "id": "national-junior-top3",
+      "group": "national-junior",
+      "names": [
+        "全國技能競賽(青少年組)"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第1~3名(金牌、銀牌、銅牌)",
+      "bonus_text": "增加甄審實得總分15％",
+      "percents": [
+        15
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "national-junior-4",
+      "group": "national-junior",
+      "names": [
+        "全國技能競賽(青少年組)"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "第4~5名",
+      "bonus_text": "增加甄審實得總分10％",
+      "percents": [
+        10
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "science-1",
+      "group": "science",
+      "names": [
+        "全國中小學科學展覽會",
+        "臺灣國際科學展覽會"
+      ],
+      "organizers": [
+        "國立臺灣科學教育館"
+      ],
+      "rank": "第1名",
+      "bonus_text": "增加甄審實得總分25％",
+      "percents": [
+        25
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "science-2",
+      "group": "science",
+      "names": [
+        "全國中小學科學展覽會",
+        "臺灣國際科學展覽會"
+      ],
+      "organizers": [
+        "國立臺灣科學教育館"
+      ],
+      "rank": "第2~3名",
+      "bonus_text": "增加甄審實得總分20％",
+      "percents": [
+        20
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "science-4",
+      "group": "science",
+      "names": [
+        "全國中小學科學展覽會",
+        "臺灣國際科學展覽會"
+      ],
+      "organizers": [
+        "國立臺灣科學教育館"
+      ],
+      "rank": "第4名(佳作)",
+      "bonus_text": "增加甄審實得總分15％",
+      "percents": [
+        15
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "gov-top3",
+      "group": "gov",
+      "names": [
+        "中央各級機關或直轄市政府主辦之全國性各項技藝技能競賽"
+      ],
+      "organizers": [
+        "中央各級機關或直轄市政府"
+      ],
+      "rank": "第1~3名",
+      "bonus_text": "增加甄審實得總分20％",
+      "percents": [
+        20
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "gov-other",
+      "group": "gov",
+      "names": [
+        "中央各級機關或直轄市政府主辦之全國性各項技藝技能競賽"
+      ],
+      "organizers": [
+        "中央各級機關或直轄市政府"
+      ],
+      "rank": "其餘得獎者",
+      "bonus_text": "增加甄審實得總分15％",
+      "percents": [
+        15
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    },
+    {
+      "id": "cert-a",
+      "group": "cert",
+      "names": [
+        "領有技術士證者"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "甲級技術士證",
+      "bonus_text": "增加甄審實得總分25％",
+      "percents": [
+        25
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "certificate"
+    },
+    {
+      "id": "cert-b",
+      "group": "cert",
+      "names": [
+        "領有技術士證者"
+      ],
+      "organizers": [
+        "勞動部"
+      ],
+      "rank": "乙級技術士證(依相關程度)",
+      "bonus_text": "1.依各招生類別所採認職類之高、中、低相關度，分別增加甄審實得總分15%、8%或4%\n2.報考不限類別增加甄審實得總分15%",
+      "percents": [
+        15,
+        8,
+        4
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "certificate"
+    },
+    {
+      "id": "exam-general",
+      "group": "exam-general",
+      "names": [
+        "專門職業及技術人員普通考試"
+      ],
+      "organizers": [
+        "考選部"
+      ],
+      "rank": "普通考試及格證書",
+      "bonus_text": "1.依各招生類別所採認證書類科之高或中相關度，分別增加甄審實得總分15%或8％\n2.報考不限類別增加甄審實得總分15%",
+      "percents": [
+        15,
+        8
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "exam"
+    },
+    {
+      "id": "exam-senior",
+      "group": "exam-senior",
+      "names": [
+        "專門職業及技術人員高等考試"
+      ],
+      "organizers": [
+        "考選部"
+      ],
+      "rank": "高等考試及格證書",
+      "bonus_text": "增加甄審實得總分25％",
+      "percents": [
+        25
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "exam"
+    },
+    {
+      "id": "intl-special",
+      "group": "intl-special",
+      "names": [
+        "其他參加國際性特殊技藝技能競賽"
+      ],
+      "organizers": [],
+      "rank": "獲相關競賽優勝名次",
+      "bonus_text": "增加甄審實得總分15%~50%\n(由本委員會依相關資料認定)",
+      "percents": [
+        15,
+        50
+      ],
+      "printed_page": 12,
+      "pdf_page": 20,
+      "kind": "competition"
+    }
+  ],
+  "notes_printed_page": 12,
+  "notes_pdf_page": 20,
+  "notes": [
+    "競賽或展覽項目依主辦單位之規定，須以團體組應賽(展)，個人確係實際參與，表現優良，並經主辦單位評審委員會推薦，持有證明者，參加甄審時，加分優待標準相同。",
+    "同時持有2種以上符合加分優待之技藝技能競賽(展)或技術士證者，限選擇一項優待加分。",
+    "競賽或展覽項目依主辦單位之規定，須以團體組應賽(展)，個人確係實際參與，表現優良，並經主辦單位評審委員會推薦，持有證明者，參加甄審時，加分優待標準相同。",
+    "中央各級主管機關或直轄市政府舉辦，業經本委員會認可之全國性各項技藝技能競賽，須為本簡章所列招生類別代碼及名稱、適合甄審之技藝技能競賽優勝、技術士證職類及專技高(普)考類科對照表。",
+    "取得國際技能競賽、亞洲技能競賽各職類「青少年組」前3名、優勝名次或正(備)取國手資格者，不予參加本招生。",
+    "本表所列各項競賽，符合競賽優勝名次之證明文件，限於專科學校就讀期間及其以後取得者始可採認。",
+    "在資格審查前，若相關辦法或實施要點有所修訂時，概以教育部最新公告為準。",
+    "乙級技術士證、專門職業及技術人員普通考試及格證書之優待加分比率，依各職(種)類所對應之招生類別相關度增加甄審實得總分，各職(種)類之招生類別相關度請參閱本簡章第27至37頁「保送及甄審類別與相關職類(類科)對照表」。",
+    "本116學年度本招生採計之技藝技能競賽獲獎或技術士證照截止日期為116年4月12日(星期一)。"
+  ],
+  "relevance_table": {
+    "title": "附錄二、二技技優保送及甄審招生類別與相關職類(類科)對照表",
+    "printed_pages": [
+      27,
+      37
+    ],
+    "pdf_pages": [
+      35,
+      45
+    ]
+  },
+  "how_it_works": [
+    {
+      "topic": "甄審總成績怎麼算、優待加分加在哪裡",
+      "section": "貳、七、(一)甄審總成績核計 1.",
+      "printed_page": 17,
+      "pdf_page": 25,
+      "text": "成績依各校系(組)、學程所定各指定項目甄審項目成績之比率計算甄審總分，滿分為100分四捨五入取至小數第2位，但甄審項目成績計算過程小數不予去除，再依優待加分標準表規定給予加分優待，得到甄審總成績(四捨五入取至小數第2位)。"
+    },
+    {
+      "topic": "除了競賽、證照，其他身分不加分",
+      "section": "貳、七、(一)甄審總成績核計 3.",
+      "printed_page": 17,
+      "pdf_page": 25,
+      "text": "本項甄審除技藝技能競賽優勝者、獲得技術士甲、乙級證照或領有專技高(普)考及格證書者，依規定予以加分優待外，對各類特種身分之甄審考生均不予加分優待。"
+    },
+    {
+      "topic": "同時有多項只能選一項加分",
+      "section": "加分標準表 備註2",
+      "printed_page": 12,
+      "pdf_page": 20,
+      "text": "同時持有2種以上符合加分優待之技藝技能競賽(展)或技術士證者，限選擇一項優待加分。"
+    },
+    {
+      "topic": "同時符合多項報名資格只能選一項報名",
+      "section": "貳、一、(四)注意事項 1.",
+      "printed_page": 9,
+      "pdf_page": 17,
+      "text": "同時符合多項技優甄審入學招生報名資格者，限選擇1項參加技優甄審入學招生。"
+    },
+    {
+      "topic": "乙級技術士證的加分看相關度",
+      "section": "重要注意事項 七",
+      "printed_page": "III",
+      "pdf_page": 5,
+      "text": "二技技優甄審入學招生乙級技術士證優待加分比率，得依本簡章附錄二「二技技優保送及甄審招生類別與相關職類(類科)對照表」所採認職類之相關度，增加甄審實得總分15%、8%或4%。"
+    },
+    {
+      "topic": "優待加分百分比由委員會審查後公告",
+      "section": "貳、二、(五)",
+      "printed_page": 11,
+      "pdf_page": 19,
+      "text": "審查結果訂於116年4月19日(星期一)10：00起在本委員會網站公告提供查詢，考生應自行上網查詢報名資格、優待加分百分比、低收入戶或中低收入戶身分之審查結果。"
+    },
+    {
+      "topic": "這張表是技優甄審用的（表名寫明二技技優甄審入學採計）",
+      "section": "加分標準表標題",
+      "printed_page": 11,
+      "pdf_page": 19,
+      "text": "(六)二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準如下表："
+    }
+  ],
+  "recognized_competitions": {
+    "title": "(七) 二技技優甄審入學認可之各項競賽、證照及加分優待標準如下表：",
+    "printed_pages": [
+      12,
+      14
+    ],
+    "pdf_pages": [
+      20,
+      22
+    ],
+    "note": "這張表從印的第 12 頁下半開始，列出 25 項認可的競賽與證照；完整內容請看原檔第 12～14 頁。系統只用它的名稱來比對你的競賽紀錄。",
+    "items": [
+      {
+        "no": 1,
+        "name": "國際技能競賽",
+        "organizer": "國際技能組織",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 2,
+        "name": "國際展能節職業技能競賽",
+        "organizer": "國際奧林匹克身心障礙聯合會",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 3,
+        "name": "國際科技展覽",
+        "organizer": "國立臺灣科學教育館推薦",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 4,
+        "name": "亞洲技能競賽(青年組)",
+        "organizer": "國際技能組織亞洲分會",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 5,
+        "name": "全國技能競賽(青年組)",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 6,
+        "name": "全國技能競賽(青少年組)",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 7,
+        "name": "全國身心障礙者技能競賽",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 8,
+        "name": "全國中小學科學展覽會",
+        "organizer": "國立臺灣科學教育館",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 9,
+        "name": "臺灣國際科學展覽會",
+        "organizer": "國立臺灣科學教育館",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 10,
+        "name": "全國技能競賽分區(北、中、南)技能競賽 (青年組)",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 11,
+        "name": "全國技能競賽分區(北、中、南)技能競賽 (青少年組)",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 12,
+        "name": "全國大學校院學生創意實作競賽",
+        "organizer": "國家科學及技術委員會 (原科技部)",
+        "categories": "設計類(二)"
+      },
+      {
+        "no": 13,
+        "name": "全國學生美術比賽決賽",
+        "organizer": "教育部",
+        "categories": "設計類(二)"
+      },
+      {
+        "no": 14,
+        "name": "全國大專電腦軟體設計競賽",
+        "organizer": "教育部",
+        "categories": "電機類、電子類、管理類(一、二、四)"
+      },
+      {
+        "no": 15,
+        "name": "電腦鼠暨智慧輪型機器人國內及國際競賽/人工智慧單晶片電腦鼠暨機器人國內及國際邀請賽",
+        "organizer": "教育部",
+        "categories": "電子類、電機類、管理類 (一、四)"
+      },
+      {
+        "no": 16,
+        "name": "全國技專校院學生實務專題製作競賽暨成果展",
+        "organizer": "教育部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 17,
+        "name": "全國大專校院智慧創新暨跨域整合創作競賽/全國微電腦應用系統設計創作競賽/全國微電腦應用系統設計製作競賽",
+        "organizer": "教育部",
+        "categories": "電子類、電機類、管理類(一、四)、機械類"
+      },
+      {
+        "no": 18,
+        "name": "數位訊號處理創思設計競賽/國際科技藝能大賽數位訊號處理創思設計競賽",
+        "organizer": "教育部",
+        "categories": "電子類、電機類、管理類(一、四)"
+      },
+      {
+        "no": 19,
+        "name": "智慧機器人創意競賽(國產工業機器人組)/智慧型機器人產品創意競賽(產業應用組)/智慧居家服務型機器人產品創意競賽(夢想實現組)",
+        "organizer": "經濟部",
+        "categories": "電子類、電機類、管理類(一、四)、機械類"
+      },
+      {
+        "no": 20,
+        "name": "智慧機器人創意競賽(工業機器人智慧應用創意組)/智慧型機器人產品創意競賽(外觀設計組)/智慧居家服務型機器人產品創意競賽(外觀設計組)",
+        "organizer": "經濟部",
+        "categories": "設計類(二)"
+      },
+      {
+        "no": 21,
+        "name": "RFID 趨勢應用盃競賽",
+        "organizer": "經濟部 教育部",
+        "categories": "電子類、電機類、管理類(一、四)"
+      },
+      {
+        "no": 22,
+        "name": "全國高中職智慧鐵人創意競賽暨國際邀請賽決賽",
+        "organizer": "教育部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 23,
+        "name": "甲級/乙級技術士證",
+        "organizer": "勞動部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 24,
+        "name": "專門職業及技術人員普通考試",
+        "organizer": "考選部",
+        "categories": "依本簡章附錄二規定"
+      },
+      {
+        "no": 25,
+        "name": "專門職業及技術人員高等考試",
+        "organizer": "考選部",
+        "categories": "依本簡章附錄二規定"
+      }
+    ]
+  },
+  "doubts": [
+    "同一份簡章裡，(六)表（印的第 11 頁）把國際技能競賽、國際展能節職業技能競賽、國際科技展覽第1~3名併成一格寫 60％；(七)表（印的第 13 頁）國際展能節職業技能競賽、國際科技展覽第1~3名寫 55%。已列入 discrepancies，頁面與小助手都會同時顯示兩個數字。",
+    "備註1與備註3在原文中文字完全相同，照原文保留，不是整理錯誤。",
+    "簡章只寫「增加甄審實得總分X%」與「再依優待加分標準表規定給予加分優待，得到甄審總成績」，沒有寫出計算式，系統不自行換算加分後的分數。",
+    "(六)表「其他參加國際性特殊技藝技能競賽」一列的主辦單位欄在原文是空白。"
+  ],
+  "committee_contact": {
+    "name": "116學年度科技校院二年制技優入學聯合招生委員會",
+    "phone": "電話：02-27725333 分機231、209",
+    "fax": "傳真：02-27731655",
+    "website": "https://www.jctv.ntut.edu.tw/enter/",
+    "printed_page": "I",
+    "pdf_page": 3,
+    "note": "電話、傳真抄自簡章第 I 頁「招生重要日程表」複查欄；網址見同頁「簡章下載網址: www.jctv.ntut.edu.tw/enter/」與第 11 頁「(網址：https://www.jctv.ntut.edu.tw/enter/)」。"
+  },
+  "discrepancies": [
+    {
+      "id": "intl-expo-top3",
+      "item": "國際展能節職業技能競賽、國際科技展覽 第1~3名",
+      "keywords": [
+        "展能節",
+        "國際科技展覽",
+        "國際科展"
+      ],
+      "row_ids": [
+        "intl-top3"
+      ],
+      "a": {
+        "text": "增加甄審實得總分60％",
+        "table": "(六)二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準表",
+        "printed_page": 11,
+        "pdf_page": 19,
+        "context": "「國際技能競賽、國際展能節職業技能競賽、國際科技展覽」三項併成一格，第1~3名(金牌、銀牌、銅牌)"
+      },
+      "b": {
+        "text": "增加甄審實得總分55%",
+        "table": "(七)二技技優甄審入學認可之各項競賽、證照及加分優待標準表",
+        "printed_page": 13,
+        "pdf_page": 21,
+        "context": "編號 2 國際展能節職業技能競賽、編號 3 國際科技展覽，第1~3 名"
+      },
+      "advice": "同一份簡章兩張表寫法不同，以招生委員會審查為準，請直接向招生委員會確認。",
+      "found_on": "2026-12-02"
+    }
+  ]
+}

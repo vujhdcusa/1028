@@ -1,0 +1,89 @@
+{# 功能 S-60 備審資料打包 ZIP｜畫面（線上填學校指定表件：北商表 A）
+   誰會看到：學生
+   網址：/student/targets/<int:program_id>/school-forms/<int:number>/fill
+   程式在：app/routes/student.py 的 target_school_form_fill()
+   ★ 白紙（.sf-paper）裡面是照學校官網的 Word 原檔做的：文字、字體、大小、框線、空格長度都一樣。
+     不可以在紙上加學校沒有的字或記號；提醒、按鈕一律放在紙外面。學校改版時，先下載新的原檔再照著改。
+   現場要改的話：
+   ・改紙外面的字 → 直接改下面 HTML 裡的中文
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-school-form" %}
+{% block title %}{{ form.label }}｜{{ program.school_name }}{% endblock %}
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+{% macro blank(name, value, width, list="", label="", hint="") %}<input class="sf-blank" type="text" name="{{ name }}" value="{{ value }}" maxlength="{{ line_limit }}" style="--w:{{ width }}px"{% if list %} list="{{ list }}"{% endif %}{% if label %} aria-label="{{ label }}"{% endif %}{% if hint %} placeholder="{{ hint }}"{% endif %} autocomplete="off">{% endmacro %}
+{% macro lines(name, value, width, hint="") %}<textarea class="sf-blank" name="{{ name }}" rows="1" maxlength="{{ line_limit }}" style="--w:{{ width }}px"{% if hint %} placeholder="{{ hint }}"{% endif %}>{{ value }}</textarea>{% endmacro %}
+
+{% block content %}
+{{ page_band(form.label, [("備審資料", url_for('student.target_gap', program_id=program.id))]) }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/school-form.css') }}">
+<div class="page page--banded sf">
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="sf-lead" data-no-tip>這張和學校官網的表一樣，是{% if prospectus %}<a href="{{ prospectus }}" target="_blank" rel="noopener noreferrer">簡章{{ item.page_label }}</a>{% else %}簡章{% endif %}規定要繳的。{% if saved_at %}下面是你上次存的內容。{% else %}你已確認的資料先帶好了，可以直接改。{% endif %}</p>
+
+  <form class="sf-form" method="post" data-school-form data-dirty="{{ 1 if error or fresh else 0 }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="sf-bar">
+      <p class="sf-bar__left" data-sf-left role="status">{% if missing %}還有 {{ missing|length }} 格要填：{{ missing|join("、") }}{% else %}都填好了{% endif %}</p>
+      <span class="sf-bar__saved" data-sf-saved>{% if saved_at and not error and not fresh %}已儲存{% else %}還沒儲存{% endif %}</span>
+      <button class="button button--line" type="submit" name="go" value="save">儲存</button>
+      <button class="button" type="submit" name="go" value="download">儲存並下載 Word</button>
+    </div>
+    <p class="sf-bar__team" data-sf-team data-no-tip hidden>有小組完成的成果：每一項要另外交一份表 B。{% if form_b %}<a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=form_b) }}">先存好這張，再去填表 B</a>{% endif %}</p>
+
+    <div class="sf-paper">
+      <p class="sf-tag">表 A</p>
+      <h2 class="sf-title">國立臺北商業大學 資訊管理系<br>自我推薦摘要表</h2>
+      <div class="sf-table">
+        <section>
+          <h3>一、基本資料</h3>
+          <p class="sf-dot">申請者姓名：<u class="sf-fixed" style="--w:80px">{{ user.display_name }}</u></p>
+          <p class="sf-dot">就讀學校：<u class="sf-fixed" style="--w:96px">{{ school_name }}</u>；科別：<u class="sf-fixed" style="--w:80px">{{ department_name }}</u></p>
+        </section>
+        <section>
+          <h3><label for="sf-traits">二、個人特質</label> <mark>&lt;限100字以內&gt;</mark></h3>
+          <textarea class="sf-text" id="sf-traits" name="traits" rows="1" maxlength="{{ text_limit }}">{{ value.traits }}</textarea>
+        </section>
+        <section class="sf-h3">
+          <h3>三、修課紀錄 <mark>&lt;請列出最重要1～3項修課紀錄成績優異表現或明顯進步之說明或證明&gt;</mark></h3>
+          {% for line in value.courses %}<p class="sf-line">{{ loop.index }}.{{ blank("course_%d"|format(loop.index), line, 296, "sf-courses", "修課紀錄第 %d 項"|format(loop.index)) }}</p>
+          {% endfor %}
+        </section>
+        <section>
+          <h3>四、課程學習成果 <mark>&lt;請列出最重要1～2項&gt;</mark></h3>
+          {% for project in value.projects %}{% set n = loop.index %}{% set key = "project_%d_"|format(n) %}
+          <label class="sf-line">{{ n }}.專題/作業/作品集名稱：{{ blank(key ~ "title", project.title, 200, "sf-projects") }}</label>
+          <p class="sf-line sf-in" role="radiogroup" aria-label="成果 {{ n }} 是誰完成的"><label class="sf-box"><input type="radio" name="{{ key }}done_by" value="self"{% if project.done_by == "self" %} checked{% endif %}>個人完成</label><label class="sf-box"><input type="radio" name="{{ key }}done_by" value="team"{% if project.done_by == "team" %} checked{% endif %}>小組完成</label></p>
+          <label class="sf-line sf-in">重要成果簡述：{{ lines(key ~ "summary", project.summary, 264) }}</label>
+          <label class="sf-line sf-in">參與競賽表現：{{ lines(key ~ "contest", project.contest, 155, "(無者免填)") }}</label>
+          {% endfor %}
+          <p class="sf-note">※備註：若是<b><u>小組完成</u></b>請另填寫「課程學習成果工作內容與貢獻度表」(表B)，一項成果須檢附一份，兩項成果請檢附兩份，以此類推。</p>
+        </section>
+        <section class="sf-h3">
+          <h3>五、多元表現 <mark>&lt;請列出最重要1～3項具體成果&gt;</mark></h3>
+          {% for line in value.others %}<p class="sf-line">{{ loop.index }}.{{ blank("other_%d"|format(loop.index), line, 200, "sf-others", "多元表現第 %d 項"|format(loop.index)) }}</p>
+          {% endfor %}
+        </section>
+        <section class="sf-h6">
+          <h3><label for="sf-extra">六、其他重要具體成果補充說明</label> <mark>&lt;限100字以內&gt;</mark></h3>
+          <textarea class="sf-text sf-text--line" id="sf-extra" name="extra" rows="1" maxlength="{{ text_limit }}" placeholder="(無則可免填)">{{ value.extra }}</textarea>
+        </section>
+      </div>
+      <p class="sf-dot sf-tall">本人確保上述資料無誤，若有造假，將取消錄取資格。</p>
+      <p class="sf-tall sf-sign"><span>申請者親筆簽名：______________________</span><span>日期：_____年_____月_____日</span></p>
+      <p class="sf-red">※上表請以電腦繕打，並經<u>申請者</u><u class="sf-red__box">親筆簽名</u>後，二技技優紙本繳件；二技申請入學則轉PDF上傳指定平台。</p>
+    </div>
+  </form>
+
+  <p class="sf-links"><a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=number, fresh=1) }}">重新帶入我最新的資料</a>
+    {% if official_page %}<a href="{{ official_page }}" target="_blank" rel="noopener noreferrer">學校官網的表件下載頁</a>{% endif %}
+    <a href="{{ url_for('student.target_gap', program_id=program.id) }}">回這所學校的備審資料</a></p>
+
+  <datalist id="sf-courses">{% for line in choices.courses %}<option value="{{ line }}"></option>{% endfor %}</datalist>
+  <datalist id="sf-projects">{% for item in choices.projects %}<option value="{{ item.title }}" data-summary="{{ item.summary }}"></option>{% endfor %}</datalist>
+  <datalist id="sf-others">{% for line in choices.others %}<option value="{{ line }}"></option>{% endfor %}</datalist>
+</div>
+<script src="{{ url_for('static', filename='js/school-form.js') }}" defer></script>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

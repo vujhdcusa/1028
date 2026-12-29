@@ -13,9 +13,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import SystemSetting
-from app.services import ai_gateway, form_source_agent
+from app.services import ai_gateway, form_source_agent, upkeep_values
 
-SOURCE = "https://im.ukn.edu.tw/var/file/28/1028/img/1218/381478996.pdf"
 KEY = "graduation.certificate_policy_summary"
 REFRESH_AFTER = timedelta(days=1)
 RETRY_AFTER = 15 * 60
@@ -46,6 +45,8 @@ def _response(cached, refreshed_at=None):
     }
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-06｜共用程式
 def refresh_if_due():
     """Check only the official public PDF, sharing the latest result across roles."""
     state = current_app.extensions.setdefault(KEY, {"lock": Lock(), "retry_at": 0})
@@ -66,7 +67,7 @@ def refresh_if_due():
     row_id = row.id if row else None
     db.session.rollback()
     try:
-        content = form_source_agent.fetch(SOURCE)
+        content = form_source_agent.fetch(upkeep_values.url("certificate-policy"))
         digest = hashlib.sha256(content).hexdigest()
         if cached.get("digest") != digest:
             with closing(pypdfium2.PdfDocument(content)) as pdf:

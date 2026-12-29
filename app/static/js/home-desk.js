@@ -5,14 +5,17 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function pickUp(el, handlers) {
-    let id = null, sx = 0, sy = 0, lx = 0, ly = 0, t = 0, vx = 0, vy = 0, live = false, timer = null, touch = false;
+    let id = null, sx = 0, sy = 0, lx = 0, ly = 0, t = 0, vx = 0, vy = 0, live = false, timer = null, touch = false, finger = false;
     const start = (event) => { live = true; el.classList.add("is-held"); if (handlers.start) handlers.start(event); };
     el.addEventListener("pointerdown", (event) => {
       if (event.button > 0) return;
-      id = event.pointerId; touch = event.pointerType !== "mouse";
+      id = event.pointerId; touch = event.pointerType !== "mouse"; finger = touch;
       sx = lx = event.clientX; sy = ly = event.clientY; t = performance.now(); vx = vy = 0; live = false;
-      if (touch) timer = setTimeout(() => { start(event); try { el.setPointerCapture(id); } catch (e) { /* 抓不到也能拖 */ } }, 250);
-      else { try { el.setPointerCapture(id); } catch (e) { /* 同上 */ } }
+      // 12-01 使用者「沒辦法移動」：紙（.dsheet，touch-action: none）手指按下去移動就拖，不用長按；
+      // 實習履歷頁等其他用這個函式、但允許捲動的元素，維持長按 0.25 秒才拿起
+      const direct = !touch || getComputedStyle(el).touchAction === "none";
+      if (!direct) timer = setTimeout(() => { start(event); try { el.setPointerCapture(id); } catch (e) { /* 抓不到也能拖 */ } }, 250);
+      else { touch = false; try { el.setPointerCapture(id); } catch (e) { /* 同上 */ } }
     });
     el.addEventListener("pointermove", (event) => {
       if (event.pointerId !== id) return;
@@ -29,7 +32,7 @@
     const end = (event) => {
       if (event.pointerId !== id) return;
       clearTimeout(timer); id = null;
-      if (live) { live = false; el.classList.remove("is-held"); el.dataset.dragged = "1"; setTimeout(() => { delete el.dataset.dragged; }, 80); if (handlers.end) handlers.end({ vx, vy }); }
+      if (live) { live = false; el.classList.remove("is-held"); el.dataset.dragged = "1"; setTimeout(() => { delete el.dataset.dragged; }, 80); if (handlers.end) handlers.end({ vx, vy, touch: finger }); }
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
@@ -133,11 +136,13 @@
           const turn = (parseFloat(sheet.style.getPropertyValue("--r")) || 0) + Math.max(-8, Math.min(8, vx * 0.5));
           sheet.style.setProperty("--r", Math.max(-30, Math.min(30, turn)).toFixed(1) + "deg");
           keep();
-          if (reduce) return;
+          // 12-01 使用者：「會動但彈回去」——放開後原本會帶慣性再滑一段、撞到桌邊反彈回來；桌子縮小後很容易撞邊，看起來像彈回原位。
+          // 手指拖：放開就停在手指的位置；滑鼠甩：照樣滑一小段，但撞到邊就停，不反彈
+          if (reduce || m.touch) return;
           const step = () => {
             vx *= 0.9; vy *= 0.9; x += vx; y += vy;
-            if (x !== clampX(x)) { vx *= -0.5; x = clampX(x); }
-            if (y !== clampY(y)) { vy *= -0.5; y = clampY(y); }
+            if (x !== clampX(x)) { vx = 0; x = clampX(x); }
+            if (y !== clampY(y)) { vy = 0; y = clampY(y); }
             paint();
             if (Math.hypot(vx, vy) > 0.4) fling = requestAnimationFrame(step); else keep();
           };
@@ -239,4 +244,30 @@
     boxes.forEach((box) => box.addEventListener("change", refresh));
     refresh();
   }
+})();
+
+/* 2026-12-01 使用者：「路線圖是依據從這裡延伸出來的細項」——點規劃卡打開那一年的學校規劃（課、證照、課程檢核、
+   實習或專題流程、沒過怎麼辦）。沒有 JS 或瀏覽器不支援 dialog 時，照原本連到那一年的資料。 */
+(() => {
+  let opener = null;
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-year-plan]");
+    if (!trigger) return;
+    const dialog = document.getElementById(`year-plan-${trigger.dataset.yearPlan}`);
+    if (!dialog || typeof dialog.showModal !== "function") return;
+    event.preventDefault();
+    event.stopPropagation();
+    opener = trigger;
+    dialog.showModal();
+    dialog.querySelector("[data-year-plan-close]")?.focus();
+  }, true);
+  document.querySelectorAll("dialog.year-plan").forEach((dialog) => {
+    dialog.querySelector("[data-year-plan-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {       // 點視窗外面（背景）關閉
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    });
+    dialog.addEventListener("close", () => { opener?.focus(); });
+  });
 })();

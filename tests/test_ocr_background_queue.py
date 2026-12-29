@@ -29,8 +29,8 @@ def login(client, username="student_demo"):
     client.post("/login", data={"username": username, "password": "pw"})
 
 
-def upload(client, next_path=None):
-    data = {"document_type": "transcript", "file": (io.BytesIO(b"synthetic transcript"), "synthetic_transcript.pdf")}
+def upload(client, next_path=None, content=b"%PDF-1.4 synthetic transcript"):
+    data = {"document_type": "transcript", "file": (io.BytesIO(content), "synthetic_transcript.pdf")}
     if next_path:
         data["next"] = next_path
     return client.post("/student/learning-profile/documents", data=data, content_type="multipart/form-data")
@@ -204,7 +204,8 @@ def test_server_restart_marks_unfinished_jobs_failed(tmp_path):
     client = app.test_client()
     login(client)
     upload(client)
-    upload(client)
+    # 12-28 大測試 S-07：同一份檔還在排隊時不再收第二份，第二份改用不同內容
+    upload(client, content=b"%PDF-1.4 synthetic transcript second file")
     with app.app_context():
         first, second = SourceDocument.query.order_by(SourceDocument.id).all()
         second.status = "processing"
@@ -352,6 +353,9 @@ def test_real_ocr_preview_rejects_a_simulated_provider(tmp_path):
     assert ocr_queue.run_job(app, document_id)
     status = client.get(f"/student/learning-profile/documents/{document_id}/status").get_json()
     assert status["state"] == "failed"
-    assert "RapidOCR" in status["error"]
+    # 12-02：給學生看白話，不出現 RapidOCR 等技術名稱；原文留在操作日誌
+    assert "文字辨識暫時有問題" in status["error"] and "RapidOCR" not in status["error"]
     with app.app_context():
         assert not DocumentExtraction.query.one().result_json
+        log = AuditLog.query.filter_by(action="learning_profile.ocr_failed").one()
+        assert "RapidOCR" in log.detail_json["raw_error"]

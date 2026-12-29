@@ -29,7 +29,7 @@ def test_every_department_document_has_a_link_students_can_open():
     missing = sorted({chunk["title"] for chunk in _chunks() if not chunk["url"]})
     assert missing == []
     for chunk in _chunks():
-        assert chunk["url"].startswith(("https://", "/school-docs/")), chunk["title"]
+        assert chunk["url"].startswith(("https://", "/school-docs/", "/student/learning-profile/upload")), chunk["title"]
 
 
 def test_documents_without_a_school_website_link_to_the_original_pdf(app):

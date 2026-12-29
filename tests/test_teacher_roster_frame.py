@@ -14,8 +14,10 @@ def test_roster_has_status_filter_with_counts_matching_the_table(tmp_path):
     counts = [int(n) for n in re.findall(r"<b>(\d+)</b>", bar)]
     rows = re.findall(r'data-label="待確認" data-num="(\d+)"', html)
     assert counts[0] == len(rows)  # 全部 = 表格列數
-    assert counts[1] == len([n for n in rows if int(n) > 0])  # 待確認 = 有待確認的列
-    assert 'aria-current="true"' in bar and "全部" in bar and "待確認" in bar
+    pending = len([n for n in rows if int(n) > 0])
+    # 待確認 = 有待確認的列；12-02 篩選連動：0 位時不列這個選項
+    assert counts[1:] == ([pending] if pending else [])
+    assert 'aria-current="true"' in bar and "全部" in bar and ((">待確認 <b>" in bar) == bool(pending))
     assert 'id="roster-filter-pending"' in html  # 搜尋與排序仍照舊（前端篩選用）
 
 

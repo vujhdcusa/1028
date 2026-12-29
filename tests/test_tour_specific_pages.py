@@ -163,28 +163,10 @@ def test_admin_catalog_and_storage_have_guidance():
         assert text.count('data-tour=') >= 2, name
 
 
-def test_staff_certificates_students_and_activity_have_guidance():
-    for name in ('staff_activity.html', 'staff_certificate_issue.html', 'staff_certificate_review.html', 'staff_certificates.html', 'staff_student_detail.html', 'staff_transfer_students.html'):
+def test_staff_students_and_activity_have_guidance():
+    for name in ('staff_activity.html', 'staff_student_detail.html', 'staff_transfer_students.html'):
         text = (ROOT / 'app' / 'templates' / name).read_text(encoding='utf-8')
         assert text.count('data-tour=') >= 2, name
-
-
-def test_staff_batch_help_animation_is_available():
-    from app.content.help import HELP
-    item = next(item for section in HELP['staff'] for item in section['items']
-                if item['q'] == '怎麼批次開立電子獎狀？')
-    assert item['gif_alt']
-    path = ROOT / 'app' / 'static' / 'img' / 'howto' / item['gif']
-    assert path.is_file() and path.stat().st_size < 3 * 1024 * 1024
-
-
-def test_chief_certificate_help_animation_is_available():
-    from app.content.help import HELP
-    item = next(item for section in HELP['staff'] for item in section['items']
-                if item['q'] == '怎麼核准電子獎狀？')
-    assert item['gif_alt']
-    path = ROOT / 'app' / 'static' / 'img' / 'howto' / item['gif']
-    assert path.is_file() and path.stat().st_size < 3 * 1024 * 1024
 
 
 def test_chief_class_help_animation_is_available():
@@ -242,8 +224,8 @@ def test_shared_pages_have_specific_guidance():
         assert text.count('data-tour=') >= 2, name
 
 
-def test_security_and_certificate_pages_explain_controls():
-    for name in ('two_factor_account.html', 'two_factor_setup.html', 'two_factor_verify.html', 'two_factor_backup_codes.html', 'certificate_verify.html'):
+def test_security_pages_explain_controls():
+    for name in ('two_factor_account.html', 'two_factor_setup.html', 'two_factor_verify.html', 'two_factor_backup_codes.html'):
         text = (ROOT / 'app' / 'templates' / name).read_text(encoding='utf-8')
         assert text.count('data-tour=') >= 2, name
 
@@ -275,7 +257,7 @@ def test_role_main_templates_have_at_least_two_specific_steps():
     pages = {
         '學生': ('student_home.html', 'student_portfolio.html'),
         '導師': ('dashboard.html', 'teacher_student.html'),
-        '科助': ('staff_forms.html', 'staff_certificate_batch.html'),
+        '科助': ('staff_forms.html', 'staff_transfer_students.html'),
         '主任': ('admin_classes.html', 'staff_students.html'),
         '管理員': ('admin_accounts.html', 'admin_ai.html'),
     }

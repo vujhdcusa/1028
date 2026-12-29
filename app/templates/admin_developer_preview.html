@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% block title %}登入標題預覽｜系統管理{% endblock %}
+{% block navigation %}{{ masthead(user, "系統總覽") }}{% endblock %}
+{% block content %}
+<section class="work-shell">
+  <header class="work-heading">
+    <div>
+      <h1>登入標題預覽</h1>
+      <p>輸入標題後可查看展示效果及程式差異，確認後可下載補丁。正式登入頁不會變更。</p>
+    </div>
+  </header>
+  <form method="post" action="{{ url_for('admin.developer_preview') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">新標題<input name="heading" value="{{ draft }}" maxlength="80" required></label>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    <button type="submit" class="button">預覽變更</button>
+    <a href="{{ url_for('admin.developer_preview') }}" class="button button--line">還原預覽</a>
+  </form>
+  <section aria-label="登入畫面預覽" class="auth">
+    <div class="auth__side">
+      <div><h1>{% if preview or current %}{{ preview or current }}{% else %}歡迎回來。<br>上次整理到哪裡了？{% endif %}</h1></div>
+    </div>
+  </section>
+  {% if diff %}
+  <details open>
+    <summary>程式差異</summary>
+    <pre style="overflow: auto">{{ diff }}</pre>
+  </details>
+  <form method="post" action="{{ url_for('admin.developer_preview') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="heading" value="{{ preview }}">
+    <input type="hidden" name="fingerprint" value="{{ fingerprint }}">
+    <button type="submit" name="action" value="download" class="button">確認並下載補丁</button>
+  </form>
+  <p>如要套用，請先確認本機的登入模板沒有其他未儲存的改動，再用 Git 檢查及套用下載的補丁。</p>
+  <details>
+    <summary>在本機套用或撤銷補丁</summary>
+    <p>在專案根目錄執行，將檔名改成你下載的補丁路徑。檢查成功後才執行下一行。</p>
+    <pre>git apply --check "login-heading.patch"
+git apply "login-heading.patch"</pre>
+    <p>如果要撤銷這份補丁，先檢查能否反向套用。</p>
+    <pre>git apply --reverse --check "login-heading.patch"
+git apply --reverse "login-heading.patch"</pre>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

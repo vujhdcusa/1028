@@ -69,6 +69,6 @@ def test_course_table_has_labels_for_mobile_cards(tmp_path):
     client = app.test_client()
     client.post('/login', data={'username': 'student_demo', 'password': 'pw'})
     page = client.get('/student/learning-profile').get_data(as_text=True)
-    assert 'class="data-table course-table"' in page
-    for label in ('年級', '學期', '課程', '學分', '分數', '狀態'):
-        assert f'data-label="{label}"' in page
+    # 11-29 成績單改版（ebdb6ae7）：依年級學期分組的卡片，點開才是三欄小表（課程、學分、分數），手機不用再轉卡片
+    assert '<table class="tr-table">' in page
+    assert "<th>課程</th><th>學分</th><th>分數</th>" in page

@@ -1,3 +1,10 @@
+{# 功能 C-07 行事曆、S-50 升學時程｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：calendar_page.html、student_schedule.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 行事曆月曆（學生招生時程頁、老師、科辦、管理員共用）：
    最上面「接下來」三件事（不限本月，指到時月曆那天亮起來）；
    下一列＝月份切換（箭頭夾著月份）＋新增、列印（學生是「列印與同步」選單）；分類一點就篩選；
@@ -12,7 +19,7 @@
 {% set month_open = request.args.get('month') or request.args.get('day') or request.args.get('filtered') %}
 <section class="sheet mb-1 smonth{% if month_open %} is-month-open{% endif %}" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
   <div class="smonth__next" aria-labelledby="smonth-next-title">
-    <h2 id="smonth-next-title" class="smonth__next-title">接下來</h2>
+    <h2 id="smonth-next-title" data-jump-target class="smonth__next-title">接下來</h2>
     {% if upcoming %}
     <ol class="smonth__next-list">
       {% for item in upcoming %}
@@ -56,7 +63,7 @@
   <div class="smonth__bar" id="smonth-bar">
     <nav class="smonth__nav" aria-label="切換月份">
       <a class="smonth__arrow" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="上個月（{{ month.prev.month }} 月）" title="上個月">‹</a>
-      <h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
+      <h2 id="smonth-title" data-jump-target>{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
       <a class="smonth__arrow" href="{{ url_for(calendar_view, month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="下個月（{{ month.next.month }} 月）" title="下個月">›</a>
       {% if not is_this_month %}<a class="smonth__today-link" href="{{ url_for(calendar_view, _anchor='schedule-month', **filter_args) }}">回到本月</a>{% endif %}
     </nav>
@@ -67,7 +74,7 @@
         <summary class="button button--small button--line">列印與同步</summary>
         <div class="smonth__menu-list">
           <button class="button button--small button--line" type="button" data-print-calendar>列印這個月</button>
-          <a class="button button--small button--line" href="#calendar">同步到 Google 日曆、下載</a>
+          <a class="button button--small button--line" href="#calendar">同步到我的 Google 日曆</a>
         </div>
       </details>
       {% else %}
@@ -99,8 +106,10 @@
       {% for weekday in '日一二三四五六' %}<strong class="smonth__week{% if loop.first or loop.last %} is-weekend{% endif %}" role="columnheader">{{ weekday }}</strong>{% endfor %}
       {% for week in month.weeks %}{% for cell in week %}
       {% set day_url = url_for(calendar_view, month=month_key, day=cell.day.isoformat(), _anchor='month-detail', **filter_args) %}
-      <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}{% if loop.first or loop.last %} is-weekend{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
-        <a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></a>
+      {# 12-01 使用者：過去（例如去年）的資料照樣顯示，但淡化、不能點 #}
+      {% set cell_past = cell.day < month.today %}
+      <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell_past %} is-past{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}{% if loop.first or loop.last %} is-weekend{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
+        {% if cell_past %}<span class="smonth__num" aria-disabled="true" aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日（已經過去），{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></span>{% else %}<a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></a>{% endif %}
         {% for item in cell['items'] %}<span class="smonth__chip is-{{ item.state }}{% if loop.index > 2 %} smonth__chip--extra{% endif %}" title="{{ item.name }}" data-category="{{ item.category }}" data-color="{{ item.color }}">{% if item.time %}<b>{{ item.time }}</b> {% endif %}{{ item.short }}</span>{% endfor %}
         {% if cell.count > 2 %}<span class="smonth__more">還有 {{ cell.count - 2 }} 筆</span>{% endif %}
       </div>
@@ -121,8 +130,8 @@
         <span class="small">{{ event.when }}</span>
         {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
         {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ event.link_label or ('出處' if event.row else '官方日程') }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
-        {% if event.row %}
-        <details class="smonth__edit">
+        {% if event.row and event.state != 'past' %}
+        <details class="smonth__edit"{% if calendar_draft is defined and calendar_draft and calendar_draft.event_id == event.row.id %} open{% endif %}>
           <summary>編輯或刪除</summary>
           {% with row=event.row, form_action=url_for(calendar_save, event_id=event.row.id) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
           <form method="post" action="{{ url_for(calendar_delete, event_id=event.row.id) }}" class="smonth__delete" data-confirm-delete>
@@ -136,7 +145,7 @@
       {% else %}<p class="muted smonth__empty">這天沒有行程。</p>{% endfor %}
       {% endif %}
 
-      <details class="smonth__add" id="new-calendar-event"{% if month.selected and not month.detail %} open{% endif %}>
+      <details class="smonth__add" id="new-calendar-event"{% if (month.selected and not month.detail) or (calendar_draft is defined and calendar_draft and not calendar_draft.event_id and not calendar_draft.target_id) %} open{% endif %}>
         <summary>＋ {% if month.selected %}在 {{ month.selected.month }}/{{ month.selected.day }} {% endif %}新增我的行程<span class="muted">（只有你看得到）</span></summary>
         {% with row=none, form_action=url_for(calendar_save) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
       </details>
@@ -147,16 +156,23 @@
         <ol class="smonth__agenda-list">
           {% for item in month.agenda %}
           <li class="is-{{ item.state }}{% if item.day == month.selected %} is-selected{% endif %}" data-color="{{ item.color }}">
-            <a href="{{ url_for(calendar_view, month=month_key, day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}" data-day-link>
+            {% if item.state == 'past' %}<span class="smonth__agenda-link" aria-disabled="true">{% else %}<a href="{{ url_for(calendar_view, month=month_key, day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}" data-day-link>{% endif %}
               <span class="smonth__agenda-date"><small class="smonth__year">{{ item.day.year }} 年</small>{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
               <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.name }}</span>
               <span class="smonth__count is-{{ item.state }}">{{ item.countdown }}</span>
-            </a>
+            {% if item.state == 'past' %}</span>{% else %}</a>{% endif %}
           </li>
           {% endfor %}
         </ol>
         {% else %}
-        <p class="muted smonth__empty">這個月{% if shown|length < calendar_categories|length %}（目前勾選的分類）{% endif %}沒有行程。點月曆上的日期，或按「＋ 新增行程」加一筆。</p>
+        {# 12-02 篩選連動：0 筆是因為分類被取消勾選時，說清楚並給「全部顯示」 #}
+        {% if not shown %}
+        <p class="muted smonth__empty" data-month-empty-why>「顯示」裡的分類全部取消勾選了，所以月曆上什麼都不會出現。<a href="{{ url_for(calendar_view, month=month_key) }}#schedule-month">全部顯示</a></p>
+        {% elif shown|length < calendar_categories|length %}
+        <p class="muted smonth__empty" data-month-empty-why>這個月在目前勾選的 {{ shown|length }} 類（{% for key, label in calendar_categories.items() if key in shown %}{{ label }}{% if not loop.last %}、{% endif %}{% endfor %}）裡沒有行程。<a href="{{ url_for(calendar_view, month=month_key) }}#schedule-month">全部顯示</a>看看其他分類，或按「＋ 新增行程」加一筆。</p>
+        {% else %}
+        <p class="muted smonth__empty">這個月沒有行程。點月曆上的日期，或按「＋ 新增行程」加一筆。</p>
+        {% endif %}
         {% endif %}
         {% if month.later %}
         {# 11-27 使用者：本月行程之外也要看到之後的行程 #}

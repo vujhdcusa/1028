@@ -55,8 +55,14 @@
     area.addEventListener("pointerup", function () {
       if (Math.abs(area.offsetHeight - before) > 2) { area.setAttribute("data-min-h", area.offsetHeight); }
     });
-    growArea(area);
   });
+  // 12-13 效能：開頁時先全部放開、一次量完、再一起寫回高度，不要每一格都重排一次
+  (function () {
+    var areas = Array.prototype.slice.call(form.querySelectorAll("[data-bio-area]"));
+    areas.forEach(function (area) { area.style.height = "auto"; });
+    var heights = areas.map(function (area) { return Math.max(area.scrollHeight, Number(area.getAttribute("data-min-h")) || 0); });
+    areas.forEach(function (area, i) { area.style.height = heights[i] + "px"; });
+  })();
 
   function place(zone, card) {
     var key = zone.getAttribute("data-zone");
@@ -600,10 +606,23 @@
       return digits ? digits + "節" : "";
     }
     absenceHours.forEach(function (input) {
+      // 已經存成「5節」的格子：點進來先拿掉「節」，直接打字修改才不會被當成文字清空
+      input.addEventListener("focus", function () {
+        input.value = input.value.replace(/節$/, "");
+      });
       input.addEventListener("input", function () {
-        input.value = input.value.replace(/[^\d]/g, "");
+        // 12-02 夜間走查：打 0.5 會被悄悄變成 05（5 節）。打到小數點或文字時先說明，不要默默合併數字
+        if (/[^\d]/.test(input.value)) {
+          // 12-02 第三輪（V3-02）：只拿掉小數點會把 0.5 合成 05（5 節）。打到小數點或文字就整格清空，請學生重打整數
+          input.value = "";
+          input.setCustomValidity("缺曠只能填整數節數（例如 5），不能有小數點或文字。");
+          input.reportValidity();
+        } else {
+          input.setCustomValidity("");
+        }
       });
       input.addEventListener("blur", function () {
+        input.setCustomValidity("");   // 提示已經顯示過，離開欄位就清掉，不要擋住整份履歷存檔
         input.value = formatHours(input.value);
       });
     });
@@ -613,11 +632,13 @@
       if (absenceSuccess) absenceSuccess.textContent = "";
     }
     function applyAbsence(body) {
-      if (!body || !Array.isArray(body.rows) || body.rows.length !== 8) {
+      // 12-02：假別數跟著伺服器的表格（全部假別＋總計），不寫死 8 格
+      var hourInputs = form.querySelectorAll("[data-absence-hour]");
+      if (!body || !Array.isArray(body.rows) || body.rows.length !== hourInputs.length) {
         setAbsenceStatus("回應格式不完整，請再試一次。");
         return false;
       }
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < body.rows.length; i++) {
         var input = form.querySelector("[name='abs_" + i + "']");
         if (input) input.value = formatHours(body.rows[i]);
       }
@@ -778,4 +799,72 @@
         });
     });
   }
+})();
+
+/* 12-01 使用者：還沒到年級（試填）或專五唯讀，第一次在履歷上打字或改選項時跳出視窗：這裡打的不會存，想留下來就下載 Word 改好再上傳 */
+(() => {
+  const dialog = document.querySelector("[data-resume-notsaved]");
+  const form = document.querySelector("[data-resume-form]");
+  if (!dialog || !form || typeof dialog.showModal !== "function") return;
+  let shown = false;
+  const show = (event) => {
+    if (shown || !event.target.closest("[data-paper], [data-side]")) return;
+    if (event.target.matches("[data-resume-upload-file]")) return;   // 選上傳檔案不算
+    shown = true;
+    const active = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector("[data-resume-notsaved-ok]")?.focus();
+    // 關窗後回到原本的格子：等一個畫面再聚焦、游標放最後（關窗事件裡直接 focus，有的瀏覽器焦點回來了卻打不進字）
+    dialog.addEventListener("close", () => {
+      requestAnimationFrame(() => {
+        if (!active?.focus) return;
+        active.focus({ preventScroll: true });
+        if (typeof active.setSelectionRange === "function" && typeof active.value === "string") {
+          try { active.setSelectionRange(active.value.length, active.value.length); } catch (e) { /* 有些欄位型態不支援 */ }
+        }
+      });
+    }, { once: true });
+  };
+  form.addEventListener("input", show);
+  form.addEventListener("change", show);
+  dialog.querySelector("[data-resume-notsaved-ok]")?.addEventListener("click", () => dialog.close());
+})();
+
+/* 12-01：上傳自己改好的履歷——選好檔案後顯示檔名；沒選檔案不送出 */
+(() => {
+  const input = document.querySelector("[data-resume-upload-file]");
+  const name = document.querySelector("[data-resume-upload-name]");
+  const submit = document.querySelector("[data-resume-upload-submit]");
+  if (!input || !submit) return;
+  const refresh = () => {
+    const file = input.files && input.files[0];
+    if (name) name.textContent = file ? file.name : "還沒選檔案";
+    submit.disabled = !file;
+  };
+  input.addEventListener("change", refresh);
+  refresh();
+})();
+
+/* 2026-12-01 使用者：自傳四段之外可以「＋ 新增段落」（最多 6 段，和後端 EXTRA_LIMIT 一樣）；按「儲存草稿」或下載才算數 */
+(() => {
+  const box = document.querySelector("[data-bio-extras]");
+  const add = document.querySelector("[data-bio-extra-add]");
+  const template = document.querySelector("[data-bio-extra-template]");
+  if (!box || !template) return;
+  const MAX = 6;
+  const refresh = () => { if (add) add.disabled = box.querySelectorAll("[data-bio-extra]").length >= MAX; };
+  add?.addEventListener("click", () => {
+    if (box.querySelectorAll("[data-bio-extra]").length >= MAX) return;
+    box.append(template.content.cloneNode(true));
+    const blocks = box.querySelectorAll("[data-bio-extra]");
+    blocks[blocks.length - 1].querySelector("input")?.focus();
+    refresh();
+  });
+  box.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-bio-extra-remove]");
+    if (!remove) return;
+    remove.closest("[data-bio-extra]")?.remove();
+    refresh();
+  });
+  refresh();
 })();

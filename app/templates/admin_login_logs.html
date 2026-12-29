@@ -1,3 +1,12 @@
+{# 功能 A-28 登入紀錄｜畫面
+   誰會看到：系統管理員
+   網址：/admin/login-logs
+   程式在：app/routes/admin_security.py 的 login_logs()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員查登入成功與失敗紀錄，點「詳情」看單筆。 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/page_frame.html" import page_head, status_filter, empty_state %}
@@ -37,6 +46,8 @@
     </table></div>
     <p class="small muted">共 {{ total }} 筆，每頁 20 筆。</p>
     {{ pager(page, pages, "admin_security.login_logs", {"result": result or None, "q": q or None}) }}
+    {% elif result and counts[""] %}{{ empty_state(("「" ~ q ~ "」" if q else "") ~ "沒有" ~ ("成功" if result == "success" else "失敗或鎖定") ~ "的登入紀錄", "不分結果共有 " ~ counts[""] ~ " 筆。", ("改回全部結果", url_for("admin_security.login_logs", q=q or None))) }}
+    {% elif q %}{{ empty_state("沒有帳號含「" ~ q ~ "」的登入紀錄", "只比對最近 500 筆登入紀錄的帳號文字；換個寫法，或清除搜尋。", ("清除搜尋", url_for("admin_security.login_logs", result=result or None))) }}
     {% else %}{{ empty_state("沒有符合條件的登入紀錄", "換個結果或帳號看看。", ("清除篩選", url_for("admin_security.login_logs"))) }}{% endif %}
   </section>
 </section>

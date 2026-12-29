@@ -1,16 +1,26 @@
+{# 功能 A-31 管理二技公告、F-01 發布公告｜畫面
+   誰會看到：科辦（科主任、副主任、科助）、系統管理員
+   網址：/admin/announcements、/staff/announcements
+   程式在：app/routes/announcement.py 的 _list()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 從清單查看與維護公告。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-announcements" %}
 {% set status_labels = {"draft": ("草稿", "tag"), "published": ("已發布", "tag--ok"), "withdrawn": ("已下架", "tag--warn")} %}
-{% block title %}{{ ep.title }}管理｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}{{ ep.nav if ep.is_chief else ep.title ~ "管理" }}｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, ep.nav) }}{% endblock %}
 {% block content %}
+<style>.work-list.ann-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; } .work-list.ann-list > li > strong { flex: 1 1 100%; } .work-list.ann-list > li > form { margin-inline-start: auto; }</style>
 <section class="work-shell" data-work-role="{{ 'staff' if ep.is_chief else 'admin' }}">
   <header class="work-heading">
     <div>
       <p class="small"><a href="{{ ep.back }}">← {{ ep.back_label }}</a></p>
-      <h1>{{ ep.title }}管理</h1>
+      <h1>{{ ep.nav if ep.is_chief else ep.title ~ "管理" }}</h1>{# 12-01：主任的大標和側欄「發布公告」一致 #}
       {% if ep.is_chief %}<p>寫好後發布，勾選的對象會收到通知；有填日期的會出現在他們的行事曆。公告不能刪除，只能下架（下架後行事曆上也會消失）。</p>
       {% else %}<p>核准招生日程後系統會擬好草稿；你改字後發布，學生、老師、科辦會收到通知。公告不能刪除，只能下架。</p>{% endif %}
     </div>
@@ -22,15 +32,18 @@
   <section class="work-panel mt-1" data-status="{{ status }}"{% if loop.first %} data-tour="依狀態查看公告；草稿可編輯發布。" data-tour-order="2"{% endif %}>
     <h2>{{ status_labels[status][0] }}（{{ groups[status]|length }}）</h2>
     {% if groups[status] %}
-    <ul class="work-list">
+    {# 12-27：.work-list 是「編號｜內容｜動作」三欄，這裡第一個是標題，會被擠進 2.2rem 的編號欄，所以這一頁改成橫排、標題自己一行 #}
+    <ul class="work-list ann-list">
       {% for row in groups[status] %}
       <li>
         <strong>{{ row.title }}</strong>{% if row.event_start %} <span class="small muted">日期 {{ row.event_start.isoformat() }}{% if row.event_end %} 至 {{ row.event_end.isoformat() }}{% endif %}</span>{% endif %} <span class="tag {{ status_labels[status][1] }}">{{ status_labels[status][0] }}</span>
         {% if row.published_at %}<span class="small muted">發布 {{ row.published_at|taipei_time("%Y-%m-%d %H:%M") }}</span>{% endif %}
         {% if row.withdrawn_at %}<span class="small muted">下架 {{ row.withdrawn_at|taipei_time("%Y-%m-%d %H:%M") }}</span>{% endif %}
         {% if status == "draft" %}<a class="button button--small" href="{{ url_for(ep.edit, announcement_id=row.id) }}">編輯與發布</a>{% endif %}
+        {# 12-28 大測試 F-21：已發布、已下架的公告可以點開看全文與對象（唯讀） #}
+        {% if status != "draft" %}<a class="button button--small button--quiet" href="{{ url_for(ep.edit, announcement_id=row.id) }}" data-view-announcement>查看內容</a>{% endif %}
         {% if status == "published" %}
-        <form method="post" action="{{ url_for(ep.withdraw, announcement_id=row.id) }}" style="display:inline">
+        <form method="post" action="{{ url_for(ep.withdraw, announcement_id=row.id) }}" style="display:inline" data-confirm="確定要下架「{{ row.title }}」嗎？下架後學生和老師就看不到，也不能再發布。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button button--small button--quiet" type="submit">下架</button>
         </form>
@@ -38,7 +51,7 @@
       </li>
       {% endfor %}
     </ul>
-    {% else %}<p class="muted small">沒有。</p>{% endif %}
+    {% else %}<p class="muted small" data-no-tip data-empty-status="{{ status }}">{{ {"draft": "還沒有草稿。", "published": "還沒有已發布的公告。", "withdrawn": "還沒有下架的公告。"}[status] }}</p>{% endif %}
   </section>
   {% endfor %}
 </section>

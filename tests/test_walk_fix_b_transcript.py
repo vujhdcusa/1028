@@ -67,7 +67,12 @@ def test_workbench_grid_is_centered_and_limited_on_wide_screens():
 
 # ---- R8 首頁待確認可點、頁名一致、筆數註明 ----
 def test_home_pending_is_a_link_and_agent_page_named_like_menu(tmp_path):
+    from app.models import Portfolio
     client = _client(tmp_path)
+    with client.application.app_context():  # 12-28 E-11：0 筆時首頁不顯示「待確認」，所以先放一筆草稿
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(Portfolio(student_id=student.id, title="合成草稿", category="service", school_year=1))
+        db.session.commit()
     html = client.get("/student/dashboard").get_data(as_text=True)
     assert "待處理" not in html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
     stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
@@ -144,10 +149,11 @@ def _desk_summary(html):
 
 
 def test_c1_desk_note_only_for_real_cases(tmp_path):
+    # 12-01 使用者：括號裡的計算說明太技術，清單標題只留張數
     html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
     note = _desk_summary(html)
-    assert "所有年級的成績合成一張歷年成績" in note   # 兩個年級的成績確實合成一張
-    assert "最多放" not in note                       # 沒超過 24 張就不說
+    assert "合成一張歷年成績" not in note and "（" not in note
+    assert "desk__more" not in html                   # 沒超過 24 張就不說
 
 
 def test_c1_desk_note_mentions_limit_when_over_24(tmp_path):
@@ -159,14 +165,16 @@ def test_c1_desk_note_mentions_limit_when_over_24(tmp_path):
         for n in range(26):
             db.session.add(Portfolio(student_id=student.id, title=f"活動{n}", category="activity", school_year=4))
         db.session.commit()
-    note = _desk_summary(client.get("/student/dashboard").get_data(as_text=True))
-    assert "桌上最多放 24 張最新的" in note
+    html = client.get("/student/dashboard").get_data(as_text=True)
+    assert "桌上放最新的 24 張" in html.split('class="small muted desk__more"', 1)[1].split("</p>", 1)[0]
 
 
-def test_c2_pending_note_points_returned_reviews_to_targets_page(tmp_path):
+# 62ff4b16 把目標校系與備審資料拆兩項後，退回的備審改到「備審資料」頁看
+def test_c2_pending_note_points_returned_reviews_to_workbench(tmp_path):
     html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
-    stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
-    assert "被導師退回的備審請到" in stats and "/student/targets" in stats
+    # 12-01 使用者：統計列只留數字，說明移到下一句小字（會收進「?」）
+    note = html.split('today__note"', 1)[1].split("</p>", 1)[0]
+    assert "被導師退回的備審請到" in note and "/student/workbench" in note
 
 
 # ---- C5：路線圖平板寬度不被切 ----

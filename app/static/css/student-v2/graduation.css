@@ -1561,12 +1561,14 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
   font-size: var(--fs-sm); font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
 .gb-brick__state { font-size: var(--fs-sm); font-weight: 800; color: var(--c); }
 
-.gb-brick--done { --c: var(--accent); --fill: var(--accent); }
+.gb-brick--done { --c: var(--accent); --fill: var(--accent); background: color-mix(in srgb, var(--accent) 82%, var(--card, var(--surface))); } /* 12-13：底色先鋪好，進度色還沒長滿時白字也看得到 */
 .gb-brick--done .gb-fill { border-radius: 6px; }
 .gb-brick--done, .gb-brick--done .gb-brick__name, .gb-brick--done .gb-brick__big small, .gb-brick--done .gb-brick__state { color: var(--on); }
 .gb-brick--done::before { background: var(--accent); box-shadow: 34px 0 0 var(--accent); }
 .gb-row--mid .gb-brick--done::before, .gb-row--base .gb-brick--done::before { box-shadow: 34px 0 0 var(--accent), 68px 0 0 var(--accent); }
 .gb-brick--gap { --c: var(--danger, #b4453a); --fill: color-mix(in srgb, var(--danger, #b4453a) 22%, transparent); }
+/* 12-28 大測試 E-15：還沒達成的積木，「還差 N」的字壓在進度填滿區上對比只有 3.8（深色 3.9），字色往墨色靠（淺色 5.4、深色 4.8）；邊框與凸點顏色不動 */
+.gb-brick:not(.gb-brick--done):not(.gb-brick--wait) .gb-brick__state { color: color-mix(in srgb, var(--c) 60%, var(--ink)); }
 .gb-brick--wait { --c: var(--soft); border-style: dashed; }
 .gb-brick--wait .gb-fill { width: 100%; border-radius: 6px;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--soft) 16%, transparent) 0 6px, transparent 6px 13px); }
@@ -1663,3 +1665,35 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
   .gb-brick, .gb-fill { transition: none; }
   .gb-wall.is-waiting .gb-brick { translate: none; opacity: 1; }
 }
+
+/* 12-01 畢業門檻統計圖（partials/graduation_chart.html）：總學分圓餅＋必修、選修、證照橫條＋一句判斷 */
+.gchart { margin: 1rem 0; padding: 1rem 1.1rem; border: 1px solid var(--line, #d6cdbb); border-radius: 14px; background: transparent; }
+.gchart__title { margin: 0 0 .6rem; font-size: 1.15rem; }
+.gchart__body { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; }
+.gchart__pie { margin: 0; flex: none; }
+.gchart__pie svg { display: block; width: 8.5rem; height: 8.5rem; }
+.gchart__ring { fill: none; stroke: rgba(128, 138, 148, .28); stroke-width: 6; }
+.gchart__done { fill: none; stroke: var(--ok, #1f8a7a); stroke-width: 6; stroke-linecap: round; }
+.gchart__num { font-size: 7.5px; font-weight: 700; fill: var(--ink, #1c2230); }
+.gchart__cap { font-size: 3px; fill: var(--muted, #6a6f78); }
+.gchart__bars { flex: 1 1 16rem; min-width: 0; display: grid; gap: .55rem; }
+.gchart__row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
+.gchart__label { font-weight: 700; }
+.gchart__bar { position: relative; display: block; height: .95rem; background: rgba(128, 138, 148, .28); border-radius: 999px; overflow: hidden; }
+.gchart__fill { position: absolute; inset: 0 auto 0 0; background: #e3a72f; border-radius: 999px; }
+.gchart__fill--met { background: var(--ok, #1f8a7a); }
+.gchart__value { font-size: .92rem; white-space: nowrap; }
+.gchart__value small { margin-left: .4rem; color: color-mix(in srgb, var(--danger, #c2412d) 75%, var(--ink)); /* 12-24：淺色對比 4.3 → 4.5 以上 */ font-weight: 700; }
+.gchart__say { margin: .8rem 0 0; font-size: 1.02rem; line-height: 1.7; }
+/* 12-01 改成折線圖：實線＝累積學分、虛線＝照進度該有的學分 */
+.gchart__line { flex: 1 1 18rem; min-width: 0; margin: 0; }
+.gchart__line svg { display: block; width: 100%; height: auto; max-height: 13rem; }
+.gchart__gridline { stroke: rgba(128, 138, 148, .3); stroke-width: .6; }
+.gchart__axis { font-size: 8px; fill: var(--muted, #6a6f78); }
+.gchart__pace { fill: none; stroke: rgba(128, 138, 148, .8); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.gchart__path { fill: none; stroke: #3b6fd1; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.gchart__pt { fill: #3b6fd1; }
+.gchart__ptlabel { font-size: 9px; font-weight: 700; fill: #3b6fd1; }
+.gchart__key { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .3rem; font-size: .85rem; }
+.gchart__swatch { display: inline-block; width: 1.1rem; height: 0; margin-right: .35rem; vertical-align: middle; border-top: 3px solid #3b6fd1; }
+.gchart__swatch--pace { border-top: 2px dashed rgba(128, 138, 148, .9); }

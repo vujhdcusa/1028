@@ -1,3 +1,12 @@
+{# 功能 S-46 升學路線比較｜畫面
+   誰會看到：學生
+   網址：/student/pathways
+   程式在：app/routes/student.py 的 pathways()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 顯示二技、插大、四技路線比較，依學生選的情境調整提示。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -10,7 +19,7 @@
 {% block content %}
 {{ page_band("升學路線比較") }}
 <div class="page page--banded pathways">
-  <p class="muted mb-1">五專畢業後常見三條路：二技、插大（轉學考）、考統測進四技。先選你現在的狀況，看哪條路現在能走。</p>
+  <p class="muted mb-1">先選你現在的狀況，看哪條路現在能走。</p>
 
   <fieldset class="pathways__status" data-pathway-status data-tour="選擇目前身分，查看各路線的資格。" data-tour-order="1">
     <legend>我現在是</legend>
@@ -26,11 +35,14 @@
         <h2>{{ path.title }}</h2>
         <p class="pathway-card__verdict" data-verdict aria-live="polite"></p>
       </header>
+      {# 12-01 減字：資格與考法全文收起來，點開才看 #}
+      <details class="pathway-card__more"><summary>看資格與考法</summary>
       <dl class="pathway-card__facts">
         {% for label, text in path.facts %}
         <div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>
         {% endfor %}
       </dl>
+      </details>
       {% if path.dates %}
       <ul class="pathway-card__dates">
         {% for label, day in path.dates %}
@@ -39,13 +51,13 @@
       </ul>
       {% endif %}
       {% if path.warning %}<p class="alert" role="note">{{ path.warning }}</p>{% endif %}
-      <p class="small muted">出處：{% for name, url in path.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}（查詢日期 {{ checked_on }}）</p>
+      <p class="small muted pathway-card__sources">出處：{% for name, url in path.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}（查詢日期 {{ checked_on }}）</p>
       {% if path.link %}<div class="record-card__actions"><a class="button button--small" href="{{ path.link[1] }}"{% if path.link[1].startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ path.link[0] }}</a></div>{% endif %}
     </article>
     {% endfor %}
   </div>
 
-  <p class="small muted mt-1">本頁只整理官方規定的重點，日期與考科以當年度簡章為準；招生資料每年會改，報名前請再看一次簡章。</p>
+  <p class="small muted mt-1">日期與考科以當年度簡章為準。</p>
 </div>
 <script>
 (function () {

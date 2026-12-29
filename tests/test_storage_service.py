@@ -259,3 +259,39 @@ def test_drive_location_rejects_bad_file_id(tmp_path):
             storage_service.read_bytes("drive:../../etc/passwd")
         with pytest.raises(StorageUnavailable):
             storage_service.read_bytes("drive:abc/../../x.pdf")
+
+
+def test_drive_connection_survives_a_restart(tmp_path):
+    """使用者 2026-12-14 決定：網站重開後不用請管理員重新連 Google。更新權杖加密後存檔，重開時讀回來。"""
+    kept = tmp_path / "google_storage_token"
+    first = storage_service.TokenHolder(keep_path=kept, secret="key-1")
+    first.set({"access_token": "tok-1", "expires_in": 3600, "refresh_token": "refresh-1"})
+    assert b"refresh-1" not in kept.read_bytes()          # 檔案裡不是明碼
+
+    class Client:
+        def refresh(self, refresh_token):
+            assert refresh_token == "refresh-1"
+            return {"access_token": "tok-2", "expires_in": 3600}
+
+    again = storage_service.TokenHolder(keep_path=kept, secret="key-1")      # 等於網站重開
+    assert again.connected
+    assert again.access_token(Client()) == "tok-2"
+    assert storage_service.TokenHolder(keep_path=kept, secret="key-1").connected      # 換新存取權杖後檔案還在
+
+
+def test_disconnect_or_wrong_key_does_not_bring_the_connection_back(tmp_path):
+    kept = tmp_path / "google_storage_token"
+    holder = storage_service.TokenHolder(keep_path=kept, secret="key-1")
+    holder.set({"access_token": "tok-1", "expires_in": 3600, "refresh_token": "refresh-1"})
+    assert not storage_service.TokenHolder(keep_path=kept, secret="other-key").connected      # 金鑰換了就當沒連過
+    holder.clear()                                         # 管理員按中斷連線
+    assert not kept.exists()
+    assert not storage_service.TokenHolder(keep_path=kept, secret="key-1").connected
+
+
+def test_tests_never_write_the_token_file(tmp_path):
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
+    holder = storage_service.token_holder(app)
+    holder.set({"access_token": "tok-1", "expires_in": 3600, "refresh_token": "refresh-1"})
+    assert not (Path(app.instance_path) / "google_storage_token").exists() or holder._keep is None
+    assert holder._keep is None

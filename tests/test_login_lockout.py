@@ -5,7 +5,7 @@ import pytest
 
 from app.extensions import db
 from app.models import AuditLog, User
-from tests.test_login_portals import logged_in_role, make_app, post_login
+from tests.test_login_portals import logged_in_role, make_app, outside, post_login
 
 pytestmark = pytest.mark.real_login_routes
 
@@ -23,7 +23,7 @@ def age_failures(app):
 @pytest.mark.parametrize("path,username", PAGES)
 def test_each_login_page_locks_after_five_wrong_passwords(path, username):
     app = make_app(ADMIN_TWO_FACTOR_REQUIRED=False)
-    client = app.test_client()
+    client = outside(app.test_client())
     for left in (4, 3, 2, 1):
         response = post_login(client, path, username, "wrong")
         assert response.status_code == 401
@@ -31,7 +31,7 @@ def test_each_login_page_locks_after_five_wrong_passwords(path, username):
     fifth = post_login(client, path, username, "wrong")
     assert fifth.status_code == 429 and "15 分鐘後再試" in fifth.get_data(as_text=True)
     # 清 Cookie（換一個新的瀏覽器）也一樣鎖著，密碼對了也不行
-    fresh = app.test_client()
+    fresh = outside(app.test_client())
     assert post_login(fresh, path, username).status_code == 429
     with app.app_context():
         assert logged_in_role(fresh) is None
@@ -57,11 +57,11 @@ def test_student_and_staff_pages_never_lock(path, username):
 
 def test_success_resets_the_count():
     app = make_app(ADMIN_TWO_FACTOR_REQUIRED=False)
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(4):
         post_login(client, "/admin/login", "admin", "wrong")
     post_login(client, "/admin/login", "admin")
-    response = post_login(app.test_client(), "/admin/login", "admin", "wrong")
+    response = post_login(outside(app.test_client()), "/admin/login", "admin", "wrong")
     assert response.status_code == 401 and "還可以再試 4 次" in response.get_data(as_text=True)
 
 

@@ -115,9 +115,9 @@ def test_other_category_404(tmp_path):
 
 
 def test_other_student_forbidden(tmp_path):
-    # 共用的 owned_portfolio 對別人的經歷回 403
+    # 共用的 owned_portfolio 對別人的經歷回 404（12-28 大測試 S-14：和不存在的一樣，以前是 403）
     app, _, pid, _ = setup(tmp_path)
-    assert login(app, "other_syn").get(f"/student/portfolio/{pid}/summarize").status_code == 403
+    assert login(app, "other_syn").get(f"/student/portfolio/{pid}/summarize").status_code == 404
 
 
 def test_corrupt_pptx_shows_message(tmp_path, fake_ai):

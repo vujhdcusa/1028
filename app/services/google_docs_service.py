@@ -33,27 +33,35 @@ class GoogleDocsError(Exception):
     """Google 這一步沒成功；訊息給開發者看，畫面上用固定的中文提示。"""
 
 
+# 功能 S-09、S-10｜共用程式
 class GoogleDocsUnavailable(GoogleDocsError):
     """Google 暫時無法使用（逾時、5xx、回傳格式不對）。"""
 
 
+# 功能 S-09、S-10｜共用程式
 class GoogleDocsAuthExpired(GoogleDocsError):
     """授權過期或被撤銷（401／403），要重新登入 Google。"""
 
 
+# 功能 S-09、S-10｜共用程式
 class GoogleDocsNotFound(GoogleDocsUnavailable):
     """Google 找不到這個檔案或資料夾（404），例如學生把它永久刪除了。"""
 
 
+# Google 文件功能的金鑰是否設定好
+# 功能 S-09｜共用程式
 def configured(config):
     return all(config.get(key) for key in
                ("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_OAUTH_REDIRECT_URI"))
 
 
+# 產生 Google 授權用的隨機驗證字串（防偽造）
+# 功能 S-09｜共用程式
 def new_state():
     return secrets.token_urlsafe(24)
 
 
+# 功能 S-09｜共用程式
 def authorization_url(config, state):
     """授權碼流程第一步。access_type=online：不要更新權杖，過期就重新授權。"""
     return AUTH_URL + "?" + urlencode({
@@ -68,6 +76,8 @@ def authorization_url(config, state):
     })
 
 
+# 產生 Google 文件的編輯網址
+# 功能 S-09、S-10｜共用程式
 def doc_link(file_id):
     if not _FILE_ID_RE.fullmatch(file_id or ""):
         raise GoogleDocsUnavailable("Google 回傳的文件 ID 格式不對")
@@ -76,6 +86,7 @@ def doc_link(file_id):
 
 # ---------- 權杖：只放伺服器記憶體 ----------
 
+# 功能 S-09、S-10｜共用程式
 class TokenStore:
     """伺服器記憶體裡的權杖表：編號 → (使用者 id, 權杖, 到期時間)。cookie 只存編號。"""
 
@@ -109,12 +120,16 @@ class TokenStore:
             self._items.pop(ref, None)
 
 
+# 保存 Google 文件授權權杖的地方
+# 功能 S-09、S-10｜共用程式
 def token_store(app):
     return app.extensions.setdefault("google_docs_tokens", TokenStore())
 
 
 # ---------- 文件內容：草稿 ⇄ 純文字 ----------
 
+# 把自傳草稿整理成要送到 Google 文件的文字
+# 功能 S-09、S-10｜共用程式
 def document_text(program_label, version, paragraphs):
     # 每行之間空一行：Markdown 會把相鄰的行併成同一段（11-02 實測說明文字擠成一大段）
     lines = [
@@ -137,6 +152,7 @@ def document_text(program_label, version, paragraphs):
     return "\n".join(lines)
 
 
+# 功能 S-09｜共用程式
 def parse_document_text(text):
     """把匯出的純文字拆回段落；第一個「## 」之前的說明文字不要。"""
     text = (text or "").replace("﻿", "").replace("\r\n", "\n").replace("\r", "\n")
@@ -158,6 +174,7 @@ def parse_document_text(text):
             for p in paragraphs]
 
 
+# 功能 S-09｜共用程式
 def check_sources(paragraphs, facts):
     """沿用自傳的 evidence 檢查：來源編號必須是這份草稿的事實清單裡有、而且有 evidence_id 的；其他標成不存在。"""
     known = {fact["id"] for fact in facts if fact.get("evidence_id")}
@@ -174,6 +191,7 @@ def check_sources(paragraphs, facts):
 
 # ---------- 真的 Google（只在正式執行時用；測試一律換成替身） ----------
 
+# 功能 S-09、S-10｜共用程式
 class HttpGoogleDocsClient:
     """用標準函式庫呼叫 Google OAuth 與 Drive v3；權杖只在每次呼叫時放進標頭。"""
 
@@ -237,6 +255,23 @@ class HttpGoogleDocsClient:
         doc_link(file_id)
         return file_id
 
+    def upload_file(self, access_token, name, data, mime_type, folder_id=None):
+        """把一個檔案原樣放進學生自己的雲端硬碟（不轉成 Google 文件，學校的表格版面才不會跑掉）。"""
+        boundary = "package-" + uuid.uuid4().hex
+        metadata = {"name": name}
+        if folder_id:
+            metadata["parents"] = [folder_id]
+        body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+                f"{json.dumps(metadata, ensure_ascii=False)}\r\n--{boundary}\r\nContent-Type: {mime_type}\r\n\r\n").encode()
+        body += data + f"\r\n--{boundary}--\r\n".encode()
+        payload = self._json(Request(
+            "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", data=body, method="POST",
+            headers=self._auth(access_token, f"multipart/related; boundary={boundary}")))
+        file_id = payload.get("id")
+        if not _FILE_ID_RE.fullmatch(file_id or ""):
+            raise GoogleDocsUnavailable("Google 回傳的檔案 ID 格式不對")
+        return file_id
+
     def export_text(self, access_token, file_id):
         doc_link(file_id)
         url = (f"https://www.googleapis.com/drive/v3/files/{quote(file_id, safe='')}/export?"
@@ -273,6 +308,7 @@ class HttpGoogleDocsClient:
         return payload
 
 
+# 功能 S-09、S-10｜共用程式
 def client_for(app):
     """測試在設定裡放 GOOGLE_DOCS_CLIENT 替身；沒有就用真的 HTTP 用戶端。"""
     return app.config.get("GOOGLE_DOCS_CLIENT") or HttpGoogleDocsClient(app.config)

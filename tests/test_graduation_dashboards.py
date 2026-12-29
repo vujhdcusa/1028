@@ -199,9 +199,10 @@ def test_teacher_split_pages_open_filter_and_guard_roles(tmp_path):
         assert heading in html
         for other in pages:   # 每一頁的導覽列都有四個入口
             assert f'href="{other}"' in html, (path, other)
-    # 不是自己負責的班級：400；一進來就只看待確認：勾選框預設勾起
-    assert teacher.get("/teacher/roster?class_name=不存在的班").status_code == 400
-    assert teacher.get("/teacher/graduation?class_name=不存在的班").status_code == 400
+    # 不是自己負責的班級：12-02 第二輪（N7）改成忽略篩選、顯示全部並說明（原本 400）；一進來就只看待確認：勾選框預設勾起
+    for path in ("/teacher/roster?class_name=不存在的班", "/teacher/graduation?class_name=不存在的班"):
+        response = teacher.get(path)
+        assert response.status_code == 200 and "找不到這個班級" in response.get_data(as_text=True), path
     assert 'id="roster-filter-pending" checked' in teacher.get("/teacher/roster?pending=1").get_data(as_text=True)
     assert 'id="roster-filter-pending" checked' not in teacher.get("/teacher/roster").get_data(as_text=True)
     # 學生不能進導師的頁面
@@ -274,3 +275,13 @@ def test_staff_dashboard_has_no_graduation_cases(tmp_path):
     assert number not in html and "畢業缺口" not in html and "recheck" not in html
     admin = as_user(app, "adm").get("/admin/settings").get_data(as_text=True)
     assert "/admin/graduation/recheck" in admin and "data-grad-recheck" in admin
+
+
+def test_dashboard_priority_heading_counts_students_not_cases(tmp_path):
+    """12-24 回報：標題寫「學生（N）」，要數人，不是數案件；並分開寫缺口與待確認。"""
+    import re
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/dashboard").get_data(as_text=True)
+    found = re.search(r"需要優先關心的學生（(\d+)）</h2><p>有缺口 (\d+) 位、資料待確認 (\d+) 位", html)
+    assert found and int(found.group(1)) <= int(found.group(2)) + int(found.group(3)) + 1

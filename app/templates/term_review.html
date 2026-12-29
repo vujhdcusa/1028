@@ -1,3 +1,12 @@
+{# 功能 F-28 學期回顧（科辦）、T-23 學期回顧｜畫面
+   誰會看到：導師、科辦（科主任、副主任、科助）
+   網址：/teacher/term-review、/staff/term-review
+   程式在：app/routes/term_review.py 的 teacher_page()、app/routes/term_review.py 的 chief_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 學期回顧草稿：導師看自己班、科主任看全科。只顯示彙總人數，不出現任何學生姓名或學號。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -11,7 +20,8 @@
   <header class="work-heading" data-tour="期末按右上角按鈕，產生本學期回顧草稿。" data-tour-order="1">
     <div><h1>學期回顧</h1>
       <p>範圍：{{ scope.label }}（{{ scope.students|length }} 位在學學生）。草稿只用彙總人數產生；每條建議要你選負責人與期限、按「確認成立」才生效。</p></div>
-    <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
+    {# 12-28 走查 T-08：本學期已有草稿時改成「重新產生」，先問過才再產生一份（舊的照規定保留在「過去的回顧」） #}
+    <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if current_draft %}<input type="hidden" name="regenerate" value="1"><button class="button button--line" type="submit" data-term-generate data-term-regenerate data-confirm="本學期已經有一份回顧草稿。要用現在的數字再產生一份新的嗎？舊的會留在「過去的回顧」。">重新產生本學期回顧草稿</button>{% else %}<button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button>{% endif %}</form>
   </header>
 
   {% if not review %}
@@ -76,7 +86,7 @@
             <select name="owner_id" required><option value="">請選負責人</option>
               {% for o in owners %}<option value="{{ o.id }}"{% if o.id == user.id %} selected{% endif %}>{{ o.display_name or o.username }}{% if o.job_title %}（{{ o.job_title }}）{% elif o.role == "teacher" %}（導師）{% elif o.role == "admin" %}（管理員）{% endif %}</option>{% endfor %}
             </select></label>
-          <label>期限<input type="date" name="due" required></label>
+          <label>期限<input type="date" name="due" required min="{{ date_today }}" max="{{ date_max }}"></label>
           <div class="tr-sug__buttons">
             <button class="button" type="submit" name="action" value="confirm">確認成立</button>
             <button class="button button--quiet" type="submit" name="action" value="reject" formnovalidate>不採用</button>

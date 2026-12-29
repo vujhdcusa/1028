@@ -1,3 +1,12 @@
+{# 功能 A-11 AI 設定｜畫面
+   誰會看到：系統管理員
+   網址：/admin/ai
+   程式在：app/routes/admin.py 的 ai_settings_page()、app/routes/admin.py 的 ai_settings_check()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員查看與調整 AI 功能設定的畫面。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -8,6 +17,14 @@
 {% block navigation %}{{ masthead(user, "AI 設定") }}{% endblock %}
 
 {% block content %}
+<style>
+  /* 12-01 走查：手機、平板的「啟用」核取方塊只有 13px、文字連結 19px → 核取方塊外加 44px 點擊框；連結上下加點擊範圍，不放大字 */
+  @media (max-width: 1023.98px) {
+    .ai-enable { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+    [data-ai-settings] .ai-enable input[type="checkbox"] { width: 20px; height: 44px; margin: 0; }
+    [data-ai-settings] .small a, [data-ai-runs-link] { padding-block: 13px; }
+  }
+</style>
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
     <div><h1>AI 設定</h1><p>選要用哪幾家 AI、用哪個模型、誰先誰後。系統照順序呼叫，前一家額度用完或連不上，就自動換下一家。</p></div>
@@ -34,7 +51,7 @@
         <tbody>
           {% for p in providers %}
           <tr>
-            <td><input type="checkbox" name="enabled_{{ p.name }}" value="1" aria-label="啟用 {{ p.label }}"{% if p.enabled %} checked{% endif %}></td>
+            <td><label class="ai-enable"><input type="checkbox" name="enabled_{{ p.name }}" value="1" aria-label="啟用 {{ p.label }}"{% if p.enabled %} checked{% endif %}></label></td>
             <td><input type="number" name="order_{{ p.name }}" value="{{ loop.index }}" min="1" max="9" style="width:4rem" aria-label="{{ p.label }} 的順序"></td>
             <td><b>{{ p.label }}</b></td>
             <td data-model-readonly><span class="mono">{{ p.model }}</span></td>
@@ -45,7 +62,7 @@
       </table>
     </div>
     <p class="small" data-model-link>要換模型，請到 <a href="{{ url_for('admin.ai_models_page') }}">AI 模型設定</a>（模型獨立成一頁，這裡只顯示目前用的）。</p>
-    <p class="small muted">本機 Ollama 不連外網；模型要填已下載的名稱（例如 <span class="mono">qwen2.5-coder:7b</span>）。本機小模型讀長篇簡章不準，建議放在最後當備援。OpenAI 欄也可以接 DeepSeek、Groq 等相容服務，網址在 .env 的 OPENAI_BASE_URL。</p>
+    <p class="small muted">本機 Ollama 不連外網；模型要填已下載的名稱（例如 <span class="mono">qwen3.5:9b</span>）。本機小模型讀長篇簡章不準，建議放在最後當備援。OpenAI 欄也可以接 DeepSeek、Groq 等相容服務，網址在 .env 的 OPENAI_BASE_URL。</p>
     <div><button class="button" type="submit">儲存</button></div>
   </form>
   {# 11-30 使用者：報告當天切到 Gemini 後要能確認真的切過去，又不要浪費額度 → 只查模型資訊，不產生內容 #}

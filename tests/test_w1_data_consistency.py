@@ -197,7 +197,10 @@ def test_confirm_with_autobiography_still_works_and_teacher_page_explains(world)
         w_id = w.id
     page = login(world, "tea").get(f"/teacher/students/{w_id}").get_data(as_text=True)
     assert "學生還沒有自傳" in page
-    assert re.search(r'value="confirmed"[^>]*disabled', page)
+    # 2026-11-30 導師頁改版：不能確認時不顯示「確認」，只留「請學生修改」一個動作
+    form = page.split("data-tsd-decision", 1)[1].split("</form>", 1)[0]
+    assert 'value="confirmed"' not in form
+    assert 'name="decision" value="needs_revision"' in form and "請學生修改" in form
 
 
 def test_chief_page_no_longer_says_passed(world):

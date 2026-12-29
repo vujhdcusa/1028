@@ -35,12 +35,14 @@ MAP_FOLDER_OF = {"project": "activity", "internship": "activity", "coursework": 
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
 
 
+# 很多功能都會用到（共 79 個功能），改這裡會影響全站，改之前先跑完整測試
 def academic_year_of(day):
     """民國學年度：每年 8 月 1 日開始新學年。"""
     year = day.year - 1911
     return year if day.month >= 8 else year - 1
 
 
+# 很多功能都會用到（共 40 個功能），改這裡會影響全站，改之前先跑完整測試
 def grade_for(school_year, admission_year):
     """把年級或民國學年度換算成 1～5 年級；無法判斷時回傳 None。"""
     if school_year is None:
@@ -53,6 +55,8 @@ def grade_for(school_year, admission_year):
     return grade if 1 <= grade <= 5 else None
 
 
+# 依入學年度算出目前是幾年級
+# 很多功能都會用到（共 59 個功能），改這裡會影響全站，改之前先跑完整測試
 def current_grade(admission_year, today=None):
     if admission_year is None:
         return None
@@ -64,6 +68,9 @@ def _empty_categories():
     return {key: [] for key in CATEGORY_KEYS}
 
 
+# 整理學生每學期的歷程（成績、活動、證照、獎懲）
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 很多功能都會用到（共 31 個功能），改這裡會影響全站，改之前先跑完整測試
 def build_journey(student, today=None, *, include_evidence=False):
     profile = student.student_profile
     admission_year = profile.admission_year if profile else None
@@ -118,16 +125,19 @@ def build_journey(student, today=None, *, include_evidence=False):
             ] if include_evidence else [],
         })
 
+    def counted(items):  # 姓名不符、還在等導師確認的看得到，但不算「已經有了」
+        return sum(item.get("confirmation_status") != "awaiting_teacher" for item in items)
+
     totals = {key: 0 for key in CATEGORY_KEYS}
     years = []
     for grade, categories in folders.items():
         count = 0
         for key, items in categories.items():
-            totals[key] += len(items)
+            totals[key] += counted(items)
             count += len(items)
         years.append({"grade": grade, "label": GRADE_LABELS[grade], "categories": categories, "count": count})
     for key, items in unsorted.items():
-        totals[key] += len(items)
+        totals[key] += counted(items)
         unsorted_count += len(items)
 
     return {

@@ -2,8 +2,13 @@ import re
 
 from app.demo import create_local_demo_app
 from app.extensions import db
-from app.models import AdmissionProgram, StudentTarget, SystemSetting, User
-from app.services.e_certificate_switch import KEY
+from app.models import AdmissionProgram, StudentTarget, User
+
+
+def _login(client, username):
+    """先開登入頁拿驗證權杖再登入（12-22：沒帶權杖的登入會被擋，本機展示站不是測試模式）。"""
+    token = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/login").get_data(as_text=True)).group(1)
+    return client.post("/login", data={"csrf_token": token, "username": username, "password": "demo2026"})
 
 
 def test_local_demo_app_uses_isolated_synthetic_data_and_demo_ocr():
@@ -44,39 +49,35 @@ def test_local_demo_student_can_generate_autobiography_right_away():
         assert StudentTarget.query.filter_by(student_id=student.id).count() == 1
 
 
-def test_local_demo_staff_dashboard_shows_seeded_certificate_when_enabled():
+def test_local_demo_staff_dashboard_has_no_certificate_or_student_records():
+    # 12-27 電子獎狀整個拿掉：示範資料不再種待核准獎狀，科辦首頁不列獎狀；送件（備審）2026-10-10 起科辦不看
+    from app.models import AwardCertificate
+
     app = create_local_demo_app()
     client = app.test_client()
-    client.post("/login", data={"username": "staff_demo", "password": "demo2026"})
-    with app.app_context():  # 11-30 起程式預設開啟；先存成關閉，測關閉時看不到
-        db.session.add(SystemSetting(key=KEY, value="0"))
-        db.session.commit()
+    _login(client, "staff_demo")
 
-    closed_dashboard = client.get("/staff/dashboard").get_data(as_text=True)
-    assert "件電子獎狀待核准" not in closed_dashboard and "【測試】服務4" not in closed_dashboard
-    with app.app_context():
-        SystemSetting.query.filter_by(key=KEY).one().value = "1"
-        db.session.commit()
+    response = client.get("/staff/dashboard")
+    dashboard = response.get_data(as_text=True)
 
-    dashboard = client.get("/staff/dashboard").get_data(as_text=True)
-    certificates = client.get("/staff/certificates").get_data(as_text=True)
-
-    # 11-08：科辦首頁直接列出待核准的電子獎狀；送件（備審）2026-10-10 起科辦不看
-    assert "【測試】服務4" in dashboard and "/staff/certificates/" in dashboard
+    assert response.status_code == 200
+    assert "電子獎狀" not in dashboard and "/staff/certificates" not in dashboard
+    assert "【測試】服務4" not in dashboard
     assert "【測試】競賽5" not in dashboard and "【測試】活動5" not in dashboard
-    assert "【測試】服務4" in certificates
-    assert "目前沒有待核准的申請" not in certificates
+    assert client.get("/staff/certificates").status_code == 404
+    with app.app_context():
+        assert AwardCertificate.query.count() == 0
 
 
 def test_local_demo_has_no_synthetic_forms_and_points_to_paper_copies():
     # 2026-11-13 使用者決定：展示資料不放合成表單；表單由科辦從學校網站抓，沒有的請學生到科辦拿紙本
     app = create_local_demo_app()
     student = app.test_client()
-    student.post("/login", data={"username": "student_demo", "password": "demo2026"})
+    _login(student, "student_demo")
     page = student.get("/forms").get_data(as_text=True)
     assert "學生請假單" not in page and "請到科辦拿紙本填寫" in page
     staff = app.test_client()
-    staff.post("/login", data={"username": "staff_demo", "password": "demo2026"})
+    _login(staff, "staff_demo")
     assert "從學校網站更新表單" in staff.get("/staff/forms").get_data(as_text=True)
 
 

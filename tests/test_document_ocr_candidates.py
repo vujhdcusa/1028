@@ -294,3 +294,69 @@ def test_create_app_passes_configured_model_tier(tmp_path):
                       "OCR_MODEL_TIER": "mobile"})
 
     assert app.config["OCR_ENGINE"].tier == "mobile"
+
+
+def test_wrong_slot_is_rejected_after_ocr(tmp_path):
+    """12-01 使用者：成績單那一格可以上傳證照、證照那一格也可以上傳成績單，要擋下。（合成資料）"""
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    certificate_text = "技術士證 電腦軟體應用 丙級 證號：000000 發證日期：2026-09-01 合格"
+    transcript_text = "學年度 學期 科目 學分 成績\n" + SYNTHETIC_TRANSCRIPT_TEXT + "\n課程：模擬會計 學分：2 分數：80"
+    with pytest.raises(RuntimeError, match="看起來是證照"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(certificate_text))
+    with pytest.raises(RuntimeError, match="看起來是成績單"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(transcript_text))
+    # 放對格照常
+    assert analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(transcript_text))["courses"]
+    assert analyze_document("credential", image_path, "offline_ocr",
+                            ocr_engine=FakeOcrEngine(SYNTHETIC_CREDENTIAL_TEXT))["credentials"]
+
+
+def test_unrelated_photo_is_rejected_after_ocr(tmp_path):
+    """12-01 排練：老師把健保卡傳到成績單那一格，系統沒有說「這不是成績單」。（合成文字，不是真的證件）"""
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    health_card = "全民健康保險 健保卡 姓名 測試資料 出生年月日"
+    random_photo = "社團迎新活動 歡迎光臨 十二月"
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(health_card))
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(health_card))
+    with pytest.raises(RuntimeError, match="看起來不是成績單"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(random_photo))
+
+
+def test_id_card_with_issue_date_is_not_a_certificate(tmp_path):
+    """12-02 使用者回報：身分證傳到證照那一格被當成證照（身分證有「發證日期」）。（合成文字，不是真的證件）"""
+    from app.services.document_analysis_service import wrong_slot_message
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    id_front = "中華民國國民身分證 姓名 測試資料 出生年月日 民國 90 年 1 月 1 日 發證日期 民國 111 年 1 月 10 日（新北市）初發"
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(id_front))
+    id_back = "父 測試 母 測試 配偶 役別 出生地 臺北市 住址 測試路 1 號"
+    assert "身分證或健保卡" in wrong_slot_message("credential", {"raw_text": id_back})
+    # 技術士證上本來就印「身分證統一編號」「出生年月日」，不能因此擋掉
+    technician = "勞動部 技術士證 職類 電腦軟體應用 丙級 身分證統一編號 出生年月日 發證日期 證號 000000"
+    assert wrong_slot_message("credential", {"raw_text": technician}) is None
+
+
+def test_menu_lines_are_not_accepted_as_courses():
+    """12-13 開發機實測：菜單被讀成 3 門課（學分、成績、學期全空），成績單那一格沒有擋。"""
+    from app.services.document_analysis_service import wrong_slot_message
+    menu = {"raw_text": "本日菜單 牛肉麵 130元 水餃 70元 紅茶 25元",
+            "courses": [{"course_name": name, "credits": None, "score": None, "semester": None}
+                        for name in ("牛肉麵", "水餃", "紅茶")]}
+    assert "不是成績單" in wrong_slot_message("transcript", menu)
+
+    # 拍得很糊的真成績單：沒讀到任何關鍵字，但有一門讀得到學分，不能擋
+    blurry = {"raw_text": "最享全人教育", "courses": [{"course_name": "最享全人教育"}, {"course_name": "會計學", "credits": 0}]}
+    assert wrong_slot_message("transcript", blurry) is None
+
+
+def test_id_card_in_transcript_slot_is_never_sent_to_the_credential_slot(monkeypatch):
+    from app.services import document_analysis_service as service, ocr_pipeline
+    card = {"raw_text": "中華民國國民身分證 出生年月日 發證日期", "courses": [], "credentials": [{"credential_name": "x"}]}
+    monkeypatch.setattr(ocr_pipeline, "analyze", lambda *args: card)
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        service.analyze_document("transcript", "card.png", "rapidocr")

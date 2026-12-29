@@ -1,3 +1,12 @@
+{# 功能 S-15 上傳文件辨識中、S-23 上傳成績單或證照｜畫面
+   誰會看到：學生
+   網址：/student/learning-profile/documents/<int:document_id>/processing、/student/learning-profile/upload
+   程式在：app/routes/student.py 的 learning_profile_document_upload()、app/routes/student.py 的 learning_profile_upload_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/files.html" import upload_field with context %}
@@ -30,15 +39,29 @@
   .cred-form__row { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .75rem; padding: .55rem 1rem; margin: 0; }
   .cred-form__row + .cred-form__row { border-top: 1px solid var(--line); }
   .cred-form__row > span { font-weight: 700; color: var(--muted); }
-  .cred-form__row input, .cred-form__row select { width: 100%; min-height: 44px; margin: 0; }
+  .cred-form__row input, .cred-form__row select, .cred-form__row textarea { width: 100%; min-height: 44px; margin: 0; }
   .cred-form__label { margin: .6rem 1rem .2rem; font-weight: 700; border-top: 1px solid var(--line); padding-top: .7rem; }
   @media (max-width: 560px) { .cred-form__row { grid-template-columns: 1fr; gap: .3rem; } }
+  /* 12-02 使用者：「選擇多張證照上傳請做成這樣子（並排切換），不要放在捲軸底下」——單張／多張用頂端切換鈕，不用往下捲 */
+  .upload-switch { display: inline-flex; gap: .25rem; padding: .3rem; margin: 0 0 1rem; border-radius: 999px;
+    background: #2c2c2c; border: 1px solid #444; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .upload-switch button { border: 0; border-radius: 999px; padding: .55rem 1.25rem; min-height: 44px; font: inherit; font-weight: 700;
+    color: #fff; background: transparent; cursor: pointer; }
+  .upload-switch button[aria-selected="true"] { background: #737373; color: #fff; }  /* 灰底白字，對比 4.7:1（一般字標準 4.5:1） */
+  .upload-switch button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+  [data-upload-panel][hidden] { display: none; }
 </style>
 {% endif %}
 <div class="page narrow page--banded">
   {% if config.DOCUMENT_ANALYSIS_PROVIDER == "demo" %}<p class="notice mb-1">本機展示模式：上傳後會出現合成的 OCR 辨識結果，可修改後再確認；不會呼叫 Google 或外部 AI。</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-  <section class="sheet">
+  {% if document_type == "credential" %}
+  <div class="upload-switch" role="tablist" aria-label="上傳方式" data-upload-switch>
+    <button type="button" role="tab" id="tab-single" aria-controls="panel-single" aria-selected="{{ 'false' if batch else 'true' }}" data-upload-tab="single">單張</button>
+    <button type="button" role="tab" id="tab-batch" aria-controls="panel-batch" aria-selected="{{ 'true' if batch else 'false' }}" data-upload-tab="batch">一次多張</button>
+  </div>
+  {% endif %}
+  <section class="sheet" id="panel-single" role="tabpanel" aria-labelledby="tab-single" data-upload-panel="single"{% if document_type == "credential" and batch %} hidden{% endif %}>
     <form method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" class="form-stack" data-sv2-drop-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
@@ -53,7 +76,7 @@
         <legend>登錄方式</legend>
         <div class="credential-mode__options">
           <label><input type="radio" name="credential_upload_mode" value="ocr"{% if not manual %} checked{% endif %}><span><strong>OCR 辨識</strong><small class="muted">適合勞動部技術士證照</small></span></label>
-          <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字或語言檢定</small></span></label>
+          <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字、語言檢定，以及其他不在清單裡的證照（例如 CPR 急救證照）</small></span></label>
         </div>
       </fieldset>
       {# 11-29 使用者：手動登錄改成同一頁上傳加填寫（參考學校的證照登錄表），不再分「先附檔、下一頁再填」 #}
@@ -68,11 +91,20 @@
         <label class="cred-form__row"><span>證照名稱</span><input name="credential_name" maxlength="200" required value="{{ f.get('credential_name', '') }}" placeholder="例如：TOEIC 多益測驗"></label>
         <label class="cred-form__row"><span>發證單位</span><input name="credential_issuing_organization" maxlength="150" required value="{{ f.get('credential_issuing_organization', '') }}" placeholder="例如：ETS"></label>
         <label class="cred-form__row"><span>級別或分數</span><input name="credential_level" maxlength="50" value="{{ f.get('credential_level', '') }}" placeholder="例如：B2、785 分、每分鐘 60 字（選填）"></label>
-        <label class="cred-form__row"><span>取得日期</span><input type="date" name="credential_issue_date" value="{{ f.get('credential_issue_date', '') }}"></label>
+        <label class="cred-form__row"><span>取得日期</span><input type="date" name="credential_issue_date" value="{{ f.get('credential_issue_date', '') }}" min="{{ date_min }}" max="{{ date_today }}"></label>
+        {% from "partials/credential_story.html" import credential_story %}
+        {{ credential_story(f.get("credential_challenge"), f.get("credential_learned"), row=true) }}
         <p class="cred-form__label">證照圖片 <small class="muted">證書正面照片或 PDF</small></p>
       </fieldset>
       {% endif %}
+      {# 12-01 使用者（老師：「前面可以有警語」）：證照、成績單上有身分證字號、出生日期、照片；上傳的檔案系統管理者看得到，
+         上傳前先提醒遮住，勾選確認才能上傳（瀏覽器端必填，不影響既有流程）。 #}
+      {# 12-02 使用者決定：系統存檔前會自動遮掉辨識出的身分證字號與出生日期（app/services/pii_mask.py），
+         提醒縮成一行；原始檔案仍會保存，所以保留老師 12-01 要的警語。 #}
+      <p class="upload-privacy upload-privacy--line small" role="note" data-upload-privacy data-no-tip>上傳的檔案會保存，管理者看得到；介意的話可以先遮住身分證字號和大頭照（系統辨識出的身分證字號、出生日期會自動遮掉）。</p>
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
+      {% if document_type == "transcript" %}{# 12-02 使用者選 A：上傳前先量照片大小，太小就先說，不用等辨識完才發現（門檻同 app/services/upload_quality.py；只提醒不擋） #}
+      <p class="alert small" role="status" data-resolution-note data-min-long-side="1600" data-recommended-long-side="3000" hidden></p>{% endif %}
       <div class="record-card__actions">
         <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2" data-upload-submit>{{ "儲存證照" if manual else "上傳" }}</button>
         <a class="button button--line" href="{{ back_url }}">取消</a>
@@ -83,12 +115,101 @@
       </p>
     </form>
   </section>
+  {% if document_type == "credential" %}
+  {# 12-02 使用者：「可以增加上傳多張證照嗎？不然報告當天一個一個丟太慢」。
+     上面的選檔框有轉正、裁切，只能一張；這裡一次選多張，每張各自排隊辨識，辨識好在「我上傳的文件」逐張確認。 #}
+  <section class="sheet" id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" data-credential-batch data-upload-panel="batch"{% if not batch %} hidden{% endif %}>
+    <h2 id="batch-title" class="visually-hidden">一次上傳多張證照</h2>
+    <p class="muted small">適合勞動部技術士證照（OCR 辨識）。一次最多 10 張、全部加起來 {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }}MB 以內；不能轉正或裁切，照片歪了請切到「單張」上傳。辨識一張一張跑，好了會在「我上傳的文件」顯示「確認」，請逐張核對。</p>
+    <form method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="document_type" value="credential">
+      <input type="hidden" name="credential_upload_mode" value="ocr">
+      <input type="hidden" name="upload_batch" value="1">
+      {# 用和上面一樣的虛線選檔框（全站樣式會把原生選檔欄縮到看不見），但不掛 data-upload：轉正、裁切只處理單張 #}
+      <div class="field"><span class="field__label">選擇證照檔案（可以多選） <small>PDF、PNG、JPG</small></span>
+        <div class="dropzone"><input class="dropzone__input" type="file" name="file" accept="image/png,image/jpeg,.pdf" multiple required data-batch-input aria-label="選擇多張證照檔案">
+          <span class="dropzone__hint" aria-hidden="true"><b>點這裡一次選多張</b><small>按住 Ctrl 或 Shift 可以一次選好幾個檔案</small></span></div></div>
+      <p class="small muted" data-batch-count aria-live="polite"></p>
+      <div class="record-card__actions"><button class="button" type="submit" data-busy-text="上傳中…">一次上傳這幾張</button></div>
+    </form>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}{% if user and user.role == "student" %}<script src="{{ url_for('static', filename='js/student-v2-drop.js') }}" defer></script>{% endif %}
+<script>
+  /* 12-02 成績單照片解析度：選好圖片就量最長邊，太小時提醒改傳 PDF 或近拍重拍（PDF 不量，辨識時會轉成高解析度） */
+  (function () {
+    var note = document.querySelector("[data-resolution-note]");
+    var input = document.querySelector("[data-upload] input[type=file]");
+    if (!note || !input) { return; }
+    var minSide = Number(note.dataset.minLongSide), goodSide = Number(note.dataset.recommendedLongSide);
+    function check() {
+      var file = input.files && input.files[0];
+      note.hidden = true;
+      if (!file || !/^image\//.test(file.type)) { return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var side = Math.max(img.naturalWidth, img.naturalHeight);
+        URL.revokeObjectURL(url);
+        if (side >= goodSide) { return; }
+        note.textContent = side < minSide
+          ? "這張照片太小（最長的一邊只有 " + side + " 像素），電腦會讀不到大部分的學分和成績。建議改傳掃描的 PDF，或靠近一點、讓整頁填滿畫面重拍。仍然可以上傳，之後要逐筆手動補。"
+          : "這張照片有點小（最長的一邊 " + side + " 像素），可能漏讀一些學分或成績。可以的話改傳掃描的 PDF；仍要上傳也可以，辨識完請逐筆核對。";
+        note.hidden = false;
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); };
+      img.src = url;
+    }
+    input.addEventListener("change", check);
+  })();
+  /* 12-02 單張／多張切換：按頂端切換鈕換面板，網址記住（?batch=1），重新整理或上傳失敗回來仍在同一面 */
+  (function () {
+    var bar = document.querySelector("[data-upload-switch]");
+    if (!bar) { return; }
+    var tabs = bar.querySelectorAll("[data-upload-tab]");
+    function show(name, focus) {
+      tabs.forEach(function (tab) {
+        var on = tab.getAttribute("data-upload-tab") === name;
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+        document.querySelector('[data-upload-panel="' + tab.getAttribute("data-upload-tab") + '"]').hidden = !on;
+        if (on && focus) { tab.focus(); }
+      });
+      var url = new URL(location.href);
+      if (name === "batch") { url.searchParams.set("batch", "1"); } else { url.searchParams.delete("batch"); }
+      history.replaceState(null, "", url);
+    }
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { show(tab.getAttribute("data-upload-tab")); });
+      tab.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(tab.getAttribute("data-upload-tab") === "single" ? "batch" : "single", true); }
+      });
+    });
+    show(bar.querySelector('[aria-selected="true"]').getAttribute("data-upload-tab"));
+  })();
+</script>
+<script>
+  /* 12-02 一次上傳多張證照：選好後說選了幾張；超過 10 張或總大小超過上限就先擋下，不用等上傳完才知道 */
+  (function () {
+    var input = document.querySelector("[data-batch-input]");
+    var note = document.querySelector("[data-batch-count]");
+    if (!input || !note) { return; }
+    var limit = {{ config.MAX_CONTENT_LENGTH }};
+    input.addEventListener("change", function () {
+      var total = 0;
+      for (var i = 0; i < input.files.length; i++) { total += input.files[i].size; }
+      var problem = input.files.length > 10 ? "一次最多 10 張，請分批上傳。" :
+        (total > limit ? "這幾張加起來超過 " + Math.floor(limit / 1048576) + "MB，請分批上傳。" : "");
+      input.setCustomValidity(problem);
+      note.textContent = problem || (input.files.length ? "已選 " + input.files.length + " 張，約 " + (total / 1048576).toFixed(1) + "MB。" : "");
+    });
+  })();
+</script>
 <script>
   /* 2026-11-25 使用者：有些人不看字、只會按下一步。按鈕自己說現在該做什麼：
      還沒選檔案時顯示「先選檔案 ↑」（看起來是暫時不能按）；按了就把選檔框亮起來、捲過去，不跳瀏覽器的小提示；
@@ -112,7 +233,18 @@
       zone.classList.remove("is-nudge"); void zone.offsetWidth; zone.classList.add("is-nudge");
       zone.scrollIntoView({behavior: "smooth", block: "center"});
       var status = form.querySelector(".dropzone__status");
-      if (status) { status.textContent = "先選一張證書照片或 PDF。"; }
+      if (status) { status.textContent = "{{ '先選一份成績單的照片或 PDF。' if document_type == 'transcript' else '先選一張證書照片或 PDF。' }}"; }
+    }
+    // 12-01 個資警語沒勾：不跳瀏覽器小框，改成警語框搖一下、捲過去
+    var ack = form.querySelector("[data-privacy-ack]");
+    if (ack) {
+      ack.addEventListener("invalid", function (e) {
+        e.preventDefault();
+        var box = ack.closest("[data-upload-privacy]");
+        box.classList.remove("is-nudge"); void box.offsetWidth; box.classList.add("is-nudge");
+        box.scrollIntoView({behavior: "smooth", block: "center"});
+        ack.focus({preventScroll: true});
+      });
     }
     if (input) {
       input.addEventListener("invalid", function (e) { e.preventDefault(); nudge(); });   // 不跳瀏覽器的「請選取檔案」小框

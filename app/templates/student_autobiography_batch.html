@@ -1,6 +1,15 @@
+{# 功能 S-68 批次生成自傳草稿｜畫面
+   誰會看到：學生
+   網址：/student/autobiography/batch
+   程式在：app/routes/student.py 的 autobiography_batch()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% set page_name = "student-autobiography-batch" %}
+{% set page_name = "student-autobiography-batch" %}{% set wb_side = workbench is defined and workbench %}
 
 {% block title %}小助手批次寫自傳｜資管科智慧學習歷程系統{% endblock %}
 
@@ -57,6 +66,7 @@
     <fieldset data-batch-choice-list>
       <legend>今天要生成哪些校系的草稿？</legend>
       <p class="small muted">由你自己決定，沒勾的校系不會產生，也不會用掉 AI 額度。</p>
+      <p class="small muted" data-batch-auto-note>還沒寫過的校系，小助手會只用你已確認的資料寫初稿，缺的地方留【請補】讓你自己補。</p>
       <div class="batch-choice-tools">
         <button type="button" class="button button--quiet" data-batch-select-all>全選</button>
         <button type="button" class="button button--quiet" data-batch-select-none>全不選</button>

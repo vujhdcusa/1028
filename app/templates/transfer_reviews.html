@@ -1,3 +1,12 @@
+{# 功能 A-42 轉科案件、F-29 轉科案件｜畫面
+   誰會看到：科辦（科主任、副主任、科助）、系統管理員
+   網址：/admin/transfer-reviews、/staff/transfer-reviews
+   程式在：app/routes/transfer_review.py 的 transfer_reviews()、app/routes/transfer_review.py 的 transfer_reviews()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "transfer-reviews" %}
@@ -115,7 +124,7 @@
     <div class="work-panel__head"><div><h2 class="h3" id="tr-new">送出新案件</h2>
       <p class="small muted">學號是 9 碼數字（例如 113534105）。校內轉科沿用原學號與帳號；校外轉入才建新帳號。</p></div></div>
     <form class="tr-form" method="get" data-tour="先查九碼學號，確認是否已有帳號。" data-tour-order="2">
-      <label>先查學號<input name="student_no" value="{{ query }}" required inputmode="numeric" pattern="\d{9}" maxlength="9" title="9 碼數字"></label>
+      <label>先查學號<input data-ascii="student-no" inputmode="numeric" autocapitalize="off" autocorrect="off" spellcheck="false" name="student_no" value="{{ query }}" required pattern="\d{9}" maxlength="9" title="9 碼數字"></label>
       <div><button class="button button--line" type="submit">查詢</button></div>
     </form>
     {% if found is not none %}
@@ -128,7 +137,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="student_no" value="{{ query }}">
       {% if found is sameas false %}
       <label>姓名<input name="display_name" required maxlength="100"></label>
-      <label>學校信箱（選填）<input name="school_email" type="email" placeholder="學號@stu.ukn.edu.tw"></label>
+      <label>學校信箱（選填）<input data-ascii="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" name="school_email" type="email" placeholder="學號@stu.ukn.edu.tw"></label>
       <label>起始密碼<input name="password" type="password" required autocomplete="new-password"></label>
       {% endif %}
       <label>轉入班級<input name="class_name" required maxlength="50" placeholder="例如 資管科三甲"></label>

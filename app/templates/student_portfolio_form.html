@@ -1,3 +1,12 @@
+{# 功能 S-36 活動與經歷、S-37 新增經歷、S-38 修改經歷｜畫面
+   誰會看到：學生
+   網址：/student/portfolio、/student/portfolio/new、/student/portfolio/<int:portfolio_id>/edit
+   程式在：app/routes/student.py 的 portfolio_list()、app/routes/student.py 的 portfolio_new()、app/routes/student.py 的 portfolio_edit()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/record_fields.html" import record_fields with context %}
@@ -5,15 +14,24 @@
 {% from "partials/link_preview.html" import link_preview %}
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
-{% set project_mode = (portfolio.category if portfolio else values.get("category")) == "project" %}
+{# 12-01 使用者實測：作品集（works）按「新增作品」掉回活動表單（標題「新增經歷」、沒有作品網址提示）；和清單頁一樣把 works 也算進來 #}
+{% set project_mode = (portfolio.category if portfolio else values.get("category")) in ("project", "works") %}
+{% set works_mode = (portfolio.category if portfolio else values.get("category")) == "works" %}
+{% set pm_name = "作品集" if works_mode else "專題與作品集" %}
+{% set pm_item = "作品" if works_mode else "專題作品" %}
 {# 走查 R10：返回鈕與麵包屑回到原分類的清單；導覽列亮對應的格子（總覽開關關掉時回到「活動與經歷」） #}
 {% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
 {% set record_category = portfolio.category if portfolio else values.get("category") %}
 {% set own_list = record_category in ("internship", "coursework", "award") %}
-{% set parent_title = "專題與作品集" if project_mode else (category_labels[record_category] if own_list else "活動與經歷") %}
+{% set own_names = {"internship": "企業實習", "coursework": "課程學習成果", "award": "獎狀"} %}
+{% set parent_title = pm_name if project_mode else (own_names[record_category] if own_list else "活動與經歷") %}
 {% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
-{% set nav_label = "專題與作品集" if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
-{% set page_title = ("編輯專題作品" if portfolio else "新增專題作品") if project_mode else ("編輯經歷" if portfolio else "新增經歷") %}
+{% set nav_label = pm_name if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
+{# 12-01 使用者：實習、課程學習成果、獎狀用自己的表單，標題、返回鈕跟左側選單同一個名稱（own_names 在上面）。
+   合併 claude/p1201-form-fixes（dc77d49e 同一件事、用「新增實習」）時保留跟左側選單一致的名稱 #}
+{% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode
+   else ((("編輯" if portfolio else "新增") ~ own_names[record_category]) if own_list
+   else ("編輯經歷" if portfolio else "新增經歷")) %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
@@ -22,85 +40,11 @@
 {% block content %}
 {{ page_band(page_title, [(parent_title, parent_url)], note=portfolio.title if portfolio else "") }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
-<div class="page narrow page--banded pf-form{{ ' pf-form--project' if project_mode else '' }}" data-pf-form>
-  <section class="sheet">
-    <p class="pf-form__lead small muted"><span class="sv2-editable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>可直接修改</span> 有框的地方點進去就能打字{% if portfolio %}；佐證檔案可以直接拖進這一頁{% endif %}。</p>
-    {% if request.args.get("locked") %}<p class="alert mb-1" role="alert">{{ locked_message }}</p>{% endif %}
-    {% if error %}
-    <div class="mb-1">
-      <p class="alert" role="alert">{{ error }}</p>
-      <div class="record-card__actions"><a class="button button--small" href="#record-form">回到必填欄位</a></div>
-    </div>
-    {% endif %}
-    {% if project_mode and portfolio %}
-    <div class="record-card__actions">
-      <a class="button button--line" href="#project-links-title">加入作品網址</a>
-      <a class="button button--line" href="#evidence-title">上傳佐證檔案</a>
-    </div>
-    {% endif %}
-    {% if portfolio and portfolio.category in LEARNING_OUTCOME_CATEGORIES %}
-    {# 走查 R3c：AI 整理原本藏在頁面最底下，頁首直接放兩顆錨點按鈕 #}
-    <div class="record-card__actions">
-      <a class="button button--line" href="#evidence-title">上傳檔案</a>
-      {% if ai_on("record_summary") %}<a class="button button--line" href="#ai-summarize">請 AI 整理</a>{% endif %}
-    </div>
-    {% endif %}
-  <form id="record-form" method="post" enctype="multipart/form-data" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
-      {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ record_fields(categories, category_labels, values, fixed_project=project_mode) }}
-      {% if project_mode and not portfolio %}<p class="small muted">要貼 GitHub、YouTube 或企劃書連結：按下面「存草稿並貼作品連結」，下一個畫面就會出現「作品網址」欄位可以貼；也可以上傳佐證檔案。</p>{% endif %}
-      <p class="small muted">確認過的經歷才會被 AI 寫進自傳；之後再修改，要重新確認。</p>
-      <div class="record-card__actions">
-      <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
-      {% set paste_project_link = project_mode and not portfolio and not next_path %}
-      <button class="button button--line" type="submit" data-tour="{{ '儲存草稿，接著貼作品連結或上傳佐證。' if paste_project_link else '還沒寫完時，先存成草稿。' }}" data-tour-order="3">{{ "存草稿並貼作品連結" if paste_project_link else "先存成草稿" }}</button>
-        <a class="button button--line" href="{{ parent_url }}">返回{{ parent_title }}</a>
-      </div>
-    </form>
-  </section>
-
-  {% set cert_kinds = certificate_kinds(portfolio) if portfolio else [] %}
-  {% set club_note = certificate_club_reminder(portfolio) if portfolio else None %}
-  {% if show_e_certificate and portfolio and (portfolio.certificate or cert_kinds or club_note) %}
-  {% set cert = portfolio.certificate %}
-  <section class="sheet mt-1" aria-labelledby="certificate-title">
-    <div class="sheet__head"><h2 id="certificate-title">電子獎狀</h2></div>
-    {% if club_note and not (cert and cert.kind == "club" and cert.status != "returned") %}<p class="muted small mb-1" data-club-reminder>{{ club_note }}</p>{% endif %}
-    {% if cert and cert.status == "approved" %}
-    <p class="mb-1">科辦已核准，驗證碼 <span class="mono">{{ cert.verify_code }}</span>。</p>
-    <a class="button button--small" href="{{ url_for('certificate.certificate_view', cert_id=cert.id) }}" target="_blank" rel="noopener">查看與列印獎狀</a>
-    {% elif cert and cert.status == "pending" %}
-    <p class="muted">已送出申請，等科辦核准。</p>
-    {% else %}
-    {% if cert and cert.status == "returned" %}<p class="alert mb-1">科辦退回：{{ cert.return_reason }}</p>{% endif %}
-    {% if cert_kinds %}
-    <form method="post" action="{{ url_for('certificate.certificate_apply', portfolio_id=portfolio.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {% if cert_kinds|length == 1 %}
-      {% set only = cert_kinds[0] %}
-      <p class="muted small mb-1">這筆是{{ only[2] }}，可以請科辦開一張「{{ only[1] }}」（補充個別證明，不取代學校的獎懲記錄）。</p>
-      <input type="hidden" name="kind" value="{{ only[0] }}">
-      {% else %}
-      {% set picked = cert.kind if cert and cert.kind in cert_kinds|map(attribute=0)|list else cert_kinds[0][0] %}
-      <fieldset class="field mb-1">
-        <legend class="field__label">要申請哪一種證明？<small>補充個別證明，不取代學校的獎懲記錄</small></legend>
-        <div class="check-row">
-          {% for kind, title, hint in cert_kinds %}
-          <label><input type="radio" name="kind" value="{{ kind }}" {{ "checked" if kind == picked else "" }}> {{ title }}<span class="muted small">（{{ hint }}）</span></label>
-          {% endfor %}
-        </div>
-      </fieldset>
-      {% endif %}
-      <button class="button button--small" type="submit">{{ "重新申請" if cert else "申請電子獎狀" }}</button>
-    </form>
-    {% endif %}
-    {% endif %}
-  </section>
-  {% endif %}
-
+{# 12-02 使用者「只要作品網址，作品連結放在最上面，讓 AI 自行貼入其他表格」：專題與作品的連結區先組好，放到表單上面 #}
+{% set links_on_top = portfolio and portfolio.category in ("project", "works") %}
+{% set link_mode = portfolio and (portfolio.category in ("project", "works") or portfolio.category in LEARNING_OUTCOME_CATEGORIES) %}
+{% set link_section %}
   {# 專題、實習、學習檔案都能貼連結（簡報太大時可以放雲端硬碟再貼網址）；只有專題有「請小助手分析」 #}
-  {% set link_mode = portfolio and (portfolio.category in ("project", "works") or portfolio.category in LEARNING_OUTCOME_CATEGORIES) %}
   {% if link_mode %}
   {% set has_links = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length > 0 %}
   <section class="sheet mt-1" aria-labelledby="project-links-title">
@@ -116,12 +60,13 @@
       </form></li>{% else %}<li>尚未加入連結。</li>{% endfor %}</ul>
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">連結名稱<input name="link_name" maxlength="150"></label>
-      <label class="field">{{ "作品網址" if portfolio.category in ("project", "works") else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
-      <button class="button button--small" type="submit">新增連結</button>
+      {% set link_draft = session.pop("evidence_link_draft", none) or {} %}{# 12-02 走查：網址被擋時把剛填的放回來 #}
+      {% if portfolio.category not in ("project", "works") %}<label class="field">連結名稱<input name="link_name" maxlength="150" value="{{ link_draft.get('link_name', '') }}"></label>{% endif %}
+      <label class="field">{{ "作品網址" if portfolio.category in ("project", "works") else "網址" }}<small>要以 https:// 開頭</small><input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="external_url" maxlength="500" required placeholder="https://" value="{{ link_draft.get('external_url', '') }}"></label>
+      <button class="button button--small" type="submit">{{ "新增網址，讓小助手填寫" if portfolio.category in ("project", "works") and ai_on("project_analyze") else "新增連結" }}</button>
     </form>
     {% if portfolio.category in ("project", "works") %}
-    <p class="small muted">新增連結後請重新確認作品內容。</p>
+    <p class="small muted">{% if ai_on("project_analyze") %}貼上網址後，小助手會讀網頁，直接幫你填好作品名稱、簡介等空著的欄位；你看過按「確認並儲存」才會進備審。{% else %}新增連結後請重新確認作品內容。{% endif %}</p>
     {% if ai_on("project_analyze") %}<a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
     {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手分析）。</p>{% endif %}
     {% endif %}
@@ -133,6 +78,52 @@
     </details>
   </section>
   {% endif %}
+{% endset %}
+<div class="page narrow page--banded pf-form{{ ' pf-form--project' if project_mode else '' }}" data-pf-form>
+  {% if links_on_top %}{{ link_section }}{% endif %}
+  <section class="sheet{{ ' mt-1' if links_on_top else '' }}">
+    {# 12-01 使用者：「可直接修改，有框的地方點進去就能打字」拿掉；編輯時保留拖檔案的提示 #}
+    {% if portfolio %}<p class="pf-form__lead small muted">佐證檔案可以直接拖進這一頁。</p>{% endif %}
+    {% if request.args.get("locked") %}<p class="alert mb-1" role="alert">{{ locked_message }}</p>{% endif %}
+    {% if not portfolio %}<p class="notice mb-1" role="status" data-just-saved hidden>剛剛那筆已經存好了，在清單裡看得到；這一頁是用來新增下一筆的。</p>{% endif %}
+    {% if error %}
+    <div class="mb-1">
+      <p class="alert" role="alert">{{ error }}</p>
+      <div class="record-card__actions"><a class="button button--small" href="#record-form">回到必填欄位</a></div>
+    </div>
+    {% endif %}
+    {% if project_mode and portfolio %}
+    <div class="record-card__actions">
+      <a class="button button--line" href="#evidence-title">上傳佐證檔案</a>
+    </div>
+    {% endif %}
+    {% if portfolio and portfolio.category in LEARNING_OUTCOME_CATEGORIES and not project_mode %}
+    {# 走查 R3c：AI 整理原本藏在頁面最底下，頁首直接放兩顆錨點按鈕 #}
+    <div class="record-card__actions">
+      <a class="button button--line" href="#evidence-title">上傳檔案</a>
+      {% if ai_on("record_summary") %}<a class="button button--line" href="#ai-summarize">請 AI 整理</a>{% endif %}
+    </div>
+    {% endif %}
+  <form id="record-form" method="post" enctype="multipart/form-data" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
+      {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
+      {% if portfolio %}<input type="hidden" name="loaded_at" value="{{ portfolio.updated_at }}">{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {# 12-01 排練：老師說要先存草稿才能貼連結、用 AI，太多步 → 新增頁直接貼；更多連結與檔案存檔後再加 #}
+      {% if project_mode and not portfolio %}<label class="field">作品網址<small>只要貼網址，按「貼上網址，讓小助手填寫」，作品名稱、簡介等欄位小助手會直接幫你填好。GitHub、YouTube、企劃書都可以。</small><input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="external_url" maxlength="500" placeholder="https://" value="{{ values.get('external_url', '') }}"></label>
+      {# 12-02 使用者：「這裡按鈕也太多了吧」——底下原本 4 顆；「讓小助手填寫」只跟網址有關，搬到網址欄正下方 #}
+      {% if not next_path and ai_on("project_analyze") %}<div class="record-card__actions"><button class="button button--small" type="submit" name="analyze" value="1">貼上網址，讓小助手填寫</button></div>{% endif %}{% endif %}
+      {{ record_fields(categories, category_labels, values, fixed_project=project_mode) }}
+      <p class="small muted">確認過的經歷才會被 AI 寫進自傳；之後再修改，要重新確認。</p>
+      <div class="record-card__actions">
+      <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
+      {# 網址欄已經在這一頁，「存草稿並貼作品連結」改回「先存成草稿」；返回改成文字連結，底下只留兩顆按鈕 #}
+      <button class="button button--line" type="submit" data-tour="還沒寫完時，先存成草稿。" data-tour-order="3">先存成草稿</button>
+        <a class="small" href="{{ parent_url }}">返回{{ parent_title }}</a>
+      </div>
+    </form>
+  </section>
+
+  {% if not links_on_top %}{{ link_section }}{% endif %}
   {% if portfolio %}
   <section class="sheet mt-1" aria-labelledby="evidence-title">
     {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if link_mode else portfolio.evidence_items %}
@@ -149,7 +140,7 @@
     </details>
   </section>
   {{ lightbox() }}
-  <form class="mt-1" method="post" action="{{ url_for('student.portfolio_delete', portfolio_id=portfolio.id) }}" data-confirm="確定要刪除「{{ portfolio.title }}」嗎？已送導師確認的經歷不能刪除。">
+  <form class="mt-1" method="post" action="{{ url_for('student.portfolio_delete', portfolio_id=portfolio.id) }}" data-confirm="確定要刪除「{{ portfolio.title }}」嗎？會先放進資源回收桶，刪錯了可以還原；已送導師確認的經歷不能刪除。">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="link-button" type="submit">刪除這筆經歷</button>
   </form>
@@ -160,6 +151,7 @@
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/student-record-enter.js') }}" defer></script>{# 12-02 走查第 26 項 #}
 {% if portfolio %}
 <script>
 /* 走查 L5：頁首的錨點按鈕（上傳檔案、請 AI 整理）指到收合的區塊時，連外層一起展開 */
@@ -198,6 +190,30 @@
     var fold = input.closest("details"); if (fold) fold.open = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.closest(".sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+})();
+</script>
+{% else %}
+<script>
+/* 12-28 大測試 S-12：存好後按瀏覽器「上一頁」回到這張新增表單時，說明剛剛那筆已經存好（記號由清單頁在新增成功時留下）。
+   從連結重新打開新增頁不算「上一頁」，把記號清掉、不顯示。 */
+(function () {
+  {% if project_mode %}
+  // 12-28 測試報告 F032：專題作品沒有貼網址時，作品名稱是必填（和伺服器的檢查一樣），留在這一頁就提醒
+  var url = document.querySelector('#record-form [name="external_url"]'), name = document.querySelector('#record-form [name="title"]');
+  if (url && name) {
+    var need = function () { name.required = !url.value.trim(); };
+    url.addEventListener("input", need); url.addEventListener("change", need); need();
+  }
+  {% endif %}
+  var note = document.querySelector("[data-just-saved]");
+  window.addEventListener("pageshow", function (event) {
+    var nav = performance.getEntriesByType("navigation")[0];
+    var back = event.persisted || (nav && nav.type === "back_forward");
+    try {
+      if (back && note && sessionStorage.getItem("portfolio-just-saved")) note.hidden = false;
+      sessionStorage.removeItem("portfolio-just-saved");
+    } catch (e) { /* 瀏覽器不給存就不提示 */ }
   });
 })();
 </script>

@@ -1,16 +1,28 @@
+{# 功能 F-17 工作台、T-02 工作台｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：dashboard.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 導師首頁：班上誰需要關心。每一項都寫出判斷依據；缺曠只用學期合計，不送外部 AI。 #}
 <section class="work-panel attention-panel" id="attention" data-attention data-tour="挑出要關心的學生；按「提醒學生」可發通知。" data-tour-order="4">
-  <div class="work-panel__head"><div><h2>班上誰需要關心</h2><p>只看本班。點學生姓名可打開他的資料；門檻是系統先建議的，是否真的需要關心由導師判斷。</p></div></div>
+  <div class="work-panel__head"><div><h2>班上誰需要關心</h2><p>只看本班；門檻是系統建議，要不要關心由你判斷。</p></div></div>
   {% if attention %}
   <ul class="attention-list">
     {% for row in attention %}
     <li class="attention-item">
       <div class="attention-item__who"><a href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}"><strong>{{ row.student.display_name }}</strong></a>
         <span class="muted small mono">{{ row.student.student_profile.student_no }} · {{ row.student.student_profile.class_name }}</span></div>
+      {# 12-02 走查第 41 項：一位學生原本最多 17 行。畫面上只留一行原因標籤（已提醒的加註），
+         判斷依據與「提醒學生」表單收進「判斷依據與提醒」點開看，功能都還在。 #}
+      <div class="attention-item__body">
+        <p class="attention-tags">{% for flag in row.flags %}<span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span>{% if row.nudged.get(flag.key) %}<span class="tag tag--ok">{{ row.nudged[flag.key].created_at|taipei_time("%m/%d") }} 已提醒</span>{% endif %}{% endfor %}</p>
+        <details class="attention-more"><summary>判斷依據與提醒</summary>
       <ul class="attention-flags">
         {% for flag in row.flags %}
-        <li data-flag="{{ flag.key }}"><span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span><span class="attention-basis"><b>判斷依據</b>{{ flag.basis }}</span>
-          {% if row.nudged.get(flag.key) %}{% set nudge = row.nudged[flag.key] %}<span class="tag tag--ok" data-nudged>{{ nudge.created_at|taipei_time("%m/%d") }} 已提醒</span>
+        <li data-flag="{{ flag.key }}"><span class="attention-basis"><b>{{ flag.label }}的判斷依據</b>{{ flag.basis }}</span>
+          {% if row.nudged.get(flag.key) %}{% set nudge = row.nudged[flag.key] %}<span class="small" data-nudged>{{ nudge.created_at|taipei_time("%m/%d") }} 已提醒</span>
           {% if nudge.read_at %}<span class="small muted" data-nudge-read>學生已讀 {{ nudge.read_at|taipei_time("%m/%d %H:%M") }}</span>{% else %}<span class="small muted" data-nudge-unread>學生還沒讀</span>{% endif %}
           {% elif teacher_can("remind") %}<details class="attention-nudge" data-nudge-form><summary>提醒學生：{{ flag.label }}</summary>
             <form class="form-stack" method="post" action="{{ url_for('teacher.nudge_student', student_id=row.student.id) }}">
@@ -24,6 +36,8 @@
           </details>{% endif %}</li>
         {% endfor %}
       </ul>
+        </details>
+      </div>
     </li>
     {% endfor %}
   </ul>

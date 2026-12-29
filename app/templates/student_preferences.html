@@ -1,0 +1,136 @@
+{# 功能 S-55 志願序、S-56 收藏｜畫面
+   誰會看到：學生
+   網址：/student/preferences、/student/favorites
+   程式在：app/routes/student.py 的 preferences_page()、app/routes/student.py 的 favorites_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 志願序與收藏（12-02 使用者定案）：兩個清單各自一頁，上方同一組切換按鈕。
+   mode="preferences"：二技志願序，最多 preference_limit 所、可排序，只有這裡能產生備審與自傳、送導師。
+   mode="favorites"：收藏，像按愛心，不設上限，只代表喜歡、想看看。
+   5 所是系統規則（保護導師審閱量），不是簡章規定。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% from "partials/program_notice.html" import program_notice %}
+{% set page_name = "student-preferences" %}
+{% set is_prefs = mode == "preferences" %}
+{% set prefs_full = preference_count >= preference_limit %}
+
+{% block title %}{{ "志願序" if is_prefs else "收藏" }}｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
+
+{% block content %}
+{% call page_band("志願序" if is_prefs else "收藏") %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="志願序與收藏說明" title="志願序與收藏說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body">
+      <p>收藏：喜歡、想看看的二技校系，不限數量，隨時加、隨時移除。</p>
+      <p>志願序：真正要申請的二技校系，最多 {{ preference_limit }} 所、有先後順序。只有志願序裡的學校能產生備審與自傳、送導師審。</p>
+      <p>{{ rule_note }}</p>
+      <p>從志願序移回收藏或移除的學校，已經產生的備審與自傳會保留成歷史紀錄，看得到，但不能再送導師審。</p>
+    </div>
+  </details>
+{% endcall %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-preferences.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bonus-calc.css') }}">
+<div class="page page--banded pref-page">
+  <nav class="seg pref-switch mb-1" aria-label="志願序與收藏" data-list-switch>
+    <a class="button button--small" href="{{ url_for('student.preferences_page') }}" aria-current="{{ 'page' if is_prefs else 'false' }}" data-switch="preferences">志願序 {{ preference_count }}／{{ preference_limit }}</a>
+    <a class="button button--small" href="{{ url_for('student.favorites_page') }}" aria-current="{{ 'false' if is_prefs else 'page' }}" data-switch="favorites">♥ 收藏 {{ favorite_count }}</a>
+  </nav>
+
+  {% if is_prefs %}
+  {% if rows %}<p class="notice mb-1" data-no-tip>放榜後到<a href="{{ url_for('admission_result.results') }}">放榜結果</a>回報每一所有沒有上榜、最後去哪一所報到；最晚在報到截止日前填完，過期導師的名單會標「逾期」。</p>{% endif %}
+  <p class="small muted mb-1" data-rule-note data-no-tip>第 1 志願最想去。最多 {{ preference_limit }} 所是本系統的規則（讓導師審得完），不是簡章規定；其他喜歡的學校可以放收藏，不限數量。簡章另有規定的會寫在各校的「報名限制」，例如技優甄審全部學校合計最多報 5 個校系。</p>
+  {% for row in over_school_limit %}<p class="notice mb-1" data-school-limit role="note">{{ row.text }}</p>{% endfor %}
+  {% if over_limit %}
+  <p class="notice mb-1">志願序目前超過 {{ preference_limit }} 所，請到<a href="{{ url_for('student.target_list', track='twotech', _anchor='my-targets') }}">二技頁</a>選出最多 {{ preference_limit }} 所，其他會改成收藏。</p>
+  {% endif %}
+  {% if rows %}
+  <ol class="target-ranking__list pref-list"{% if rows|length > 1 and not over_limit %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
+    {% for row in rows %}
+    {% set program = row.program %}
+    <li class="pref-row" id="pref-{{ program.id }}" data-preference-id="{{ program.id }}">
+      {% if rows|length > 1 and not over_limit %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
+      <a class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
+        <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }}</span>
+        <strong class="target-ranking__value">{{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}</strong>
+        <span class="target-ranking__bar" role="img" aria-label="準備度 {{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}"><span style="width: {{ row.gap.readiness or 0 }}%"></span></span>
+      </a>
+      {{ program_notice(program) }}
+      {% if row.bonus %}<a class="pref-bonus" href="{{ url_for('student.target_gap', program_id=program.id) }}" data-bonus-badge title="照 {{ bonus_year() }} 技優簡章算出的優待加分，以學校審查為準">優待加分 ＋{{ row.bonus }}%</a>{% endif %}
+      <div class="record-card__actions pref-row__actions">
+        <form method="post" action="{{ url_for('student.target_preferences_save') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="move_id" value="{{ program.id }}">
+          <input type="hidden" name="next" value="{{ url_for('student.preferences_page') }}">
+          <button class="button button--small button--line" type="submit" name="move" value="up" aria-label="{{ program.school_name }}往上移"{% if loop.first or over_limit %} disabled{% endif %}>往上移</button>
+          <button class="button button--small button--line" type="submit" name="move" value="down" aria-label="{{ program.school_name }}往下移"{% if loop.last or over_limit %} disabled{% endif %}>往下移</button>
+        </form>
+        <form method="post" action="{{ url_for('student.target_to_favorite', program_id=program.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--small button--quiet" type="submit" data-to-favorite>移回收藏</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if rows|selectattr("bonus")|list %}<p class="small muted" data-bonus-note data-no-tip>「優待加分」照 {{ bonus_year() }} 學年度技優簡章附錄二與加分表算出，只取最高的一項；以學校審查為準。</p>{% endif %}
+  <p class="small" data-preference-status role="status"></p>
+  {% if rows|length > 1 and not over_limit %}<script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>{% endif %}
+  <p class="mt-1"><a class="button" href="{{ url_for('student.workbench') }}">看各校備審進度</a></p>
+  {% else %}
+  <div class="paper-empty">
+    <p>還沒有志願序。從收藏或找學校挑一所，按「加入志願序」。</p>
+    <p><a class="button" href="{{ url_for('student.favorites_page') if favorite_count else url_for('student.target_list', track='twotech') }}">{{ "從收藏挑" if favorite_count else "去找學校" }}</a></p>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <p class="small muted mb-1" data-rule-note data-no-tip>收藏不限數量，只代表喜歡、想看看。要產生備審、送導師審，先加入志願序（最多 {{ preference_limit }} 所，系統規則）。</p>
+  {% if prefs_full and rows %}<p class="notice mb-1" data-prefs-full>志願序已滿 {{ preference_limit }} 所，請先移除一所，或先留在收藏。</p>{% endif %}
+  {% if rows %}
+  <ul class="target-ranking__list pref-list">
+    {% for row in rows %}
+    {% set program = row.program %}
+    <li class="pref-row" data-favorite-id="{{ program.id }}">
+      <a class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
+        <span class="target-ranking__name">♥ {{ program.school_name }} {{ program.department_name }}</span>
+        <strong class="target-ranking__value">{{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}</strong>
+        <span class="target-ranking__bar" role="img" aria-label="準備度 {{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}"><span style="width: {{ row.gap.readiness or 0 }}%"></span></span>
+      </a>
+      {{ program_notice(program) }}
+      {% if row.review %}<p class="small muted" data-history-note data-no-tip>有送審紀錄（保留成歷史，看得到）；放在收藏時不能再送導師審。</p>{% endif %}
+      <div class="record-card__actions pref-row__actions">
+        {% if not prefs_full %}
+        <form method="post" action="{{ url_for('student.target_list') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="program_id" value="{{ program.id }}">
+          <input type="hidden" name="from" value="favorites">
+          <input type="hidden" name="next" value="{{ url_for('student.favorites_page') }}">
+          <button class="button button--small{{ '' if loop.first else ' button--line' }}" type="submit" data-to-preference>加入志願序</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('student.favorites_page') }}">
+          <button class="button button--small button--quiet" type="submit">移除收藏</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="paper-empty">
+    <p>還沒有收藏。在找學校或推薦排序按「♡ 加入收藏」，喜歡的學校都可以先收進來。</p>
+    <p><a class="button" href="{{ url_for('student.target_list', track='twotech') }}">去找學校</a></p>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block footer %}{{ footer() }}{% endblock %}

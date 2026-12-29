@@ -38,6 +38,7 @@ TOKEN_LIFETIME = 30 * 60
 ALLOWED_EXTENSIONS = (".csv", ".xlsx")
 
 
+# 功能 A-20｜共用程式
 class BatchFileError(ValueError):
     """檔案本身有問題（格式、缺欄位、沒有資料）；訊息直接給管理員看。"""
 
@@ -74,6 +75,7 @@ def _table_from_file(filename, data):
     raise BatchFileError("不支援這種檔案，請上傳 .csv 或 .xlsx。")
 
 
+# 功能 A-20｜共用程式
 def read_text(text):
     """直接貼上的名單（2026-11-28 使用者要求）：從 Excel 複製的幾列（以 Tab 分隔），或用逗號分隔。
     第一列有「學號」就當欄位名稱；沒有的話照「學號、姓名、班級、入學學年度、學校信箱」的順序讀。"""
@@ -93,6 +95,7 @@ def read_text(text):
     return _rows_from_table(table)
 
 
+# 功能 A-20｜共用程式
 def read_rows(filename, data):
     """回傳 [{"line": 試算表列號, 學號, 姓名, 班級, 入學學年度, 學校信箱}]；檔案有問題丟 BatchFileError。"""
     return _rows_from_table([row for row in _table_from_file(filename, data)])
@@ -131,6 +134,8 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         problems.append("缺少學號")
     elif not STUDENT_NO.fullmatch(number):
         problems.append("學號請填 9 碼數字")
+    elif not number.strip("0"):  # 12-28 大測試 A-20：000000000 也能建帳號
+        problems.append("學號不能全部是 0")
     elif number in seen_numbers:
         problems.append(f"學號重複（第 {seen_numbers[number]} 列已經有了）")
     elif number in taken_numbers:
@@ -143,18 +148,42 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         problems.append("缺少班級")
     elif len(row["班級"]) > 50:
         problems.append("班級最多 50 個字")
+    elif re.search(r"\s|[<>\"'&]", row["班級"]):
+        # 12-02 第二輪走查（N-1）：「資管科三 甲」（多一個空白）、「<b>測試班</b>」都被當成新班級建立；批次匯入是唯一能開新班的地方
+        problems.append("班級名稱不能有空白或 < > \" ' & 等符號")
     year = row["入學學年度"]
     if not year:
         problems.append("缺少入學學年度")
-    elif not year.isdigit() or not 90 <= int(year) <= 200:
-        problems.append("入學學年度請填 90～200 的數字（例如 113）")
+    elif not year.isdigit() or not 90 <= int(year) <= latest_admission_year():
+        problems.append(f"入學學年度請填 90～{latest_admission_year()} 的數字（例如 113）")
     email = row["學校信箱"].lower()
     if email:
-        if not email.endswith(SCHOOL_DOMAIN):
-            problems.append(f"學校信箱須為 {SCHOOL_DOMAIN}")
+        if not email.endswith(SCHOOL_DOMAIN) or not re.fullmatch(r"[a-z0-9._-]+", email[:-len(SCHOOL_DOMAIN)], re.ASCII):
+            problems.append(f"學校信箱須為 {SCHOOL_DOMAIN}，@ 前面只能打英文字母、數字和 . _ -")  # 12-02：以前中文也收
         elif email in taken_emails:
             problems.append("此學校信箱已綁定其他帳號")
+        else:
+            # 12-28 大測試 A-09：「學號@學校網域」是那個學號的人的信箱；有些既有帳號沒把它存進信箱欄，
+            # 以前可以把別人的學號信箱登記到新帳號上（Google 登入是用信箱比對帳號）。
+            owner = email[:-len(SCHOOL_DOMAIN)]
+            if owner != number.lower() and (owner in taken_numbers or owner in seen_numbers or STUDENT_NO.fullmatch(owner)):
+                problems.append("這個信箱是別的學號的學校信箱，不能登記在這位學生身上")
     return problems
+
+
+# 功能 A-03、A-20｜共用程式
+def latest_admission_year():
+    """12-02 夜間走查（CHF-04）：以前上限 200（民國 200 年）也收。最晚只到下一學年度（預先建新生）。"""
+    from datetime import date
+    from app.services.journey_service import academic_year_of
+    return academic_year_of(date.today()) + 1
+
+
+# 讀寫的資料表：學生基本資料
+# 功能 A-03、A-10、F-18｜共用程式
+def existing_class_names():
+    """系統裡已有學生的班級名稱（新增單一學生、指派導師都只能從這裡挑）。"""
+    return {name for (name,) in db.session.query(StudentProfile.class_name).distinct() if name}
 
 
 def _taken():
@@ -164,6 +193,8 @@ def _taken():
     return {n.lower() for n in numbers}, emails
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 A-03、A-20｜共用程式
 def validate(rows):
     """逐列檢查，回傳新的列清單，每列多一個 "errors"（空串列代表正確）。"""
     taken_numbers, taken_emails = _taken()
@@ -181,6 +212,7 @@ def validate(rows):
     return checked
 
 
+# 功能 A-20｜共用程式
 def error_tally(rows):
     """各種錯誤各有幾列，例如 [("學號重複", 2), ("缺少姓名", 1)]，多的在前。"""
     tally = {}
@@ -205,6 +237,8 @@ def _path(token):
     return _folder() / f"{token}.json"
 
 
+# 暫存批次新增學生的預覽資料（確認前不寫資料庫）
+# 功能 A-20｜共用程式
 def save_preview(admin_id, rows):
     for old in _folder().glob("*.json"):  # 順便清掉過期的暫存檔
         if time.time() - old.stat().st_mtime > TOKEN_LIFETIME:
@@ -216,6 +250,7 @@ def save_preview(admin_id, rows):
     return token
 
 
+# 功能 A-20｜共用程式
 def load_preview(admin_id, token):
     """取出預覽的列；代碼不存在、過期或不是這位管理員的，回傳 None。"""
     path = _path(token)
@@ -227,6 +262,8 @@ def load_preview(admin_id, token):
     return payload["rows"]
 
 
+# 丟掉批次新增學生的暫存預覽
+# 功能 A-20｜共用程式
 def discard_preview(token):
     path = _path(token)
     if path is not None:
@@ -235,6 +272,8 @@ def discard_preview(token):
 
 # ---------- 建立 ----------
 
+# 讀寫的資料表：操作稽核紀錄、學生基本資料、使用者帳號
+# 功能 A-03、A-20｜共用程式
 def create_students(actor, rows, password=""):
     """建立確認當下仍然正確的列，回傳 (建立人數, 略過的列)；密碼不合規則丟 ValueError。呼叫端 commit。"""
     checked = validate(rows)
@@ -265,6 +304,8 @@ def create_students(actor, rows, password=""):
 
 # ---------- 範例檔 ----------
 
+# 產生批次新增學生的範例 CSV
+# 功能 A-20｜共用程式
 def sample_csv():
     out = io.StringIO()
     writer = csv.writer(out)
@@ -273,6 +314,8 @@ def sample_csv():
     return ("﻿" + out.getvalue()).encode("utf-8")
 
 
+# 產生批次新增學生的範例 Excel
+# 功能 A-21｜共用程式
 def sample_xlsx():
     book = openpyxl.Workbook()
     sheet = book.active

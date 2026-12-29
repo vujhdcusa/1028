@@ -7,7 +7,8 @@
 每條建議：{"text": 白話說明, "page": 出處頁碼（簡章印刷頁碼）}。
 
 其他學校的技優甄審建議由 scripts/build_portfolio_tips.py 從聯招會簡章整理成
-portfolio_tips_115_skill.json，以「學校｜科系｜招生類別」對應。
+portfolio_tips_<學年度>_skill.json（現在有 115、116），以「學校｜科系｜招生類別」對應。
+換新學年度：多放一個新的檔案就好，不用改這支程式；校系用自己那一年的，那一年還沒有才用最近的舊簡章。
 """
 import json
 import re
@@ -16,8 +17,10 @@ from pathlib import Path
 
 NUTC_DAY_SOURCE = "國立臺中科技大學 114 學年度二技日間部申請入學簡章"
 NUTC_DAY_URL = "https://admission.nutc.edu.tw/var/file/16/1016/img/3447/960023343.pdf"
-NUTC_SKILL_SOURCE = "115 學年度二技技優保送及甄審入學招生簡章"
-NUTC_SKILL_URL = "https://admission.nutc.edu.tw/var/file/16/1016/img/3572/397031185.pdf"
+NUTC_SKILL_SOURCE = "116 學年度科技校院二年制技優保送及甄審入學招生簡章（聯招會）"
+NUTC_SKILL_URL = "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf"
+NUTC_SKILL_SOURCE_115 = "115 學年度二技技優保送及甄審入學招生簡章"
+NUTC_SKILL_URL_115 = "https://admission.nutc.edu.tw/var/file/16/1016/img/3572/397031185.pdf"
 
 # 中科大日間部申請入學：全校共同的上傳規定（簡章第 5、6 頁）
 _NUTC_DAY_UPLOAD = [
@@ -34,7 +37,8 @@ PORTFOLIO_TIPS = {
         "channel": "技優甄審",
         "source": NUTC_SKILL_SOURCE,
         "source_url": NUTC_SKILL_URL,
-        "checked": "2026-11-20",
+        "page": "第64頁", "pdf_page": 72,
+        "checked": "2026-12-17",
         "summary": "這個管道只看書面資料（占 100%），沒有筆試，備審就是全部。",
         "tips": [
             {"text": "要交五樣：歷年成績單（含排名）、專題作品、專業與語文證照、簡歷自傳讀書計畫、其他有幫助的資料（如競賽、社團）。", "page": "第64頁"},
@@ -44,19 +48,20 @@ PORTFOLIO_TIPS = {
             {"text": "交出去的資料不會退還，自己留一份。", "page": "第64頁"},
         ],
     },
-    # 中科大資訊應用菁英班，二技技優甄審（管理類四），簡章第 64～65 頁
+    # 中科大資訊應用菁英班，二技技優甄審（管理類四），簡章第 64 頁
     "208002": {
         "school": "國立臺中科技大學 資訊應用菁英班",
         "channel": "技優甄審",
         "source": NUTC_SKILL_SOURCE,
         "source_url": NUTC_SKILL_URL,
-        "checked": "2026-11-20",
+        "page": "第64頁", "pdf_page": 72,
+        "checked": "2026-12-17",
         "summary": "這個管道只看書面資料（占 100%），沒有筆試，備審就是全部。",
         "tips": [
-            {"text": "要交的五樣和資管系相同：成績單（含排名）、專題作品、專業與語文證照、簡歷自傳讀書計畫、其他有幫助的資料。", "page": "第65頁"},
-            {"text": "配分：成績 25%、個人特質與專業技能 50%（自傳＋證照）、其他 25%；「其他」比資管系多，競賽和社團更值得整理。", "page": "第65頁"},
-            {"text": "同分時先比「其他有助於審查之資料」。", "page": "第65頁"},
-            {"text": "要有程式設計或資料庫的基礎，在自傳或專題裡寫出具體例子。", "page": "第65頁"},
+            {"text": "要交的五樣和資管系相同：成績單（含排名）、專題作品、專業與語文證照、簡歷自傳讀書計畫、其他有幫助的資料。", "page": "第64頁"},
+            {"text": "配分：成績 25%、個人特質與專業技能 50%（自傳＋證照）、其他 25%；「其他」比資管系多，競賽和社團更值得整理。", "page": "第64頁"},
+            {"text": "同分時先比「其他有助於審查之資料」。", "page": "第64頁"},
+            {"text": "要有程式設計或資料庫的基礎，在自傳或專題裡寫出具體例子。", "page": "第64頁"},
         ],
     },
     # 中科大資管系，二技日間部申請入學（114 學年度簡章第 24 頁；新學年度公告後要再核對）
@@ -108,6 +113,40 @@ PORTFOLIO_TIPS = {
     },
 }
 
+# 115 學年度的中科大技優甄審（管理員把全站切到 115 時用這一份）
+PORTFOLIO_TIPS_115 = {
+    "208001": {
+        "school": "國立臺中科技大學 資訊管理系",
+        "channel": "技優甄審",
+        "source": NUTC_SKILL_SOURCE_115,
+        "source_url": NUTC_SKILL_URL_115,
+        "checked": "2026-11-20",
+        "summary": "這個管道只看書面資料（占 100%），沒有筆試，備審就是全部。",
+        "tips": [
+            {"text": "要交五樣：歷年成績單（含排名）、專題作品、專業與語文證照、簡歷自傳讀書計畫、其他有幫助的資料（如競賽、社團）。", "page": "第64頁"},
+            {"text": "配分：成績 30%、個人特質與專業技能 50%（自傳＋專業與語文證照）、其他 20%。自傳和證照合起來最重，先把這兩樣做好。", "page": "第64頁"},
+            {"text": "同分時先比「其他有助於審查之資料」，所以競賽、社團、服務這些不要漏放。", "page": "第64頁"},
+            {"text": "系上說課程是進階資管，要有程式設計或資料庫的基礎；在自傳或專題裡具體寫出你寫過什麼程式、做過什麼資料庫。", "page": "第64頁"},
+            {"text": "交出去的資料不會退還，自己留一份。", "page": "第64頁"},
+        ],
+    },
+    # 中科大資訊應用菁英班，二技技優甄審（管理類四），簡章第 64～65 頁
+    "208002": {
+        "school": "國立臺中科技大學 資訊應用菁英班",
+        "channel": "技優甄審",
+        "source": NUTC_SKILL_SOURCE_115,
+        "source_url": NUTC_SKILL_URL_115,
+        "checked": "2026-11-20",
+        "summary": "這個管道只看書面資料（占 100%），沒有筆試，備審就是全部。",
+        "tips": [
+            {"text": "要交的五樣和資管系相同：成績單（含排名）、專題作品、專業與語文證照、簡歷自傳讀書計畫、其他有幫助的資料。", "page": "第65頁"},
+            {"text": "配分：成績 25%、個人特質與專業技能 50%（自傳＋證照）、其他 25%；「其他」比資管系多，競賽和社團更值得整理。", "page": "第65頁"},
+            {"text": "同分時先比「其他有助於審查之資料」。", "page": "第65頁"},
+            {"text": "要有程式設計或資料庫的基礎，在自傳或專題裡寫出具體例子。", "page": "第65頁"},
+        ],
+    },
+}
+
 
 def norm_school(name):
     """「長庚學校財團法人長庚科技大學」→「長庚科技大學」；臺／台視為相同。"""
@@ -132,22 +171,46 @@ def key_of(school, dept, category):
 
 @lru_cache(maxsize=1)
 def _skill_tips():
-    """聯招會技優甄審簡章整理出的各校系建議（scripts/build_portfolio_tips.py 產生）。"""
-    path = Path(__file__).with_name("portfolio_tips_115_skill.json")
-    if not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    """聯招會技優甄審簡章整理出的各校系建議（scripts/build_portfolio_tips.py 產生）：{學年度: {對應鍵: 建議}}。"""
+    files = Path(__file__).parent.glob("portfolio_tips_*_skill.json")
+    return {int(path.stem.split("_")[2]): json.loads(path.read_text(encoding="utf-8")) for path in files}
+
+
+def bundled_years():
+    """程式附的、人工核對過的學年度。"""
+    return sorted(_skill_tips())
+
+
+def _made_tips():
+    """管理員「一鍵更新」從新簡章整理出來的；格式相同。"""
+    from app.services import prospectus_pages
+    return prospectus_pages.tips()
+
+
+def years():
+    return sorted({*_skill_tips(), *_made_tips()})
+
+
+def brochure_year(tips):
+    """「116 學年度…簡章」→ 116；看不出來回傳 0。"""
+    found = re.search(r"(\d{3}) 學年度", tips["source"])
+    return int(found[1]) if found else 0
 
 
 def tips_for(program):
     """回傳這個志願的白話建議；沒有資料就回傳 None。
 
-    先找人工整理的（以志願代碼），再找技優甄審簡章整理的（以學校＋科系＋招生類別）。
+    人工整理的以志願代碼對應，技優甄審簡章整理的以學校＋科系＋招生類別對應。
+    用校系自己那一學年度的簡章；還沒有就用最近的舊簡章（畫面會註明是哪一年）。同一年的，人工整理的優先。
     日間部申請入學、進修部的規定和技優甄審不同，招生類別對不上就不會套用。
     """
     if program is None:
         return None
-    manual = PORTFOLIO_TIPS.get(str(program.program_code))
-    if manual:
-        return manual
-    return _skill_tips().get(key_of(program.school_name, program.department_name, program.admission_category))
+    code = str(program.program_code)
+    key = key_of(program.school_name, program.department_name, program.admission_category)
+    found = [group[code] for group in (PORTFOLIO_TIPS, PORTFOLIO_TIPS_115) if code in group]
+    found += [tips[key] for group in (_skill_tips(), _made_tips()) for tips in group.values() if key in tips]
+    limit = program.admission_year or 999
+    # 不比校系新的簡章裡挑最近的；只有比較新的可用時（例如 114 的校系），挑最接近的那一年
+    best = min(found, key=lambda tips: (brochure_year(tips) > limit, abs(brochure_year(tips) - limit)), default=None)
+    return best and {**best, "year": brochure_year(best)}

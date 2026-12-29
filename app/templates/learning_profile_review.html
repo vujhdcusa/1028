@@ -1,3 +1,12 @@
+{# 功能 S-31 上傳文件辨識結果確認｜畫面
+   誰會看到：學生
+   網址：/student/learning-profile/documents/<int:document_id>/review
+   程式在：app/routes/student.py 的 learning_profile_document_review()、app/routes/student.py 的 learning_profile_document_reanalyze()、app/routes/student.py 的 learning_profile_document_confirm()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/files.html" import lightbox with context %}
@@ -10,7 +19,7 @@
 {% block navigation %}{{ masthead(user, page_label) }}{% endblock %}
 
 {% block content %}
-{{ page_band("確認上傳內容", [(page_label, url_for('student.learning_profile') if document.document_type == "transcript" else url_for('student.learning_profile_credentials'))], note=document.display_name) }}
+{{ page_band("確認上傳內容", [(page_label, url_for('student.learning_profile') if document.document_type == "transcript" else url_for('student.learning_profile_credentials'))], note=document.display_name|short_name) }}
 <div class="page page--banded ocr-review">
   {% if photo_check %}<p class="notice notice--warn mb-1 photo-check" role="status" data-photo-check><span>📷 {{ photo_check.message }}</span>
     <a class="button button--small button--line" href="{{ url_for('student.learning_profile_upload_page', type=document.document_type) }}">重拍再傳</a></p>{% endif %}
@@ -19,24 +28,45 @@
   {# 左圖右表：電腦版原圖在左（跟著捲動）、確認表格在右；手機版改為單欄，原圖預設收合 #}
   <div class="review-layout">
   {# 學生上傳的原始文件：邊看邊核對 #}
-  {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id) %}
+  {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id, r=document.page_rotation or None) %}
   <details class="source-doc mb-1" id="review-source-doc" open data-tour="對照原始文件核對辨識內容。" data-tour-order="1">
-    <summary>你上傳的文件：{{ document.display_name }}</summary>
+    <summary>你上傳的文件：{{ document.display_name|short_name }}</summary>
     {% if document.preview_kind == "image" %}
-    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name }}">
-      <img src="{{ source_url }}" alt="{{ document.display_name }}">
+    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name|short_name }}">
+      <img src="{{ source_url }}" alt="{{ document.display_name|short_name }}">
       <span class="small">點圖片放大</span>
     </button>
     {% elif document.preview_kind == "pdf" %}
     {% if not manual_categories %}
     {# PDF 也顯示第一頁預覽（辨識時產生的圖）；沒有預覽檔就只留開啟按鈕 #}
-    {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id) %}
-    <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name }} 第一頁">
-      <img src="{{ preview_url }}" alt="{{ document.display_name }} 第一頁" onerror="this.parentElement.hidden = true">
+    {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id, r=document.page_rotation or None) %}
+    <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name|short_name }} 第一頁">
+      <img src="{{ preview_url }}" alt="{{ document.display_name|short_name }} 第一頁" onerror="this.parentElement.hidden = true; this.parentElement.nextElementSibling.hidden = false">
       <span class="small">點圖片放大</span>
     </button>
+    <p class="small" hidden>這份檔案沒有預覽圖，請按「在新分頁開啟 PDF」對照內容。</p>{# 12-28 測試報告 F031 #}
     {% endif %}
     <a class="button button--small button--line" href="{{ source_url }}" target="_blank" rel="noopener">在新分頁開啟 PDF</a>
+    {% endif %}
+    {% if document.preview_kind %}
+    {# 12-02 使用者：PDF 掃成橫的、倒的也要能轉。整份一起轉，存下方向；按「用這個方向重新辨識」才重讀 #}
+    <form class="source-rotate" method="post" data-source-rotate data-kind="{{ document.preview_kind }}"
+          action="{{ url_for('student.learning_profile_document_rotation', document_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+      <button class="button button--small button--line" type="submit" name="turn" value="left" aria-label="整份向左轉 90 度">↺ 向左轉 90°</button>
+      <button class="button button--small button--line" type="submit" name="turn" value="right" aria-label="整份向右轉 90 度">↻ 向右轉 90°</button>
+      <span class="small muted" data-source-rotate-status aria-live="polite">{% if document.page_rotation %}已轉 {{ document.page_rotation }}°（順時針）{% else %}文件橫的或倒的，先轉正再重新辨識{% endif %}</span>
+    </form>
+    {% set used_rotation = ((document.extraction.result_json or {}).get('input_rotation', 0)) if document.extraction else 0 %}
+    {% if not manual_categories and not (document.extraction and document.extraction.provider in ("fake", "demo") and document.document_type == "credential") %}
+    <form class="source-rotate__again" method="post" action="{{ url_for('student.learning_profile_document_reanalyze', document_id=document.id) }}"
+          data-source-rotate-again data-used-rotation="{{ used_rotation }}"{% if used_rotation == (document.page_rotation or 0) %} hidden{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button--small" type="submit" data-busy-text="重新辨識中…">用這個方向重新辨識</button>
+      <span class="small muted">方向改了，下面的辨識結果還是舊方向讀的</span>
+    </form>
+    {% endif %}
     {% else %}
     <p class="muted small">這種檔案無法預覽，請改用 PDF、PNG 或 JPG。</p>
     <div class="record-card__actions">
@@ -103,7 +133,7 @@
               <td><input data-field="credential_name" aria-label="證照名稱"></td>
               <td><input data-field="level" aria-label="級別" placeholder="例如 丙級"></td>
               <td><input data-field="issuing_organization" aria-label="發證單位"></td>
-              <td><input data-field="issue_date" type="date" aria-label="取得日期"></td>
+              <td><input data-field="issue_date" type="date" aria-label="取得日期" min="{{ date_min }}" max="{{ date_today }}"></td>
               <td><button class="icon-button" type="button" data-remove aria-label="刪除這一列">✕</button></td>
             </tr>
           </template>
@@ -159,7 +189,7 @@
 <h2>手動登錄證照</h2>
 <p>對照上傳的證照填寫資料，再確認儲存。</p>
 {% else %}
-<h2>確認擷取資料：{{ document.display_name }}</h2>
+<h2>確認擷取資料：{{ document.display_name|short_name }}</h2>
 {% endif %}
 {% set simulated_credential = document.document_type == "credential" and document.extraction and document.extraction.provider in ("fake", "demo") %}
 {% macro reanalyze_form() %}
@@ -174,10 +204,11 @@
   {{ reanalyze_form() }}
 </div>
 {% endif %}
-{% if review_error %}<p role="alert" class="review-warning">{{ review_error }}</p>{% endif %}
+{% if review_error %}<p role="alert" class="review-warning">{{ review_error }}{% if missing_scores|default([]) %} <a href="#course-{{ (missing_scores|list|sort)[0] }}-score" data-jump-missing-score>跳到要補的那一格</a>{% endif %}</p>{% endif %}
+{% if name_check|default(none) %}<p class="{{ 'review-warning' if name_check.tone == 'warn' else 'muted' }}" data-no-tip data-name-check="{{ name_check.status }}"{% if name_check.tone == 'warn' %} role="alert"{% endif %}><strong>姓名比對：</strong>{{ name_check.message }}<small style="display:block">只在系統自己的主機上比對，證照上的姓名不會傳給外部 AI。</small></p>{% endif %}
 {% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning|replace('OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。', '電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。') }}</p>{% endfor %}{# 11-29 舊紀錄的技術用詞在顯示時改白話 #}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
-<p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
+<p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ ocr_shown_error(document.extraction.error_message) }}</p>
 {% endif %}
 {# 說明、重新分析、辨識過程、學業統計都收在這裡，不擋在課程前面 #}
 {% if not manual_categories %}
@@ -242,7 +273,7 @@
   .empty { color: #667085; }
   .credential-editor { max-width: 700px; display: grid; gap: .8rem; margin: 1rem 0 1.5rem; padding: 1rem; border: 1px solid #d8dce5; border-radius: 10px; background: #fff; }
   .credential-editor label { display: grid; gap: .35rem; font-weight: 700; }
-  .credential-editor input, .credential-editor select { padding: .65rem; font: inherit; min-width: 0; }
+  .credential-editor input, .credential-editor select, .credential-editor textarea { padding: .65rem; font: inherit; min-width: 0; }
   .credential-evidence { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .5rem 1rem; margin: 0; }
   .credential-evidence dt { font-weight: 700; }
   .credential-evidence dd { margin: 0; }
@@ -503,6 +534,32 @@
   <button type="button" class="button button--small button--line" data-review-show-all>查看全部 {{ courses|length }} 門</button></p>
 {% endif %}
 {% if not courses %}<p class="empty">目前沒有課程草稿，可重新分析，或展開最下方「其他資訊：手動編輯資料」自己補上。</p>{% endif %}
+{# 12-01 使用者：「掃描之後也能新增一列貼上成績吧，萬一 OCR 掃描時沒出現呢？」——
+   OCR 漏掉的科目在這裡自己補：一列一門課，也可以一次貼上多列（從學校系統「查歷年成績」複製）。
+   欄位名稱 added_*（後端 learning_profile_document_confirm 讀 getlist），存檔照原本的檢查（成績 0～100、年級不能比現在高）。 #}
+<section class="sheet added-courses" data-added-courses aria-labelledby="added-courses-title">
+  <h3 id="added-courses-title">OCR 漏掉的科目？在這裡補</h3>
+  <p class="small muted" data-no-tip>一列一門課。也可以把學校系統「查歷年成績」的表格整段複製，貼到下面的框，按「貼上變成多列」（每列要有科目名稱、學分、成績）。</p>
+  <div class="table-wrap">
+    <table class="data-table edit-table added-courses__table">
+      <thead><tr><th>科目</th><th>學分</th><th>成績</th><th>學期</th><th>年級</th><th><span class="visually-hidden">刪除</span></th></tr></thead>
+      <tbody data-added-body></tbody>
+    </table>
+  </div>
+  <template data-added-template>
+    <tr data-added-row>
+      <td><input name="added_course_name" aria-label="補上的科目名稱" maxlength="150" placeholder="科目名稱"></td>
+      <td><input name="added_credits" type="number" min="0" max="99" step="1" aria-label="學分"></td>
+      <td><input name="added_score" type="number" min="0" max="100" step="1" aria-label="成績"></td>
+      <td><select name="added_semester" aria-label="學期"><option value=""></option><option value="上">上</option><option value="下">下</option></select></td>
+      <td><select name="added_grade_level" aria-label="年級"><option value=""></option>{% for g in ['一年級', '二年級', '三年級', '四年級', '五年級'] %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></td>
+      <td><button class="icon-button" type="button" data-added-remove aria-label="刪除這一列">✕</button></td>
+    </tr>
+  </template>
+  <p class="record-card__actions"><button class="button button--small button--line" type="button" data-added-add>＋ 新增一列</button></p>
+  <label class="field">一次貼上多列（選用）<textarea rows="3" data-added-paste placeholder="例如：&#10;資料庫管理實務(SQL)	3	91&#10;網頁設計	2	88"></textarea></label>
+  <p><button class="button button--small button--line" type="button" data-added-paste-go>貼上變成多列</button> <span class="small" role="status" aria-live="polite" data-added-status></span></p>
+</section>
 <datalist id="grade-options">{% for grade in ['一年級', '二年級', '三年級', '四年級', '五年級', '1年級', '2年級', '3年級', '4年級', '5年級'] %}<option value="{{ grade }}">{% endfor %}</datalist>
 {% elif document.document_type == "credential" %}
 {% set analyses = result.get('credential_analyses') or ([result.get('credential_analysis')] if result.get('credential_analysis') else []) %}
@@ -550,7 +607,7 @@
     <label>證照名稱<input name="credential_name" value="{{ credential.credential_name|default('', true) }}" maxlength="200" required></label>
     <label>發證單位<input name="credential_issuing_organization" value="{{ credential.issuing_organization|default('', true) }}" maxlength="150" required></label>
     <label>級別、分數或打字速度<input name="credential_level" value="{{ credential.level|default('', true) }}" maxlength="50" placeholder="例如：B2、785 分、每分鐘 60 字"></label>
-    <label>取得日期（選填）<input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}"></label>
+    <label>取得日期（選填）<input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}" min="{{ date_min }}" max="{{ date_today }}"></label>
   {% elif credentials %}
     {% set credential = credentials[0] %}
     <p class="empty">請確認以下資料，必要時可以直接修改後儲存。</p>
@@ -564,7 +621,7 @@
       <input type="text" name="credential_issuing_organization" value="{{ credential.issuing_organization|default('', true) }}">
     </label>
     <label>製發日期（西元）
-      <input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}">
+      <input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}" min="{{ date_min }}" max="{{ date_today }}">
     </label>
   {% else %}
     <p class="empty">目前沒有辨識到證照資料，請手動輸入。</p>
@@ -578,9 +635,12 @@
       <input type="text" name="credential_issuing_organization">
     </label>
     <label>製發日期（西元）
-      <input type="date" name="credential_issue_date" value="{{ first_analysis.get('fields', {}).get('issue_date', {}).get('value') or '' }}">
+      <input type="date" name="credential_issue_date" value="{{ first_analysis.get('fields', {}).get('issue_date', {}).get('value') or '' }}" min="{{ date_min }}" max="{{ date_today }}">
     </label>
   {% endif %}
+  {% from "partials/credential_story.html" import credential_story %}
+  {% set story = credentials[0] if credentials else {} %}
+  {{ credential_story(story.get("challenge"), story.get("learned")) }}
 </section>
 {% endif %}
   {% if manual_categories %}
@@ -610,7 +670,10 @@
 {% endblock %}
 
 {% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/source-rotate.css') }}">
+<script src="{{ url_for('static', filename='js/source-rotate.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/student-v2-review.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/learning-profile-added.js') }}" defer></script>
 <script>
   // 手機寬度：原圖預設收合，避免佔掉整個畫面
   (() => {
@@ -752,6 +815,69 @@
     setScoreLock(Boolean(allowScores && allowScores.checked));
     countChanges();
     update();
+  })();
+</script>
+<script id="review-missing-score-script">
+  // 12-01 深度實測第 2 項：成績沒補就按「確認並儲存」，畫面要直接帶到那一格，不要停在最上面讓人自己找
+  (() => {
+    const firstScore = document.querySelector('input[name^="course_"][name$="_score"]');
+    const form = firstScore && firstScore.form;
+    const blankScores = () => Array.from(document.querySelectorAll('input[name^="course_"][name$="_score"]')).filter((input) => {
+      if (input.value.trim() !== '') return false;
+      const index = input.name.split('_')[1];
+      const excluded = document.querySelector('input[name="course_excluded"][value="' + index + '"]');
+      return Boolean(excluded) && !excluded.checked;  // 有「不採計」選項的列才是一定要有成績的列
+    });
+    const jump = (input) => {
+      if (!input) return false;
+      for (let node = input.parentElement; node; node = node.parentElement) {
+        if (node.tagName === 'DETAILS') node.open = true;
+        if (node.hidden) node.hidden = false;
+      }
+      if (input.offsetParent === null) return false;
+      input.setAttribute('aria-invalid', 'true');
+      // 12-02 使用者：畫面被左邊選單遮住。原因是 scrollIntoView 連左右也捲（表格比畫面寬時整頁往右跑），改成只上下捲
+      const box = input.getBoundingClientRect();
+      window.scrollTo({ left: 0, top: Math.max(0, window.scrollY + box.top - (window.innerHeight - box.height) / 2) });
+      input.focus({ preventScroll: true });
+      return true;
+    };
+    const flagged = document.querySelector('input[name$="_score"][aria-invalid="true"]');
+    if (flagged) window.setTimeout(() => jump(flagged), 60);
+    document.querySelectorAll('[data-jump-missing-score]').forEach((link) => link.addEventListener('click', (event) => {
+      if (jump(blankScores()[0] || flagged)) event.preventDefault();
+    }));
+    if (form) form.addEventListener('submit', (event) => {
+      const blanks = blankScores();
+      if (!blanks.length) {
+        // 12-24 回報 F-158：年級、學期都沒填也直接存成功，畢業門檻就排不進學期 → 存之前先問一次
+        const noTerm = Array.from(form.querySelectorAll('input[name^="course_"][name$="_score"]')).filter((input) => {
+          const index = input.name.split('_')[1];
+          const excluded = form.querySelector('input[name="course_excluded"][value="' + index + '"]');
+          if (excluded && excluded.checked) return false;
+          return ['semester', 'grade_level'].some((field) => {
+            const cell = form.querySelector('[name="course_' + index + '_' + field + '"]');
+            return cell && cell.value.trim() === '';
+          });
+        }).length;
+        if (noTerm && !window.confirm('有 ' + noTerm + ' 門課沒有填年級或學期，畢業門檻會排不進正確的學期。\n\n仍要儲存嗎？按「取消」可以回去補。')) event.preventDefault();
+        return;
+      }
+      if (!jump(blanks[0])) return;
+      event.preventDefault();
+      let note = document.getElementById('review-missing-score-note');
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'review-missing-score-note';
+        note.className = 'review-warning';
+        note.setAttribute('role', 'alert');
+        note.style.cssText = 'white-space: normal; flex: 1 1 100%; min-width: 0; margin: 0 0 .3rem;';  // 窄欄時要能換行，不被切掉
+        // 成績那一格很窄，提示放在同一列比較寬的「核對提示」欄
+        const row = blanks[0].closest('tr');
+        ((row && row.querySelector('.course-notes')) || blanks[0].closest('td')).prepend(note);
+      }
+      note.textContent = '還有 ' + blanks.length + ' 門課成績沒補：請填上這一列的成績，或勾「不採計這門課」，再按一次「確認並儲存」。';
+    });
   })();
 </script>
 {% endif %}

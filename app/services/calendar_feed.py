@@ -16,17 +16,23 @@ TAIPEI = timedelta(hours=8)
 PRODID = "-//資管科智慧學習歷程系統//備審時間線//ZH-TW"
 
 
+# 功能 S-50｜共用程式
 def ensure_token(user):
     if not user.calendar_token:
         user.calendar_token = secrets.token_urlsafe(24)
     return user.calendar_token
 
 
+# 重新產生行事曆訂閱網址（舊的網址會失效）
+# 功能 S-51｜共用程式
 def reset_token(user):
     user.calendar_token = secrets.token_urlsafe(24)
     return user.calendar_token
 
 
+# 用行事曆訂閱網址裡的代碼找出是哪位學生
+# 讀寫的資料表：使用者帳號
+# 功能 C-36｜共用程式
 def find_student(token):
     from app.models import User
     if not token or len(token) > 64:
@@ -37,6 +43,8 @@ def find_student(token):
     return user
 
 
+# 讀寫的資料表：招生時程、學生升學目標、系統設定
+# 功能 C-36、S-50、S-51、S-52｜共用程式
 def collect_events(student):
     """回傳 [{uid, name, start, end, all_day, description, url}]，時間為台灣時間。"""
     from app.models import StudentTarget
@@ -62,7 +70,7 @@ def collect_events(student):
             })
 
     add_timeline(latest_timeline("skill_review"), "二技技優甄審：")
-    targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     for target in targets:
         tl = timeline(target.program)
         if tl:
@@ -72,6 +80,8 @@ def collect_events(student):
     return events
 
 
+# 讀寫的資料表：招生時程
+# 功能 C-07｜共用程式
 def shared_admission_events():
     """全體共用的招生日程（老師、科辦、管理員的行事曆也看得到；11-27 使用者：全體行事曆都沒有二技日程）。
 
@@ -93,23 +103,28 @@ def shared_admission_events():
     return events + tcte_events()
 
 
+# 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def tcte_events():
-    """116 學年度統測的報名期間與考試日（日期沿用 pathways 裡已查證的官方日程；考過就不列）。"""
-    from app.services import pathways
+    """二技統測的報名期間與考試日（日期由管理員維護，見 upkeep_values.DATES）。"""
+    from app.services import pathways, upkeep_values
     one_day = timedelta(days=1)
-    start, end, exam = pathways.TCTE_116_APPLY_START, pathways.TCTE_116_APPLY_END, pathways.TCTE_116_EXAM
+    # 12-02：改用二技統測日期（五專生考的是二技統測，見 upkeep_values.DATES）
+    two = upkeep_values.exam_dates("two")
+    year, start, end, exam = two["year"], two["start"], two["end"], two["exam"]
     day = lambda d: datetime(d.year, d.month, d.day)  # noqa: E731
     return [
-        {"uid": f"tcte-116-apply-{start.isoformat()}", "name": "116 學年度統測：報名",
+        {"uid": f"tcte-{year}-apply-{start.isoformat()}", "name": f"{year} 學年度二技統測：報名",
          "start": day(start), "end": day(end) + one_day, "all_day": True,
-         "description": "技專校院統一入學測驗網路報名（二技申請入學、進修部也要看統測；技優甄審不用）。",
-         "url": pathways.TCTE_SCHEDULE_URL},
-        {"uid": f"tcte-116-exam-{exam.isoformat()}", "name": "116 學年度統測：考試",
+         "description": "二技統一入學測驗網路報名（是否採計看各校簡章；技優甄審不用）。",
+         "url": pathways.TWO_YEAR_URL},
+        {"uid": f"tcte-{year}-exam-{exam.isoformat()}", "name": f"{year} 學年度二技統測：考試",
          "start": day(exam), "end": None, "all_day": True,
-         "description": "統一入學測驗考試日（起）。", "url": pathways.TCTE_SCHEDULE_URL},
+         "description": "二技統一入學測驗考試日。", "url": pathways.TWO_YEAR_URL},
     ]
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def check_events():
     """教務處兩次畢業檢核日期（全校共同，所有角色的行事曆都看得到）。"""
     from app.services import check_dates
@@ -132,6 +147,7 @@ def _utc(local):
     return (local - TAIPEI).strftime("%Y%m%dT%H%M%SZ")
 
 
+# 功能 S-50｜共用程式
 def google_event_url(event):
     """開啟單筆事件的 Google 日曆新增畫面。"""
     start, end = event["start"], event["end"]
@@ -163,6 +179,9 @@ def _fold(line):
     return "\r\n ".join(parts)
 
 
+# 產生行事曆檔（.ics），讓手機或 Google 行事曆訂閱
+# 讀寫的資料表：招生時程、學生升學目標、系統設定
+# 功能 C-36、S-52｜共用程式
 def build_ics(student, events=None, now=None):
     events = collect_events(student) if events is None else events
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
@@ -188,6 +207,8 @@ def build_ics(student, events=None, now=None):
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"
 
 
+# 確保有訂閱代碼並存進資料庫
+# 功能 S-50｜共用程式
 def commit_token(user):
     ensure_token(user)
     db.session.commit()

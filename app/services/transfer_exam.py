@@ -19,6 +19,8 @@ TRANSFER_FILE = Path(__file__).resolve().parents[1] / "content" / "admission_tra
 TRANSFER_CATEGORY = "插大（轉學考）"
 
 
+# 這個校系是不是轉學考
+# 很多功能都會用到（共 35 個功能），改這裡會影響全站，改之前先跑完整測試
 def is_transfer(program):
     return program.admission_category == TRANSFER_CATEGORY
 
@@ -28,6 +30,7 @@ def _rows(path):
         return list(csv.DictReader(handle))
 
 
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def load_transfer_details(path=None):
     """回傳 {志願代碼: {grade, quota, eligibility, subjects, fee, apply_dates, exam_date, admission_url,
     brochure_url, source, checked_on}}。檔案不存在時回傳空的。"""
@@ -52,6 +55,7 @@ def load_transfer_details(path=None):
     }
 
 
+# 讀寫的資料表：招生規則版本、招生規則項目
 def import_transfer_programs(path=None, status="published"):
     """匯入插大示範校系；已存在的（同代碼、同學年度）會略過。回傳新增的校系數。"""
     created = 0

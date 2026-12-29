@@ -1,5 +1,17 @@
+{# 功能 A-06 二技升學校系｜畫面
+   誰會看到：系統管理員
+   網址：/admin/programs
+   程式在：app/routes/admin.py 的 programs()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
+{% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/total_scoring.html" import total_scoring %}
+{% from "partials/application_limit.html" import application_limit %}
 {% set page_name = "admin-programs" %}
 
 {% block title %}二技升學校系｜資管科智慧學習歷程系統{% endblock %}
@@ -7,19 +19,44 @@
 {% block navigation %}{{ masthead(user, "二技升學校系") }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/official-scoring.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/application-limit.css') }}">
+{# 簡章截圖上面已經放大圖；優待加分那一頁只有學生能開 #}
+<style>.program-student-view .official-scoring__thumb, .program-student-view [data-technical-bonus] { display: none; } .program-student-view { margin-bottom: 1rem; }</style>
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
     <div><h1>二技升學校系</h1>
-      <p>學生只看得到「正式」的校系。候選資料（之後由 Agent 擷取）要先在這裡核對加權與對應的資料類別，再改為正式。</p></div>
-    <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時，載入系統內建的 116 學年度資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
+      <p>學生只看得到「正式」的校系。候選資料（由程式從簡章抓回來，或人工建立）要先在這裡核對加權與對應的資料類別，再改為正式。候選很多時，在「學校或科系」搜尋到只剩一所學校，就可以整所一次核准。</p></div>
+    <a class="button" href="{{ url_for('admin.school_forms') }}">核准附錄表件</a>
+    <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="第一次使用時，載入系統內建的校系資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+  {% if program_total %}
+  <form class="work-panel agent-auto__form" method="get" action="{{ url_for('admin.programs') }}" data-program-filter>
+    <label>學年度 <input type="number" name="year" value="{{ year or '' }}" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" placeholder="例如 115" title="直接輸入民國學年度，可以填 {{ year_range[0] }}～{{ year_range[1] }}"></label>
+    <label>招生管道 <select name="channel"><option value="">全部</option>{% for key, label in channels %}<option value="{{ key }}"{% if key == channel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>學校或科系 <input type="search" name="q" value="{{ words }}" maxlength="60" placeholder="例如：致理 資訊"></label>
+    <label>只看 <select name="status"><option value="">全部</option><option value="candidate"{% if status == "candidate" %} selected{% endif %}>候選（還沒核准）</option><option value="pending"{% if status == "pending" %} selected{% endif %}>資料分類待核對</option></select></label>
+    <button class="button button--line" type="submit">列出</button>
+    {# 12-28 大測試 A-04：以前這裡、清單上方、頁尾各說一個數字；改成一句講完「這個條件共幾個、這頁是第幾到第幾個」 #}
+    <span class="small muted" data-program-summary>{% if year %}{{ year }} 學年度{% endif %}{{ dict(channels).get(channel, "") }}{{ {"candidate": "的候選", "pending": "資料分類待核對的"}.get(status, "") }}共 {{ listed }} 個校系{% if pages > 1 %}，這頁是第 {{ first_no }}–{{ first_no + programs|length - 1 }} 個（第 {{ page }}／{{ pages }} 頁）{% endif %}。全系統共 {{ program_total }} 個。</span>
+    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page - 1) }}">上一頁</a>{% endif %}
+    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page + 1) }}">下一頁</a>{% endif %}
+  </form>
+  {% endif %}
+  {% if school_waiting %}
+  <form class="work-panel" method="post" action="{{ url_for('admin.programs_approve_school') }}" data-approve-school data-ask="核准 {{ school_waiting[0].school_name }} 這 {{ school_waiting|length }} 個校系？內容是電腦擷取的，還沒有人工核對；核准後學生和老師就查得到。" onsubmit="return confirm(this.dataset.ask)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="school" value="{{ school_waiting[0].school_name }}"><input type="hidden" name="year" value="{{ school_waiting[0].admission_year }}"><input type="hidden" name="channel" value="{{ channel }}">
+    <p>{{ school_waiting[0].school_name }}還有 {{ school_waiting|length }} 個候選校系，<b>內容是電腦擷取的，還沒有人工核對</b>。請先對照簡章抽查下面的配分，沒問題再核准這一所。</p>
+    <button class="button" type="submit">整所核准</button>
+  </form>
+  {% endif %}
   {% if programs %}
   {# 2026-11-18 四角色實走：一百多個校系全部攤開、沒有搜尋，管理員找不到要改的那一個 #}
   <div class="work-panel program-finder" data-program-finder>
     <label class="field">找校系<input type="search" data-program-query placeholder="學校、科系、志願代碼或招生類別" autocomplete="off"></label>
-    <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系</label>
-    <p class="small muted" data-program-count aria-live="polite">共 {{ programs|length }} 個校系</p>
+    <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系 <b data-program-todo-count></b></label>
+    <p class="small muted" data-program-count aria-live="polite">這頁 {{ programs|length }} 個校系</p>
   </div>
   {% endif %}
 
@@ -28,20 +65,81 @@
     <div class="work-panel__head">
       <div>
         <h2>{{ program.school_name }} {{ program.department_name }}</h2>
-        <p class="mono">{{ program.program_code }} · {{ program.admission_category or "—" }} · {{ program.admission_year }} 學年度 · 來源：{{ "Agent 擷取" if program.data_origin == "agent" else "手動／種子資料" }} · 加權合計 {{ program.total_weight }}%{% if program.total_weight != 100 %} <span class="tag tag--danger">不等於 100%</span>{% endif %}</p>
+        <p class="mono">{{ program.program_code }} · {{ program.admission_category or "—" }} · {{ program.admission_year }} 學年度 · 來源：{{ "程式從簡章抓回來" if program.data_origin == "agent" else "人工建立／內建資料" }} · 加權合計 {{ program.total_weight }}%{% if program.total_weight != 100 %} <span class="tag tag--danger">不等於 100%</span>{% endif %}</p>
       </div>
       <div class="admin-action">
         <span class="tag {{ 'tag--ok' if program.status == 'published' else 'tag--warn' }}">{{ "正式" if program.status == "published" else "候選" }}</span>
-        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
+        {% if "示範用的候選資料" in (program.source_note or "") %}<span class="tag tag--warn">示範資料，不是真的簡章</span>{% endif %}
+        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% elif not program.items %} data-ask="「{{ program.school_name }} {{ program.department_name }}」還沒有任何評分項目，核准後學生會看到空的配分。考科制（只看考試成績）的校系可以照樣核准。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% elif program.total_weight != 100 %} data-ask="「{{ program.school_name }} {{ program.department_name }}」的加權合計是 {{ program.total_weight }}%，不是 100%，核准後學生會看到這份配分。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{# 12-28 大測試 A-02：帶著目前的學年度、管道、搜尋字、頁碼、篩選，核准後回到同一個位置 #}<input type="hidden" name="year" value="{{ year or '' }}"><input type="hidden" name="channel" value="{{ channel or '' }}"><input type="hidden" name="q" value="{{ words }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="status" value="{{ status }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
       </div>
     </div>
+    {# 2026-12-28 使用者：管理員端也要直接看到簡章那一頁的截圖，不用再翻 PDF。出處和學生端同一份（prospectus_scoring.py） #}
+    {% set shot = prospectus_source(program) %}
+    {% if shot.image %}
+    <figure class="mb-1" data-prospectus-shot data-no-tip style="margin-inline:0">
+      <a href="{{ prospectus_image_url(shot) }}" target="_blank" rel="noopener" title="點一下看大圖"><img src="{{ prospectus_image_url(shot) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章截圖" loading="lazy" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--line, #d0d5dd)"></a>
+      <figcaption class="small" data-no-tip>{{ program.admission_year }} 學年度簡章原文{% if shot.page %}，PDF 第 {{ shot.page }} 頁{% endif %}{% if shot.printed_page %}（簡章印的頁碼：{{ shot.printed_page }}）{% endif %}{% if shot.link %}・<a href="{{ shot.link }}" target="_blank" rel="noopener">開啟簡章</a>{% endif %}</figcaption>
+    </figure>
+    {% else %}
+    <p class="small muted" data-no-prospectus-shot>這個校系還沒有簡章截圖{% if program.source_url %}，請看<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">簡章原始來源</a>{% endif %}。</p>
+    {% endif %}
+    {# 2026-12-28 使用者：管理員看到的升學資料要和學生端一樣（配分、名額、報名限制、交件前注意、指定表件），用同一份片段 #}
+    <div class="program-student-view" data-program-student-view>
+      {{ official_scoring(program, with_css=False) }}
+      {{ total_scoring(program) }}
+      {{ application_limit(program, with_css=False) }}
+      {% if not application_limits(program) %}<p class="small muted" data-no-tip>報名限制：還沒查到這所學校最多能報幾個校系，請看簡章；不代表沒有限制。</p>{% endif %}
+      {% if shot.must_know %}<div class="gap-mustknow" data-no-tip role="note"><b>交件前注意</b><ul>{% for line in shot.must_know %}<li>{{ line }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+    {# 2026-12-12 指導老師：各校簡章附錄的指定表件要用查的。Agent 擷取的先標「待核准」，管理員對過簡章才給學生看 #}
+    {% if program.required_form_rows %}
+    {% set pending_forms = program.required_form_rows|selectattr("status", "equalto", "pending")|list %}
+    <section class="agent-diff mb-1" data-required-forms aria-labelledby="required-forms-heading-{{ program.id }}">
+      <h3 id="required-forms-heading-{{ program.id }}">簡章指定表件</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">表件</th><th scope="col">附錄編號</th><th scope="col">簡章頁碼</th><th scope="col">由誰填寫</th><th scope="col">必繳／選繳</th><th scope="col">狀態</th></tr></thead>
+          <tbody>
+            {% for form in program.required_form_rows %}
+            <tr>
+              <td>{{ form.label }}{% if form.kind == "admin" %}<br><small class="muted">特殊情況才用，不放進備審</small>{% elif form.kind == "document" %}<br><small class="muted">要繳的文件，沒有指定格式</small>{% endif %}{% if form.download_url %}<br><a class="small" href="{{ url_for('work_viewer.admin_blank_form', form_id=form.id) }}" target="_blank" rel="noopener">看空白表{% if form.form_pages %}（簡章 PDF 第 {{ form.form_pages }} 頁）{% endif %}</a>{% endif %}{% if form.note %}<br><small class="muted">{{ form.note }}</small>{% endif %}</td>
+              <td>{{ form.appendix_ref or "—" }}</td>
+              <td>{% if form.prospectus_page %}PDF 檔第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
+              <td>{{ {"student": "學生自己填", "recommender": "推薦人填", "school": "學校填"}.get(form.filled_by, form.filled_by) }}</td>
+              <td>{{ "必繳" if form.is_required else "選繳" }}</td>
+              <td><span class="tag {{ 'tag--warn' if form.status == 'pending' else 'tag--ok' }}">{{ "待核准（程式抓回來）" if form.status == "pending" else "已核准" }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pending_forms %}
+      <p class="small muted">待核准的表件學生還看不到。請打開簡章翻到那一頁，確認表件名稱、附錄編號、必繳或選繳都對，再按核准。</p>
+      <div class="admin-action">
+        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='confirm') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">核准這 {{ pending_forms|length }} 筆指定表件</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='reject') }}" data-confirm="退回這 {{ pending_forms|length }} 筆待核准的指定表件？退回後不會存進系統。">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--line" type="submit">退回</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+    {# 12-28 使用者：「點開 word 都沒資料」——沒有學生要填的表就不放按鈕 #}
+    {% set fill_forms = program.required_form_rows|selectattr("filled_by", "equalto", "student")|rejectattr("kind", "in", ["admin", "document"])|list %}
+    {% if fill_forms or builtin_forms(program) %}
+    <p class="mb-1"><a class="button button--small button--line" href="{{ url_for('admin.word_templates', program_id=program.id) }}">學校 Word 表的範本{% if fill_forms %}（{{ fill_forms|length }} 張表）{% endif %}</a></p>
+    {% endif %}
     {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
     <details class="program-body"{% if loop.first %} data-tour="展開校系核對加權、資格與要點。" data-tour-order="2"{% endif %}{% if request.args.get("open")|int == program.id %} open{% endif %}>
       <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
     {% if program.data_origin == "agent" and program.status == "candidate" %}
     {% set diff = compare(program) %}
     <div class="agent-diff mb-1">
-      <p class="small"><b>Agent 擷取</b>：{{ program.source_note }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
+      <p class="small"><b>程式從簡章抓回來</b>：{{ (program.source_note or '')|replace('Agent 擷取自', '取自')|replace('Agent', '系統') }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
         {% if diff.previous %}和 {{ diff.previous.admission_year }} 學年度正式版比較：{% else %}沒有前一年的正式版可以比較。{% endif %}</p>
       {% if diff.previous %}
       <ul class="agent-diff__rows">
@@ -55,7 +153,7 @@
     <div class="agent-diff mb-1" data-highlights>
       <h3>簡章重點</h3>
       <ul class="small">{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</li>{% endfor %}</ul>
-      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">Agent 整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
+      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">程式從簡章整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
     </div>
     {% endif %}
     {% set eligibility_state = namespace(verified=(program.eligibility_rules|length > 0)) %}
@@ -106,7 +204,7 @@
           </label>
           <div class="form-grid">
             <label>官方簡章網址
-              <input type="url" name="source_url" value="{{ rule.source_url or program.source_url or '' }}" maxlength="500">
+              <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="source_url" value="{{ rule.source_url or program.source_url or '' }}" maxlength="500">
             </label>
             <label>頁碼／章節位置
               <input name="source_location" value="{{ rule.source_location or '' }}" maxlength="150" placeholder="例如：第 3 頁、報名資格">
@@ -152,13 +250,21 @@
     </details>
   </section>
   {% else %}
-  <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span></p></section>
+  <section class="work-panel"><p class="work-empty">{% if program_total and year and year not in years %}<strong>{{ year }} 學年度還沒有校系資料。</strong><span>系統裡現在有：{{ years|join("、") }}。要查 {{ year }} 學年度，請到<a href="{{ url_for('admin.agent_org_page') }}">派工頁</a>輸入年度，讓系統去官方網站查。</span>{% elif program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
   {% endfor %}
   {% if programs %}
   {# 2026-11-25 T07：240 個校系的標題列在手機上 81 屏；預設只列前 20 個（手機 10 個），按「顯示更多」再加；搜尋與篩選仍找全部 #}
   <div class="program-more" data-program-more-wrap hidden>
     <button class="button button--line" type="button" data-program-more>顯示更多校系</button>
   </div>
+  {# 12-28 大測試 A-04：上一頁／下一頁以前只在最上面，捲到底還要捲回去 #}
+  {% if pages > 1 %}
+  <nav class="work-panel agent-auto__form" aria-label="校系清單分頁" data-program-pager>
+    <span class="small muted">第 {{ page }}／{{ pages }} 頁</span>
+    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page - 1) }}">上一頁</a>{% endif %}
+    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page + 1) }}">下一頁</a>{% endif %}
+  </nav>
+  {% endif %}
   {% endif %}
 </section>
 {% endblock %}
@@ -171,6 +277,7 @@
   var query = finder.querySelector("[data-program-query]");
   var todo = finder.querySelector("[data-program-todo]");
   var count = finder.querySelector("[data-program-count]");
+  var todoCount = finder.querySelector("[data-program-todo-count]");
   var cards = Array.prototype.slice.call(document.querySelectorAll("[data-program-card]"));
   function needsWork(card) {
     return card.querySelector(".tag--warn, .tag--danger") !== null
@@ -196,10 +303,25 @@
       if (visible) shown += 1;
     });
     var total = cards.length;
-    var head = matched === total ? "共 " + total + " 個校系" : "符合 " + matched + " 個，共 " + total + " 個校系";
+    var head = matched === total ? "這頁 " + total + " 個校系" : "這頁 " + total + " 個校系裡符合的有 " + matched + " 個";
     count.textContent = shown < matched ? head + "，先列出 " + shown + " 個" : head;
+    // 12-02 篩選連動：勾選框旁顯示「目前搜尋下」還有幾個待處理；篩完 0 個時說清楚是哪個條件造成
+    var withWords = cards.filter(function (card) {
+      var text = card.getAttribute("data-program-text").toLowerCase();
+      return words.every(function (w) { return text.indexOf(w) !== -1; });
+    });
+    var todoN = withWords.filter(needsWork).length;
+    if (todoCount) todoCount.textContent = "（" + todoN + "）";
+    if (!matched) {
+      var said = query.value.trim();
+      if (todo.checked && withWords.length) {
+        count.textContent = (said ? "符合「" + said + "」的 " + withWords.length + " 個校系" : "所有校系") + "都沒有待確認的項目；取消勾選「只看還有待確認」就會列出來。";
+      } else if (said) {
+        count.textContent = "沒有校系符合「" + said + "」，請換個關鍵字（學校、科系、志願代碼或招生類別）。";
+      }
+    }
     moreWrap.hidden = shown >= matched;
-    moreBtn.textContent = "顯示更多校系（還有 " + (matched - shown) + " 個）";
+    moreBtn.textContent = "顯示更多校系（這頁還有 " + (matched - shown) + " 個沒列出）";
   }
   moreBtn.addEventListener("click", function () { limit += PAGE; apply(); });
   query.addEventListener("input", function () { limit = PAGE; apply(); });

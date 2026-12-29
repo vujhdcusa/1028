@@ -10,7 +10,7 @@
 /* 管理員頁原本是單欄滿版（design-system.css :root .auth.auth--admin），改回和另外兩頁同一個兩欄版型 */
 :root [data-page="login"] .auth.auth--admin { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); min-height: calc(100svh - 62px); background: none; }
 /* bg-squares.css 給管理員頁整頁深一階的底色；三頁改成同一個底色 */
-html body[data-page="login"]:has(> main .auth--admin) { background: var(--paper); }
+:root body[data-page="login"].is-admin-login { background: var(--paper); }
 /* 沒有 Google 鈕時（管理員）帳密欄緊接在標題下面，不畫分隔線 */
 [data-page="login"] .auth__card h2 + .auth__fallback { margin-top: 0; padding-top: 0; border-top: 0; }
 
@@ -42,13 +42,26 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 [data-page="login"] .auth__side .demo-login h3 { color: #e3b25e; }
+/* 12-28 大測試 E-06：深色區的問號鈕原本吃到深藍 accent，對比 1.81 幾乎看不到；和旁邊標題同色（外框跟著 currentColor） */
+[data-page="login"] .auth__side .info-tip__btn { color: #e3b25e; }
+/* 12-28 大測試 E-07：快速登入卡的角色、說明、帳號密碼原本 12～12.5px，至少 14px。角色與說明在使用者把字調大時跟著放大；帳密固定 14px，字調大時學號才不會被折斷 */
+[data-page="login"] .demo-login__role, [data-page="login"] .demo-login__who small { font-size: max(14px, var(--fs-xs)); }
+[data-page="login"] .demo-login__cred { font-size: 14px; }
+/* 平板直向（768）左欄很窄，帳號密碼原本佔第三欄，姓名被擠到剩 31px、一張卡高 240px；帳密和說明改成各自一行 */
+@media (max-width: 1099.98px) {
+  [data-page="login"] .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); gap: .15rem .6rem; }
+  [data-page="login"] .demo-login__who { display: contents; }
+  [data-page="login"] :is(.demo-login__who small, .demo-login__cred) { grid-column: 1 / -1; text-align: left; }
+  [data-page="login"] .demo-login__cred { display: flex; flex-wrap: wrap; column-gap: .75em; }
+  [data-page="login"] .demo-login__cred br { display: none; }
+}
 [data-page="login"] .auth__side .demo-login > p { color: #c9cfda; }
 [data-page="login"] .auth__side .demo-login__account { background: rgb(255 255 255 / 8%); color: #f1ebe0; border-color: rgb(255 255 255 / 16%); border-left-color: var(--role); }
 [data-page="login"] .auth__side .demo-login__account:hover { background: rgb(255 255 255 / 13%); }
 [data-page="login"] .auth__side .demo-login__account:focus-visible { outline-color: #a9c1f5; }
 [data-page="login"] .auth__side .demo-login__who small, [data-page="login"] .auth__side .demo-login__cred { color: #c9cfda; }
 /* 年級色在深底上要夠亮（第一年的深藍看不清楚） */
-[data-page="login"] .auth__side .demo-login__account--student { --role: #84a6f2; }
+[data-page="login"] .auth__side .demo-login__account--student { --role: #9db9f7; }
 [data-page="login"] .auth__side .demo-login__account--teacher { --role: #5fc4b2; }
 [data-page="login"] .auth__side .demo-login__account--staff { --role: #e9b04a; }
 [data-page="login"] .auth__side .demo-login__account--admin { --role: #f08a76; }
@@ -68,6 +81,10 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
   [data-page="login"] .auth__form { padding: 1.25rem 1rem 1.5rem; gap: 1.25rem; background: none; }
 }
 
+/* 12-28 大測試 E-08：輔助字（學生填學號、忘記密碼、登入即表示…）原本 #6a6f78 在米色底對比 4.40，加深到 5.3；欄位說明字 12px 改 14px */
+body[data-page="login"] { --muted: #5b6270; }
+[data-page="login"] .field small { font-size: .875rem; }
+
 /* ---------- 深色模式 ---------- */
 html[data-pub-theme="dark"] body[data-page="login"] {
   --paper: #131821; --paper-deep: #1a2030; --sheet: #1d2431; --ink: #f1ebe0; --ink-soft: #d6d0c4; --muted: #a9b1c1;
@@ -81,6 +98,9 @@ html[data-pub-theme="dark"] [data-page="login"] .auth__side { background: #0b0f1
 html[data-pub-theme="dark"] [data-page="login"] .auth__side h1 { color: #f1ebe0; }
 html[data-pub-theme="dark"] [data-page="login"] .button:not(.google-login) { background: #f1ebe0; border-color: #f1ebe0; color: #131821; }
 html[data-pub-theme="dark"] [data-page="login"] .auth__portal--admin { background: #f1ebe0; color: #131821; }
+/* 12-03 使用者：深色登入頁的 Google 登入鈕是白底，字卻吃到深色主題的淺藍連結色，看不清楚。白底一律配深色字（停用時維持灰字）。 */
+html[data-pub-theme="dark"] a.google-login:not(:disabled),
+html[data-pub-theme="dark"] button.google-login:not(:disabled) { color: #202124 !important; }
 html[data-pub-theme="dark"] [data-page="login"] :is(input, select, textarea) { background: #10151e; color: var(--ink); border-color: var(--line-strong); }
 html[data-pub-theme="dark"] [data-page="login"] a { color: #a9c1f5; }
 html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub-theme="dark"] [data-page="login"] .masthead .pub-link { color: inherit; }
@@ -96,6 +116,9 @@ html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub
   [data-page="login"] .auth:not(.auth--admin) .demo-login__cred { display: flex; flex-wrap: wrap; column-gap: .75em; }
   [data-page="login"] .auth:not(.auth--admin) .demo-login__account { padding-block: .3rem; }
   [data-page="login"] .auth:not(.auth--admin) .demo-login__list { gap: .4rem; }
+  /* 12-28 大測試 E-07：字放大後卡片更高，1366x768 第一屏看不到主任和科助。說明改成橫跨整張卡（原本擠在姓名那一欄折兩行），五排收進第一屏 */
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__who { display: contents; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__who small { grid-column: 1 / -1; }
   [data-page="login"] .auth:not(.auth--admin) .auth__side h1 { font-size: var(--fs-xl); }
   [data-page="login"] .auth:not(.auth--admin) .auth__side .demo-login { margin-top: 1rem; }
 }

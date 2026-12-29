@@ -8,6 +8,8 @@
 - 確認後，畢業門檻（graduation_check_service）改用這一版的科目與總學分；沒確認的年度沿用 CSV。
 """
 import hashlib
+import json
+import re
 from datetime import datetime, timezone
 
 from flask import current_app, has_app_context
@@ -15,13 +17,14 @@ from sqlalchemy import inspect
 
 from app.extensions import db
 from app.models import CurriculumCourse, CurriculumVersion
-from app.services import audit_service
+from app.services import audit_service, read_once, upkeep_values
 from app.services import curriculum_parser as parser
 
-INDEX_URL = "https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"
+INDEX_URL = upkeep_values.URLS["curriculum-index"][2]  # 預設；管理員可在「規則與年度資料」頁換
 MIN_YEAR = 109  # 目前在學的五專生最早是 109 學年度入學（含延畢）
 
 
+# 課程規劃（課綱）發布時資料不對的錯誤
 class CurriculumError(Exception):
     pass
 
@@ -78,7 +81,7 @@ def _diff(baseline, courses):
                   for item in value] for key, value in diff.items()}
 
 
-def _save_version(year, url, content, result, checks):
+def _save_version(year, url, content, result, checks, origin=""):
     totals = result.get("totals") or {}
     baseline, label = _baseline(year)
     if baseline is None:
@@ -86,6 +89,7 @@ def _save_version(year, url, content, result, checks):
     else:
         diff = _diff(baseline, result["courses"])
         summary = parser.summarize_diff(diff, label)
+    summary = f"{origin}{summary}"
     ok = all(check["ok"] for check in checks)
     version = CurriculumVersion(
         admission_year=year, status="candidate" if ok else "check_failed", source_url=url,
@@ -96,16 +100,19 @@ def _save_version(year, url, content, result, checks):
         version.courses.append(CurriculumCourse(
             category=course["category"], name=course["name"][:100], english_name=(course["english"] or "")[:200],
             credits=course["credits"], hours=course["hours"], note=(course["note"] or "")[:100] or None,
-            sort_order=order))
+            sort_order=order, term_credits_json=course.get("term_credits") or None))
     db.session.add(version)
     return version
 
 
+# 讀寫的資料表：操作稽核紀錄、課程規劃科目、課程規劃版本
+# 功能 A-09｜共用程式
 def check_updates(requester, fetch=None, years=None):
     """抓網頁、逐年下載解析。回傳 {created, unchanged, failed, errors}（年度清單）。只 flush＋提交一次。"""
     fetch = fetch or _fetch()
-    page, _ = fetch(INDEX_URL)
-    links = parser.parse_index(page.decode("utf-8", errors="replace"), INDEX_URL)
+    index_url = upkeep_values.url("curriculum-index")
+    page, _ = fetch(index_url)
+    links = parser.parse_index(page.decode("utf-8", errors="replace"), index_url)
     wanted = sorted(year for year in links if (years is None and year >= MIN_YEAR) or (years and year in years))
     outcome = {"created": [], "unchanged": [], "failed": [], "errors": []}
     for year in wanted:
@@ -131,7 +138,68 @@ def check_updates(requester, fetch=None, years=None):
     return outcome
 
 
+# 網站抓不到時的備用路一：管理員自己上傳 PDF
+# 讀寫的資料表：操作稽核紀錄、課程規劃科目、課程規劃版本
+# 功能 A-09｜共用程式
+def import_pdf(year, filename, content, actor):
+    """和從網站抓的走同一套讀取與檢查；存成待確認，不直接生效。"""
+    if CurriculumVersion.query.filter(CurriculumVersion.admission_year == year, CurriculumVersion.file_sha256 == _sha256(content),
+                                      CurriculumVersion.status != "rejected").first():
+        raise CurriculumError(f"{year} 學年度已經有這一份，不用再上傳。")
+    try:
+        pages, positions = parser.page_layout(content)
+    except Exception:
+        raise CurriculumError("這個 PDF 打不開，可能壞掉或有密碼，請重新下載一次。") from None
+    if sum(len(page.strip()) for page in pages) < 200:
+        raise CurriculumError("這個 PDF 讀不到文字，可能是掃描的圖片。請用科網下載的電子檔，或用「手動修改」。")
+    text = "".join("".join(pages).split())
+    if "學分" not in text or "修業科目" not in text:
+        raise CurriculumError("這看起來不是修業科目表（找不到「修業科目」「學分」的字），請換一個檔案。")
+    printed = {int(found) for found in re.findall(r"大學(1\d\d)學年度", text)}
+    if printed and year not in printed:
+        raise CurriculumError(f"PDF 上寫的是 {'、'.join(map(str, sorted(printed)))} 學年度入學，和你選的 {year} 不一樣。")
+    result = parser.parse_text(pages, positions)
+    version = _save_version(year, f"upload://{filename}"[:500], content, result, parser.run_checks(result),
+                            origin=f"人工上傳「{filename[:80]}」。" + ("" if printed else "PDF 上找不到入學年度，請自己核對。"))
+    db.session.flush()
+    audit_service.record(actor, "curriculum.upload", "curriculum_version", version.id,
+                         detail={"admission_year": year, "status": version.status})
+    return version
+
+
+# 備用路二：管理員手動新增、修改、刪除科目和學分
+# 讀寫的資料表：操作稽核紀錄、課程規劃科目、課程規劃版本
+# 功能 A-09｜共用程式
+def save_edited(base, year, totals, courses, actor):
+    """從 base 這一版改出新的一版（待確認）；base 本身不動。學分檢查和讀 PDF 用同一套。
+    各學期學分畫面上不能改：類別、名稱、學分都沒動的科目沿用 base 的，其餘（新增或改過學分的）留空。"""
+    terms = {(course.category, course.name, course.credits): course.term_credits_json for course in base.courses}
+    courses = [{**course, "term_credits": terms.get((course["category"], course["name"], course["credits"]))}
+               for course in courses]
+    sections = [{"category": category, "subtotal": None, "first": ""} for category in dict.fromkeys(
+        course["category"] for course in courses if course["category"] in parser.REQUIRED_CATEGORIES)]
+    result = {"courses": courses, "sections": sections, "totals": totals, "notes": base.notes_json or []}
+    fields = ("category", "name", "credits", "hours", "note")
+    before = [[course.category, course.name, course.credits, course.hours, course.note or ""] for course in base.courses]
+    after = [[course[field] for field in fields] for course in courses]
+    same_totals = (totals["total"], totals["required"], totals["elective"]) == (
+        base.total_credits, base.required_credits, base.elective_credits)
+    if before == after and same_totals and year == base.admission_year:
+        raise CurriculumError("內容和原本一樣，沒有東西要存。")
+    content = json.dumps([year, totals, after], ensure_ascii=False).encode("utf-8")
+    version = _save_version(year, base.source_url, content, result, parser.run_checks(result),
+                            origin=f"手動修改，從 {base.admission_year} 學年度（編號 {base.id}）改來。")
+    db.session.flush()
+    audit_service.record(actor, "curriculum.edit", "curriculum_version", version.id,
+                         detail={"admission_year": year, "from_version": base.id, "status": version.status})
+    return version
+
+
+# 管理員核准發布新版課程規劃（舊版自動退役）
+# 讀寫的資料表：操作稽核紀錄、課程規劃版本
 def publish(version, admin):
+    if version.status not in ("candidate", "check_failed"):  # 12-02 深度測試：已確認／不採用的再按，說已處理過
+        raise CurriculumError("這一版已經處理過。")
     if version.status != "candidate" or not version.checks_ok:
         raise CurriculumError("只有檢查全部通過的候選版本可以確認。")
     for old in CurriculumVersion.query.filter_by(admission_year=version.admission_year, status="published"):
@@ -143,6 +211,8 @@ def publish(version, admin):
                          detail={"admission_year": version.admission_year})
 
 
+# 管理員退回課程規劃候選版本
+# 讀寫的資料表：操作稽核紀錄
 def reject(version, admin):
     if version.status not in ("candidate", "check_failed"):
         raise CurriculumError("這一版已經處理過。")
@@ -161,23 +231,36 @@ def _table_ready():
         return False
 
 
+# 讀寫的資料表：課程規劃版本
+# 很多功能都會用到（共 28 個功能），改這裡會影響全站，改之前先跑完整測試
 def published_versions():
     """{入學年度: CurriculumVersion}；沒有 app context 或資料表時回傳空的（沿用 CSV）。"""
+    return read_once.get("published_versions", _read_published_versions)
+
+
+def _read_published_versions():
     if not _table_ready():
         return {}
     return {version.admission_year: version
             for version in CurriculumVersion.query.filter_by(status="published").all()}
 
 
+# 某入學年度的畢業學分規定
+# 讀寫的資料表：課程規劃版本
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def credit_rule(year):
     version = published_versions().get(year)
     if version is None or version.total_credits is None:
         return None
     return {"total": version.total_credits, "required": version.required_credits,
             "elective": version.elective_credits,
-            "source": f"{year} 學年度入學五專修業科目表（管理員確認版）", "source_url": version.source_url}
+            "source": f"{year} 學年度入學五專修業科目表（管理員確認版）", "source_url": version.source_url if version.source_url.startswith("http") else None}
 
 
+# 還有幾份課程規劃等待管理員審核
+# 讀寫的資料表：課程規劃版本
+# 功能 A-36｜共用程式
 def pending_count():
     if not _table_ready():
         return 0

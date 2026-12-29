@@ -1,0 +1,26 @@
+/* 回報問題與使用者回報（2026-12-01）：按鈕至少 44px；手機一欄。 */
+.feedback-form { display: grid; gap: 14px; }
+.feedback-kinds { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.feedback-kinds legend { font-weight: 700; margin-bottom: 8px; }
+.feedback-kind { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line, #d5dbe3); border-radius: 10px; cursor: pointer; background: var(--sheet, #fff); }
+.feedback-kind:has(input:checked) { border-color: var(--accent, #2448c9); box-shadow: inset 0 0 0 1px var(--accent, #2448c9); font-weight: 700; }
+.feedback-text textarea { width: 100%; font-size: 16px; }
+.feedback-submit { min-height: 44px; justify-self: start; padding: 0 24px; }
+.feedback-done { margin-bottom: 12px; }
+.feedback-mine ul, .feedback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.feedback-status { display: inline-block; padding: 0 8px; border-radius: 6px; font-size: .9rem; background: #fef3c7; color: #7a4b00; }
+.feedback-status[data-status="處理中"] { background: #dbeafe; color: #1e3a8a; }
+.feedback-status[data-status="已修好"] { background: #dcfce7; color: #14532d; }
+.feedback-status[data-status="不處理"] { background: #f1f5f9; color: #475569; }
+.feedback-filter { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; }
+.feedback-filter a { display: inline-flex; align-items: center; min-height: 44px; }
+.feedback-filter a[aria-current="true"] { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; }
+.feedback-item__head, .feedback-item__text { margin: 0 0 6px; overflow-wrap: anywhere; }
+.feedback-item__text { white-space: pre-wrap; }
+.feedback-item__status { display: flex; flex-wrap: wrap; gap: 6px; }
+.feedback-item__status .button { min-height: 44px; }
+
+/* 頂端列信封按鈕（鈴鐺旁邊） */
+.snav-mail { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; border-radius: 999px; }
+.snav-mail:hover, .snav-mail:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }

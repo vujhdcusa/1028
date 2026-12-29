@@ -1,3 +1,12 @@
+{# 功能 A-15 改回全部角色｜畫面
+   誰會看到：系統管理員
+   網址：/admin/audit-logs
+   程式在：app/routes/admin.py 的 audit_logs()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 依條件查找操作紀錄，供管理員追查。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -28,16 +37,17 @@
     {# 依角色篩選＋件數（依目前選的期間、動作計算） #}
     {% set keep = {"action": action or None, "days": days if days != default_days else None} %}
     {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", **keep))]) %}
-    {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", role=key, **keep))] %}{% endfor %}
+    {# 12-02 篩選連動：0 筆的角色不列（目前選的保留） #}{% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] if role_counts.get(key, 0) or role == key %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", role=key, **keep))] %}{% endfor %}
     {{ status_filter(ns.opts, role, "依角色篩選") }}
     <form class="list-filter__fields" method="get" data-tour="選期間與動作，查找操作紀錄。" data-tour-order="1">
       {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
       <label>期間<select name="days">
         {% for value, name in periods.items() %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></label>
-      <label>動作<select name="action">
+      {# 動作只列有紀錄的；data-p-days 是這個動作在哪些期間有紀錄，換期間時 filter-cascade.js 藏掉不成立的 #}
+      <label>動作<select name="action" data-cascade-parent="days" data-cascade-label="動作">
         <option value="">全部動作</option>
-        {% for code in actions %}<option value="{{ code }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
+        {% for code in actions %}<option value="{{ code }}" data-p-days="{{ action_periods.get(code, [])|join('|') }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">篩選</button>
       {% if filtered %}<a class="button button--line" href="{{ url_for('admin.audit_logs') }}">清除</a>{% endif %}
@@ -54,13 +64,14 @@
             <td class="list-table__role">{{ role_labels.get(log.user.role, log.user.role) if log.user else "系統" }}</td>
             <td class="mono list-table__uid">{% if log.user_id %}<a href="{{ url_for('admin.accounts', uid=log.user_id) }}#account-list" title="到帳號管理看是哪個帳號" data-audit-user>{{ log.user_id }}</a>{% else %}—{% endif %}</td>
             <td class="list-table__main" title="{{ log.action }}">{{ label(log.action) }}</td>
-            <td class="list-table__target">{% if log.target_type %}{% if log.target_type in ("user", "student") and log.target_id %}<a href="{{ url_for('admin.accounts', uid=log.target_id) }}#account-list">帳號 #{{ log.target_id }}</a>{% else %}{{ target_labels.get(log.target_type, log.target_type) }} #{{ log.target_id }}{% endif %}{% else %}—{% endif %}</td>
+            <td class="list-table__target">{% if log.target_type %}{% if log.target_type in ("user", "student") and log.target_id %}<a href="{{ url_for('admin.accounts', uid=log.target_id) }}#account-list">帳號 #{{ log.target_id }}</a>{% elif log.target_type == "upkeep_file" and log.detail_json %}{{ {"skill": "Agent 技能檔", "toc": "備審目錄規則", "doc": "小助手文件", "links": "表單連結", "data": "年度資料檔"}.get(log.detail_json.kind, "規則檔") }}：{{ log.detail_json.name }}　{{ "第 %d 版"|format(log.detail_json.version) if log.detail_json.version else "原版" }}{% else %}{{ target_labels.get(log.target_type, log.target_type) }}{% if log.target_id %} #{{ log.target_id }}{% endif %}{% if log.target_type == "system_setting" and log.detail_json is mapping and log.detail_json.from is boolean and log.detail_json.to is boolean %}：{% if log.detail_json.from == log.detail_json.to %}維持{{ "開啟" if log.detail_json.to else "關閉" }}{% else %}從{{ "開啟" if log.detail_json.from else "關閉" }}改成{{ "開啟" if log.detail_json.to else "關閉" }}{% endif %}{% endif %}{% endif %}{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {{ pager(paged.page, paged.pages, "admin.audit_logs", pager_params) }}
+    {% elif empty %}{{ empty_state(*empty) }}
     {% else %}{{ empty_state("沒有符合條件的紀錄" if filtered else "這段期間沒有操作紀錄", "換個期間、動作或角色看看，或回到「全部」。" if filtered else "使用者登入、確認、送審、上傳等動作發生後，會記錄在這裡。", ("清除篩選", url_for("admin.audit_logs")) if filtered else ("看全部期間", url_for("admin.audit_logs", days=0))) }}{% endif %}
   </section>
 </section>

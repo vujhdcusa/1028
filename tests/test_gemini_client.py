@@ -6,11 +6,15 @@ import urllib.error
 import pytest
 
 from app import create_app
+from app.extensions import db
 from app.services.gemini_client import AIUnavailable, generate_json
 
 
 def make_app(**config):
-    return create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, **config})
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, **config})
+    with app.app_context():   # 12-17 起會讀管理員存的 AI 順序與模型，要有資料表
+        db.create_all()
+    return app
 
 
 READY = {"AI_ENABLED": True, "AI_PROVIDER": "gemini", "AI_API_KEY": "test-key", "GEMINI_MODEL": "gemini-test"}

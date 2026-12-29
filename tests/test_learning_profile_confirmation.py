@@ -241,6 +241,27 @@ def test_invalid_credential_issue_date_is_rejected(tmp_path):
         assert CredentialRecord.query.count() == 0
 
 
+@pytest.mark.parametrize("issue_date", ["9999-12-31", "1800-01-01", "future"])
+def test_credential_issue_date_out_of_range_is_rejected(tmp_path, issue_date):
+    """12-01 防呆：證照製發日不能是未來，也不能早於 2000 年（辨識讀錯年份時擋下）。"""
+    from datetime import date, timedelta
+    if issue_date == "future":
+        issue_date = (date.today() + timedelta(days=1)).isoformat()
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        db.session.get(SourceDocument, document_id).document_type = "credential"
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "courses_json": "[]", "credential_name": "電腦軟體應用", "credential_level": "乙級",
+        "credential_issuing_organization": "", "credential_issue_date": issue_date,
+    })
+    assert response.status_code == 400
+    with app.app_context():
+        assert CredentialRecord.query.count() == 0
+
+
 def test_unrecognized_credential_review_explains_manual_entry(tmp_path):
     app, document_id = learning_profile_app(tmp_path)
     with app.app_context():
@@ -459,6 +480,30 @@ def test_editable_course_fields_save_without_javascript(tmp_path):
         assert course.school_year == 5 and course.status_mark == "抵"
 
 
+def test_rows_missed_by_ocr_can_be_added_on_review_page(tmp_path):
+    """12-01 使用者：OCR 漏掉的科目在確認頁補上；成績沒解鎖也能存（是學生自己輸入的），空白列不收。假資料。"""
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        DocumentExtraction.query.one().result_json = {"courses": [{"course_name": "程式設計", "credits": 3, "score": 90,
+                                                                   "semester": "上", "grade_level": "一年級"}]}
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    page = client.get(f"/student/learning-profile/documents/{document_id}/review").get_data(as_text=True)
+    assert "data-added-courses" in page and "OCR 漏掉的科目" in page
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "course_input_mode": "fields", "course_0_course_name": "程式設計", "course_0_credits": "3",
+        "course_0_score": "90", "course_0_semester": "上", "course_0_grade_level": "一年級",
+        "added_course_name": ["網頁設計", ""], "added_credits": ["2", ""], "added_score": ["88", ""],
+        "added_semester": ["下", ""], "added_grade_level": ["一年級", ""],
+        "courses_json": "[]", "credentials_json": "[]",
+    })
+    assert response.status_code == 302
+    with app.app_context():
+        rows = {c.course_name: (c.credits, c.score, c.semester) for c in LearningCourseRecord.query.all()}
+        assert rows == {"程式設計": (3, 90, "上"), "網頁設計": (2, 88, "下")}
+
+
 def test_unconfirmed_document_excluded_from_ai_input(tmp_path):
     """全域規則：未經學生確認的 OCR 資料不得進入 AI 分析；按下確認後才會出現。"""
     from types import SimpleNamespace
@@ -500,3 +545,23 @@ def test_unconfirmed_document_excluded_from_ai_input(tmp_path):
     with app.app_context():
         for text in ai_inputs():
             assert draft_course in text and draft_credential in text
+
+
+@pytest.mark.parametrize("semester", ["abc", "三", "123"])
+def test_course_semester_with_wrong_text_is_rejected(tmp_path, semester):
+    """12-02 使用者「這個怎麼可以打中文」：學期欄只收上／下（一／二、第一學期等會換成上下），亂打的字擋下並用中文說明。（僅為測試資料）"""
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        DocumentExtraction.query.one().result_json = {"courses": [{"course_name": "Draft", "school_year": 115}]}
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "course_input_mode": "fields", "course_0_course_name": "Edited", "course_0_credits": "2",
+        "course_0_score": "", "course_0_semester": semester, "course_0_grade_level": "1年級",
+        "courses_json": "[]", "credentials_json": "[]",
+    })
+    assert response.status_code == 400
+    assert "學期只可" in response.get_data(as_text=True)
+    with app.app_context():
+        assert LearningCourseRecord.query.count() == 0

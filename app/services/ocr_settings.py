@@ -16,6 +16,7 @@ DEVICE_LABELS = {"cpu": "CPU", "dml": "顯示卡（DirectML）"}
 _CACHE_SECONDS = 10
 
 
+# 功能 A-14｜共用程式
 def directml_available():
     """這台電腦的 onnxruntime 是否支援 DirectML 顯示卡加速（需安裝 onnxruntime-directml）。"""
     try:
@@ -29,6 +30,8 @@ def _cache():
     return current_app.extensions.setdefault("ocr_device_cache", {})
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-14、S-15、S-31、S-62｜共用程式
 def current_device():
     """回傳 (裝置, DirectML 顯示卡編號)。"""
     cache = _cache()
@@ -51,6 +54,8 @@ def current_device():
     return value
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-14｜共用程式
 def save_device(device, dml_device_id, user):
     """驗證並儲存；不合法時丟 ValueError（訊息給管理員看）。"""
     from app.models import AuditLog, SystemSetting

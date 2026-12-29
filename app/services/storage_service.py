@@ -8,13 +8,17 @@
 1. 預設本機。STORAGE_BACKEND=google_drive 而且管理員已連上 Google 才存到 Drive；
    沒設定、沒連線或上傳失敗一律改存本機，畫面不會壞。
 2. 只要 drive.file 權限：系統只碰自己建立的檔案，看不到那個帳號 Drive 裡其他檔案。
-3. 權杖只放伺服器記憶體（TokenHolder），伺服器重開就要請管理員重新連線。
+3. 存取權杖只放伺服器記憶體（TokenHolder）。更新權杖另外加密存一份在 instance/google_storage_token，
+   伺服器重開時讀回來，不用請管理員重新連線（使用者 2026-12-14 決定）；管理員按中斷連線就刪掉那個檔。
 4. 讀 Drive 的檔案會留一份本機快取（instance/uploads/drive-cache），OCR、預覽、裁切都讀快取。
 5. 刪除只標記（本機寫旁邊的 .deleted.json；Drive 寫 appProperties），不直接永久刪除；
    依學校政策到期才清除（還沒做）。資料庫沒存進去的孤兒檔才丟掉（本機刪除、Drive 移到垃圾桶）。
 """
+import base64
+import hashlib
 import json
 import mimetypes
+import os
 import re
 import secrets
 import time
@@ -25,6 +29,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from cryptography.fernet import Fernet, InvalidToken
 from flask import current_app
 
 from app.services.google_docs_service import AUTH_URL, SCOPE, TOKEN_URL
@@ -43,14 +48,21 @@ _FILE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 _STORED_NAME_RE = re.compile(r"^[^/\\:*?\"<>|]{1,255}$")
 
 
+# 很多功能都會用到（共 41 個功能），改這裡會影響全站，改之前先跑完整測試
 class StorageUnavailable(RuntimeError):
     """檔案拿不到（雲端沒連線、檔案不見）。訊息是給學生看的中文；OCR 佇列會直接顯示。"""
 
 
+class StorageSaveFailed(StorageUnavailable):
+    """檔案寫不進去（磁碟滿了、檔名有問題）。app/__init__.py 會顯示中文的 400 頁面，不會是 500。"""
+
+
+# 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 class DriveError(Exception):
     """Google 這一步沒成功；訊息給開發者看。"""
 
 
+# 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 class DriveAuthExpired(DriveError):
     """授權過期或被撤銷（401、invalid_grant）。"""
 
@@ -84,6 +96,7 @@ class DriveApiDisabled(DriveError):
     user_message = "這個 Google Cloud 專案還沒啟用 Google Drive API。請到「API 和服務 → 程式庫」啟用後等幾分鐘再試。"
 
 
+# 功能 A-40｜共用程式
 class DriveQuotaExceeded(DriveError):
     """雲端硬碟空間滿了（403 storageQuotaExceeded）。"""
 
@@ -115,6 +128,7 @@ _REASON_ERRORS = {
 }
 
 
+# 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 def classify_http_error(status, body):
     """把 Google 的錯誤回應（狀態碼＋JSON 內文）換成上面其中一種例外類別。內文不會被記錄或顯示。"""
     try:
@@ -144,6 +158,8 @@ def classify_http_error(status, body):
     return DriveError
 
 
+# 功能 A-40、A-41、F-05、F-07、F-09、F-11、F-13、S-06、S-07、S-09、S-15、S-25｜共用程式
+# 功能 S-36、S-38、S-53、S-66、S-69、T-18｜共用程式
 def explain(error):
     """給管理員看的中文說明；不是 DriveError 就用通用說法。"""
     if isinstance(error, DriveError):
@@ -156,32 +172,72 @@ def explain(error):
 UNAVAILABLE_MESSAGE = "雲端檔案暫時拿不到，請稍後再試；如果一直這樣，請通知系統管理員重新連結 Google 雲端硬碟。"
 
 
+# Google 雲端儲存的金鑰是否設定好
+# 功能 A-04、A-36、A-39、A-40、F-05、F-07、F-09、F-11、F-13、S-06、S-07、S-09｜共用程式
+# 功能 S-15、S-25、S-36、S-38、S-53、S-66、S-69、T-18｜共用程式
 def configured(config):
     return all(config.get(key) for key in
                ("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_STORAGE_REDIRECT_URI"))
 
 
+# 系統是否設定把檔案存到 Google 雲端硬碟
+# 功能 A-04、A-36、A-39、F-05、F-07、F-09、F-11、F-13、S-06、S-07、S-09、S-15｜共用程式
+# 功能 S-25、S-36、S-38、S-53、S-66、S-69、T-18｜共用程式
 def wants_drive(config):
     return (config.get("STORAGE_BACKEND") or "local").strip().lower() == "google_drive"
 
 
-# ---------- 權杖：只放伺服器記憶體 ----------
+# ---------- 權杖：存取權杖只放伺服器記憶體；更新權杖加密存檔，重開時讀回 ----------
 
+# 很多功能都會用到（共 45 個功能），改這裡會影響全站，改之前先跑完整測試
 class TokenHolder:
-    """整個系統共用一組 Drive 權杖（管理員連線的帳號）；背景 OCR 也用得到。只放記憶體。"""
+    """整個系統共用一組 Drive 權杖（管理員連線的帳號）；背景 OCR 也用得到。
 
-    def __init__(self, clock=time.time):
+    keep_path、secret 都有給才存檔：更新權杖用 secret 加密後寫到 keep_path，下次啟動讀回來。
+    """
+
+    def __init__(self, clock=time.time, keep_path=None, secret=None):
         self._clock = clock
-        self.clear()
+        self._keep = Path(keep_path) if keep_path and secret else None
+        self._box = Fernet(base64.urlsafe_b64encode(hashlib.sha256(f"google-storage:{secret}".encode()).digest())) if self._keep else None
+        self._reset()
+        self._refresh = self._load()
+
+    def _load(self):
+        try:
+            return self._box.decrypt(self._keep.read_bytes()).decode() if self._keep and self._keep.exists() else None
+        except (InvalidToken, OSError, ValueError):      # 金鑰換過或檔案壞了：當作沒連過，請管理員重新連線
+            return None
+
+    def _save(self):
+        if not self._keep:
+            return
+        try:
+            self._keep.parent.mkdir(parents=True, exist_ok=True)
+            self._keep.write_bytes(self._box.encrypt(self._refresh.encode()))
+            os.chmod(self._keep, 0o600)
+        except OSError:      # 存不了不影響這次連線，只是重開後要重連
+            pass
 
     def set(self, token):
         self._access = token["access_token"]
         self._expires_at = self._clock() + max(60, int(token.get("expires_in") or 3600)) - 30
-        self._refresh = token.get("refresh_token") or self._refresh
+        if token.get("refresh_token") and token["refresh_token"] != self._refresh:
+            self._refresh = token["refresh_token"]
+            self._save()
         self.folder_id = None
         self.child_folders = {}
 
     def clear(self):
+        """管理員中斷連線：記憶體和存檔都清掉。"""
+        self._reset()
+        if self._keep:
+            try:
+                self._keep.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def _reset(self):
         self.last_error = None  # 最近一次存雲端失敗：{"at": 時間, "message": 中文說明}；只給管理員頁看
         self._access = self._refresh = self.folder_id = None
         self.child_folders = {}  # (上層資料夾, 用途) → 資料夾編號；換帳號或重新連線就清掉
@@ -203,16 +259,25 @@ class TokenHolder:
         return self._access
 
 
+# 保存 Google 雲端儲存授權權杖的地方
+# 很多功能都會用到（共 45 個功能），改這裡會影響全站，改之前先跑完整測試
 def token_holder(app):
-    return app.extensions.setdefault("google_storage_token", TokenHolder())
+    if "google_storage_token" not in app.extensions:
+        # 測試不寫檔；要在測試裡試存檔就自己給 GOOGLE_STORAGE_TOKEN_FILE
+        path = app.config.get("GOOGLE_STORAGE_TOKEN_FILE") or (None if app.testing else os.path.join(app.instance_path, "google_storage_token"))
+        app.extensions["google_storage_token"] = TokenHolder(keep_path=path, secret=app.config.get("SECRET_KEY"))
+    return app.extensions["google_storage_token"]
 
 
+# 產生 Google 授權用的隨機驗證字串（防偽造）
+# 功能 A-40｜共用程式
 def new_state():
     return secrets.token_urlsafe(24)
 
 
+# 功能 A-40｜共用程式
 def authorization_url(config, state):
-    """access_type=offline：更新權杖也只放記憶體，讓伺服器開著的期間背景 OCR 不會斷線。"""
+    """access_type=offline：要拿更新權杖，背景 OCR 才不會斷線；更新權杖由 TokenHolder 加密存檔。"""
     return AUTH_URL + "?" + urlencode({
         "client_id": config["GOOGLE_OAUTH_CLIENT_ID"],
         "redirect_uri": config["GOOGLE_STORAGE_REDIRECT_URI"],
@@ -227,6 +292,7 @@ def authorization_url(config, state):
 
 # ---------- 真的 Google（只在正式執行時用；測試一律換成替身） ----------
 
+# 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 class HttpDriveClient:
     """用標準函式庫呼叫 Google OAuth 與 Drive v3；權杖只在每次呼叫時放進標頭。"""
 
@@ -355,6 +421,7 @@ class HttpDriveClient:
         return payload
 
 
+# 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 def client_for(app):
     """測試在設定裡放 GOOGLE_STORAGE_CLIENT 替身；沒有就用真的 HTTP 用戶端。"""
     return app.config.get("GOOGLE_STORAGE_CLIENT") or HttpDriveClient(app.config)
@@ -362,8 +429,13 @@ def client_for(app):
 
 # ---------- 兩種存放 ----------
 
+MAX_STEM = 60  # 存檔用的主檔名最多幾個字；單一檔名上限 Windows 255 字、Linux 255 位元組（中文一字 3 位元組）
+
+
 def _stored_name(filename):
-    return f"{uuid.uuid4().hex}_{filename}"
+    """存檔用的名稱（12-24 回報 F-378：檔名太長會存檔失敗）。畫面上顯示的檔名另外存在資料庫。"""
+    path = Path(str(filename or "檔案"))
+    return f"{uuid.uuid4().hex}_{path.stem[:MAX_STEM]}{path.suffix[:10]}"
 
 
 def _owner_folder_name(owner_id):
@@ -383,6 +455,7 @@ def _mark(reason):
     return {"deleted_at": datetime.now(timezone.utc).isoformat(), "reason": reason or "deleted"}
 
 
+# 很多功能都會用到（共 41 個功能），改這裡會影響全站，改之前先跑完整測試
 class LocalStorage:
     """存在伺服器本機 UPLOAD_FOLDER（現有行為）。"""
 
@@ -416,13 +489,19 @@ class LocalStorage:
         if path.is_file():
             Path(str(path) + DELETED_SUFFIX).write_text(json.dumps(_mark(reason), ensure_ascii=False), encoding="utf-8")
 
+    def unmark_deleted(self, location):
+        Path(str(self.path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
+
     def is_marked_deleted(self, location):
         return Path(str(self.path(location)) + DELETED_SUFFIX).is_file()
 
     def discard(self, location):
         self.path(location).unlink(missing_ok=True)
+        self.unmark_deleted(location)  # 旁邊的刪除標記檔一起拿掉
 
 
+# 讀寫的資料表：使用者帳號
+# 很多功能都會用到（共 41 個功能），改這裡會影響全站，改之前先跑完整測試
 class GoogleDriveStorage:
     """存在 Google 雲端硬碟（系統建立的資料夾），本機只留快取。"""
 
@@ -504,6 +583,12 @@ class GoogleDriveStorage:
         if cache.is_file():
             Path(str(cache) + DELETED_SUFFIX).write_text(json.dumps(mark, ensure_ascii=False), encoding="utf-8")
 
+    def unmark_deleted(self, location):
+        Path(str(self.cache_path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
+        file_id, _ = self.parse(location)
+        self.client.set_app_properties(self._token(), file_id,
+                                       {"slp_deleted_at": None, "slp_deleted_reason": None})  # 給空值就是移除標記
+
     def is_marked_deleted(self, location):
         return Path(str(self.cache_path(location)) + DELETED_SUFFIX).is_file()
 
@@ -511,6 +596,7 @@ class GoogleDriveStorage:
         file_id, _ = self.parse(location)
         self.client.trash(self._token(), file_id)
         self.cache_path(location).unlink(missing_ok=True)
+        Path(str(self.cache_path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
 
 
 # ---------- 給其他程式用的入口（都要在 app context 裡） ----------
@@ -523,6 +609,8 @@ def _drive(app):
     return GoogleDriveStorage(token_holder(app), client_for(app), Path(app.config["UPLOAD_FOLDER"]) / CACHE_FOLDER)
 
 
+# 功能 A-04、A-39、F-05、F-07、F-09、F-11、F-13、S-06、S-07、S-09、S-15、S-25｜共用程式
+# 功能 S-36、S-38、S-53、S-66、S-69、T-18｜共用程式
 def active_backend_name():
     """新上傳的檔案現在會存到哪裡：local 或 google_drive。"""
     app = current_app._get_current_object()
@@ -531,11 +619,16 @@ def active_backend_name():
     return LocalStorage.name
 
 
+# 讀寫的資料表：使用者帳號
+# 很多功能都會用到（共 31 個功能），改這裡會影響全站，改之前先跑完整測試
 def backend_for(location):
     app = current_app._get_current_object()
     return _drive(app) if str(location).startswith(DRIVE_PREFIX) else _local(app)
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 F-05、F-07、F-09、F-11、F-13、S-06、S-07、S-09、S-15、S-25、S-36、S-38｜共用程式
+# 功能 S-53、S-66、S-69、T-18｜共用程式
 def save(data, owner_id, folder, filename):
     """存檔並回傳要寫進資料庫的位置字串。Drive 不能用時改存本機。"""
     app = current_app._get_current_object()
@@ -545,14 +638,22 @@ def save(data, owner_id, folder, filename):
         except (DriveError, StorageUnavailable) as error:
             app.logger.warning("存到 Google 雲端硬碟失敗，這次改存本機：%s", error)
             token_holder(app).last_error = {"at": datetime.now(timezone.utc), "message": explain(error)}
-    return _local(app).save(data, owner_id, folder, filename)
+    try:
+        return _local(app).save(data, owner_id, folder, filename)
+    except OSError as error:
+        app.logger.exception("檔案寫不進本機")
+        raise StorageSaveFailed("檔案沒有存成功，請把檔名改短、換一個檔案再試一次；一直失敗請告訴系統管理員。") from error
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-16、S-17、S-31｜共用程式
 def cache_path(location):
     """本機上「應該」放這個檔案的路徑（不下載）；OCR 縮圖放在它旁邊。"""
     return backend_for(location).cache_path(location)
 
 
+# 讀寫的資料表：使用者帳號
+# 很多功能都會用到（共 27 個功能），改這裡會影響全站，改之前先跑完整測試
 def local_path(location):
     """確保本機有一份可以直接讀的檔案並回傳路徑；拿不到就丟 StorageUnavailable。"""
     if not location:
@@ -560,6 +661,10 @@ def local_path(location):
     return backend_for(location).local_path(location)
 
 
+# 檔案在本機的位置；不在本機就回傳空
+# 讀寫的資料表：使用者帳號
+# 功能 C-14、F-10、F-14、F-20、F-21、S-25、S-26、S-31、S-32、S-33、S-43、S-44｜共用程式
+# 功能 S-59、S-60、S-63、S-66、S-67、T-11、T-12、T-17、T-19｜共用程式
 def local_path_or_none(location):
     try:
         return local_path(location)
@@ -567,14 +672,22 @@ def local_path_or_none(location):
         return None
 
 
+# 檔案是否存在
+# 讀寫的資料表：使用者帳號
+# 功能 S-31、S-43、S-44｜共用程式
 def exists(location):
     return local_path_or_none(location) is not None
 
 
+# 讀出檔案內容
+# 讀寫的資料表：使用者帳號
+# 功能 A-41、S-31、S-59、S-60｜共用程式
 def read_bytes(location):
     return local_path(location).read_bytes()
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-38、S-44｜共用程式
 def mark_deleted(location, reason="deleted"):
     """刪除先標記；Drive 暫時連不上時只記日誌，不擋住學生的刪除動作。"""
     if not location:
@@ -585,12 +698,27 @@ def mark_deleted(location, reason="deleted"):
         current_app.logger.warning("標記刪除失敗（檔案保留，之後再處理）：%s", error)
 
 
+# 功能 S-77｜共用程式
+def unmark_deleted(location):
+    """從回收桶還原時拿掉刪除標記；Drive 暫時連不上時只記日誌，不擋住還原。"""
+    if not location:
+        return
+    try:
+        backend_for(location).unmark_deleted(location)
+    except (DriveError, StorageUnavailable) as error:
+        current_app.logger.warning("移除刪除標記失敗（資料已還原，檔案仍可開啟）：%s", error)
+
+
+# 讀寫的資料表：使用者帳號
+# 功能 A-41｜共用程式
 def is_marked_deleted(location):
     return bool(location) and backend_for(location).is_marked_deleted(location)
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-06、S-07、S-15｜共用程式
 def discard(location):
-    """資料庫沒存進去的孤兒檔才用；有紀錄的檔案一律用 mark_deleted。"""
+    """真的刪檔：資料庫沒存進去的孤兒檔，或資源回收桶永久刪除（12-14）；其他一律用 mark_deleted。"""
     if not location:
         return
     try:
@@ -604,6 +732,7 @@ def discard(location):
 CALLBACK_PATH = "/admin/storage/google/callback"
 
 
+# 功能 A-04、A-39、A-40、A-41｜共用程式
 def check_settings(config):
     """逐項檢查 .env 的雲端硬碟設定，回傳 [{"label", "ok", "hint"}]。只看格式，不連網路、不回傳金鑰。"""
     from urllib.parse import urlparse
@@ -639,10 +768,13 @@ def check_settings(config):
     return checks
 
 
+# 上次檢查 Google 雲端儲存連線的結果
+# 功能 A-04、A-39｜共用程式
 def last_check(app):
     return app.extensions.get("google_storage_last_check")
 
 
+# 功能 A-40｜共用程式
 def test_connection(app):
     """管理員按「測試連線」：依序檢查設定 → 權杖 → 帳號 → 系統資料夾。不上傳、不刪任何檔案。
 

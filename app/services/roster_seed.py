@@ -100,6 +100,7 @@ def _read_emails(path):
     return rows
 
 
+# 讀寫的資料表：使用者帳號
 def apply_local_emails(path=None):
     """替同名、還沒填信箱的老師或科辦帳號填上學校信箱；回傳填了幾位。沒有檔案就什麼都不做。
     已經有信箱的帳號不覆蓋（管理員可能改過）；信箱已被別的帳號用掉也跳過。呼叫端 commit。"""
@@ -122,6 +123,7 @@ def apply_local_emails(path=None):
     return filled
 
 
+# 讀寫的資料表：學生基本資料、轉學生抵免進度紀錄、使用者帳號、使用者身分組
 def seed(today=None, emails_file=None):
     """灌入名單；回傳這次新增的筆數。呼叫端不用 commit（這裡 commit）。"""
     from datetime import date

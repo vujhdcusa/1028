@@ -1,3 +1,12 @@
+{# 功能 S-36 活動與經歷｜畫面
+   誰會看到：學生
+   網址：/student/portfolio
+   程式在：app/routes/student.py 的 portfolio_list()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/status.html" import status_chip %}
@@ -22,23 +31,31 @@
 {{ page_band(page_title) }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
-  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，到時候不用從零開始。</p>{% endif %}
+  {# 12-01 使用者：還沒到年級照樣可以看、可以先記錄（「不然都不能用，他們反而會好奇怎麼做」）；提示改成鎖頭，不像「已開放」 #}
+  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><span aria-hidden="true">🔒</span> <b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，按標題旁的「?」看{{ "實習流程、有哪些實習公司（錄取名單）、怎麼媒合放榜" if active_category == "internship" else "流程和學校公告" }}。</p>{% endif %}
   {% if project_mode %}
   <div class="list-head">
     <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>
     <div class="record-card__actions">
       <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增{{ pm_item }}，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增{{ pm_item }}</a>
+      {# 12-01 使用者：學校專題連結只在實務專題頁出現，作品集不放 #}
+      {% if active_category == "project" %}
       <a class="button button--line" href="https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科專題表格 ↗</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
+      {% endif %}
     </div>
   </div>
+  {% if project_basis %}{% include "partials/project_basis.html" %}{% endif %}
   {% elif own_page %}
+  {# 12-14：按鈕和「還沒有資料」的提示用同一個名稱，學生才找得到按鈕 #}
+  {% set add_name = {"internship": "企業實習", "coursework": "課程學習成果"}.get(active_category, category_labels[active_category]) %}
   <div class="list-head">
     <p>{{ "整理實習的單位、做了什麼和學到什麼。建立後可上傳實習證明、心得，再請 AI 整理摘要。" if active_category == "internship" else "整理重要的作業、報告和作品。建立後可上傳檔案或貼雲端連結，再請 AI 整理摘要。" }}</p>
     <div class="record-card__actions">
-      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ category_labels[active_category] }}</a>
+      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ add_name }}</a>
     </div>
   </div>
+  {% if project_basis and active_category == "internship" %}{% include "partials/internship_basis.html" %}{% endif %}
   {% else %}
   <div class="list-head">
     <p class="muted">填上年級的資料會放進「我的五年」。</p>
@@ -62,8 +79,8 @@
   </div>
   {% endif %}
   {% if active_category and not project_mode %}<p class="muted mb-1">目前只看「{{ category_labels[active_category] }}」。<a href="{{ url_for('student.portfolio_list') }}">看全部活動與經歷</a></p>{% endif %}
-  {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
-  {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
+  {# 12-01：結果改用頁首提示（award_confirm 的 flash，含「照片之後可補、不補也可以」），這裡不再重複一次 #}
+  {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷，先放在<a href="{{ url_for('student.trash') }}">資源回收桶</a>，刪錯了可以還原。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
   {% if unconfirmed_count and not project_mode %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
   {# added 帶分類代號才提示；帶筆數編號時只用卡片亮一下，成功訊息已由頁面上方那一則說了（走查 R10） #}
@@ -94,7 +111,7 @@
     <h2 id="fit-brief-title" class="fit-brief__title">新增第一筆活動後，這裡會告訴你它能用在哪些學校的甄審。</h2>
     {% endif %}
     <p class="fit-brief__scope muted small">
-      {% if fit.scope == "target" %}依你選的 {{ fit.programs|length }} 個目標校系的甄審加權比對。
+      {% if fit.scope == "target" %}依你志願序裡 {{ fit.programs|length }} 個校系的甄審加權比對。
       {% elif fit.programs %}你還沒選目標校系，先用推薦排序裡前 {{ fit.programs|length }} 個可報、和你背景相關的校系比對。
       {% else %}目前沒有可報的推薦校系可以比對。
       {% endif %}
@@ -142,7 +159,6 @@
           {% if record.semester %}<span class="tag">{{ semester_labels.get(record.semester) }}</span>{% endif %}
           {% if record.evidence_items %}<span class="tag">佐證 {{ record.evidence_items|length }}</span>{% endif %}
           {% if record.source != "student" %}<span class="tag tag--source">{{ record.source_label }}</span>{% endif %}
-          {% if show_e_certificate and record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
         </div>
       </a>
       {% if fits %}
@@ -163,12 +179,16 @@
       {% else %}
       <p class="fit-line fit-line--empty">{{ fit.empty_note }}。</p>
       {% endif %}
-      {# 佐證拖到這張卡片上：用原本的上傳表單與路由（student.evidence_upload），送出後留在這頁、這張卡片閃一下（B27） #}
-      <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop hidden>
+      {# 佐證拖到這張卡片上：用原本的上傳表單與路由（student.evidence_upload），送出後留在這頁、這張卡片閃一下（B27）
+         12-01 走查：手機不能拖，原本要點進每一筆才能補照片 → 卡片下方直接放「補照片」，選了檔案就上傳（拖曳照舊） #}
+      <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="return_to" value="list">
         {% if active_category in ("project", "internship", "coursework") %}<input type="hidden" name="list_category" value="{{ active_category }}">{% endif %}
-        <input type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" tabindex="-1" aria-hidden="true">
+        <label class="pf-drop__pick button button--small button--line">
+          <input class="visually-hidden" type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" data-pf-pick>
+          {% if record.evidence_items %}＋ 再加佐證{% else %}＋ 補照片{% endif %}
+        </label>
       </form>
       {% if record.status != "confirmed" %}
       <form class="pf-card__confirm" method="post" action="{{ url_for('student.portfolio_confirm', portfolio_id=record.id) }}">
@@ -180,7 +200,11 @@
       {% endfor %}
     </div>
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有" ~ pm_item ~ "，按「新增" ~ pm_item ~ "」開始。" if project_mode else ("還沒有" ~ category_labels[active_category] ~ "，按「" ~ ("＋ 新增" ~ category_labels[active_category] if own_page else "新增一筆") ~ "」開始。" if active_category in category_labels else "還沒有活動與經歷，按「新增一筆」開始。")) if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    {% if ns.rows %}{% set empty_text = "這個年級、類別還沒有資料。" %}
+    {% elif project_mode %}{% set empty_text = "還沒有" ~ pm_item ~ "，按「新增" ~ pm_item ~ "」開始。" %}
+    {% elif active_category in category_labels %}{% set empty_text = "還沒有" ~ (add_name if own_page else category_labels[active_category]) ~ "，按「" ~ ("＋ 新增" ~ add_name if own_page else "新增一筆") ~ "」開始。" %}
+    {% else %}{% set empty_text = "還沒有活動與經歷，按「新增一筆」開始。" %}{% endif %}
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ empty_text }}</p>
   </section>
   {% endif %}
 
@@ -201,6 +225,9 @@
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}
+{% if request.args.get("added") %}<script>/* 12-28 大測試 S-12：剛存好一筆，留記號給新增頁（按上一頁回去時提示已存好） */try { sessionStorage.setItem("portfolio-just-saved", "1"); } catch (e) {}
+/* 12-28 測試報告 F027：存好後頁面會跳到那張卡片，「已儲存」的訊息原本被捲出畫面 → 先固定在上方 8 秒 */
+(function () { var box = document.querySelector(".flash-stack"); if (!box) return; box.classList.add("is-pinned"); setTimeout(function () { box.classList.remove("is-pinned"); }, 8000); })();</script>{% endif %}
 <script>
 /* 學生端 v2：年級分頁、類別小膠囊、佐證拖到卡片上（走原本的上傳表單 student.evidence_upload） */
 (function () {
@@ -274,6 +301,14 @@
     } catch (e) { input.files = files; }
     card.classList.add("is-uploading");
     form.submit();
+  });
+  // 12-01：點「補照片」選好檔案就直接上傳
+  cabinet.addEventListener("change", function (event) {
+    var input = event.target.closest && event.target.closest("[data-pf-pick]");
+    if (!input || !input.files.length) return;
+    var card = input.closest(".pf-card");
+    if (card) card.classList.add("is-uploading");
+    input.form.submit();
   });
 })();
 </script>

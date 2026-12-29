@@ -27,6 +27,10 @@ _RULES = {
 _ACTION_LABELS = {"note": "留言", "start": "開始處理", "close": "結案"}
 
 
+NOTE_MAX = 1000   # 12-02 夜間走查（S1-10）：詢問、留言以前 5000 字照存；和畫面 maxlength 一致
+
+
+# 功能 C-15｜共用程式
 class CaseActionError(Exception):
     """403 權限不足；400 狀態不允許或缺原因。"""
 
@@ -35,6 +39,8 @@ class CaseActionError(Exception):
         self.status_code = status_code
 
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-15｜共用程式
 def can_view(case, user):
     """學生本人、導師本班；其他（含科辦、管理員）不可看。"""
     if user is None:
@@ -52,6 +58,9 @@ def _state_ok(case, allowed_states):
     return case.status in allowed_states
 
 
+# 這位使用者對這件畢業審查案件可以按哪些按鈕
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-15｜共用程式
 def available_actions(case, user):
     if not can_view(case, user):
         return []
@@ -68,6 +77,9 @@ def _recipients(case, kinds):
     return people
 
 
+# 執行畢業審查案件的動作（送審、退回、核准等），並寫紀錄、發通知
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、畢業門檻案件歷程、通知、學生基本資料、系統設定、使用者帳號、使用者身分組
+# 功能 C-15｜共用程式
 def perform(case, user, action, note=""):
     if action not in _RULES:
         raise CaseActionError(f"案件 {case.number}：不認得的動作。", 400)
@@ -78,6 +90,8 @@ def perform(case, user, action, note=""):
     if not _state_ok(case, states):
         raise CaseActionError(f"案件 {case.number}：目前狀態不能{label}。", 400)
     note = (note or "").strip()
+    if len(note) > NOTE_MAX:
+        raise CaseActionError(f"案件 {case.number}：內容最多 {NOTE_MAX} 個字，現在是 {len(note)} 個字。", 400)
     if need_note and not note and not (action == "close" and case.case_type == "inquiry"):
         raise CaseActionError(f"案件 {case.number}：{label}必須填寫原因（例如教務處已確認）。", 400)
 
@@ -100,6 +114,8 @@ def perform(case, user, action, note=""):
     return event
 
 
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、畢業門檻案件、畢業門檻案件歷程、通知、系統設定、使用者帳號、使用者身分組
+# 功能 C-15｜共用程式
 def create_inquiry(student, note):
     """學生的一般詢問：不綁特定缺口項目、不列入風險名單；通知導師。"""
     note = (note or "").strip()
@@ -107,6 +123,8 @@ def create_inquiry(student, note):
         raise CaseActionError("只有學生可以提出詢問。", 403)
     if not note:
         raise CaseActionError("詢問必須填寫內容。", 400)
+    if len(note) > NOTE_MAX:
+        raise CaseActionError(f"詢問最多 {NOTE_MAX} 個字，現在是 {len(note)} 個字。", 400)
     case = GraduationCase(student_id=student.id, case_type="inquiry", item="general",
                           status="pending", open_key=None, detail=note)
     db.session.add(case)

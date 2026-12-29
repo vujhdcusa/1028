@@ -1,3 +1,12 @@
+{# 功能 S-20 成績單、S-21 檢定證照｜畫面
+   誰會看到：學生
+   網址：/student/learning-profile、/student/learning-profile/credentials
+   程式在：app/routes/student.py 的 learning_profile()、app/routes/student.py 的 learning_profile_credentials()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/status.html" import status_chip %}
@@ -22,15 +31,16 @@
 </form>
 <div class="page page--banded">
   {# 實習履歷是給企業的（不在備審四階段裡），放在「我的資料」（2026-11-20 動線重設計） #}
-  <p class="resume-entry"><a class="button button--line" href="{{ url_for('student.internship_resume') }}" data-resume-entry>實習履歷（給企業，專四起）→</a></p>
   <div class="list-head">
     <p class="muted">{% if kind == "transcript" %}學校沒有電子成績單：到行政大樓 2 樓教務處前的學生繳費機列印紙本歷年成績單，拍照或掃描成 PDF 後上傳{% else %}拍下或掃描證照正面後上傳{% endif %}，確認內容就會放進「我的五年」。</p>
-    <a class="button" href="{{ url_for('student.learning_profile_upload_page', type=kind) }}" data-tour="{{ page_label }}從這裡上傳。" data-tour-order="1">＋ 上傳{{ page_label }}</a>
+    <div class="list-head__actions">
+      <a class="button" href="{{ url_for('student.learning_profile_upload_page', type=kind) }}" data-tour="{{ page_label }}從這裡上傳。" data-tour-order="1">＋ 上傳{{ page_label }}</a>
+      <a class="button button--line" href="{{ url_for('student.internship_resume') }}" data-resume-entry>實習履歷（給企業，專四起）→</a>
+      {# 抵免入口只放在成績頁，不在首頁對所有學生顯示（11-04 實測）；建立抵免紀錄後主選單會出現「抵免進度」 #}
+      {% if kind == "transcript" and not has_transfer_record %}<a href="{{ url_for('transfer_credit.student_transfer_credit') }}">轉學生？填寫抵免進度 →</a>{% endif %}
+    </div>
   </div>
-  {# 抵免入口只放在成績頁，不在首頁對所有學生顯示（11-04 實測）；建立抵免紀錄後主選單會出現「抵免進度」 #}
-  {% if kind == "transcript" and not has_transfer_record %}
-  <p class="muted small mb-1"><a href="{{ url_for('transfer_credit.student_transfer_credit') }}">轉學生？填寫抵免進度 →</a></p>
-  {% endif %}
+  {% if kind == "transcript" %}{% include "partials/transcript_remedy.html" %}{% endif %}
 
 
     <div>
@@ -43,14 +53,15 @@
             <tbody class="sv2-deal">
               {% for document in documents %}
               <tr>
-                <td>{{ document.display_name }}</td>
+                {# 12-02 使用者：「為甚麼沒辦法預覽內容」→ 檔名可以點，新分頁打開上傳的原檔 #}
+                <td><a href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener" title="在新分頁看上傳的原檔">{{ document.display_name|short_name }}</a></td>
                 <td data-label="狀態">{{ status_chip(record_state(document)) }}</td>
                 <td class="mono small" data-label="上傳">{{ document.created_at|taipei_time("%Y-%m-%d") }}</td>
                 <td>{% if document.status in ("queued", "processing") %}<a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_processing', document_id=document.id) }}">辨識中…</a>
                   {% else %}<a class="button button--small {{ 'button--line' if document.status == 'confirmed' else '' }}" href="{{ url_for('student.learning_profile_document_review', document_id=document.id) }}">{{ "修改" if document.status == "confirmed" else "確認" }}</a>
                   <form class="inline-form" method="post" action="{{ url_for('student.learning_profile_document_reanalyze', document_id=document.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit" title="重新辨識會建立新的待確認草稿；已確認的資料會保留到再次確認。">重新辨識</button></form>{% endif %}
                   {# 2026-11-25 使用者：草稿要能直接刪。只限還沒確認的（2026-11-19 刪除原則），會先確認、留操作紀錄 #}
-                  {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form class="inline-form" method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？這份還沒確認，刪除後不能復原。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="button button--small button--quiet button--danger-text" type="submit" aria-label="刪除草稿 {{ document.display_name }}">刪除</button></form>{% endif %}</td>
+                  {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form class="inline-form" method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name|short_name }}」嗎？這份還沒確認，刪除後不能復原。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="button button--small button--quiet button--danger-text" type="submit" aria-label="刪除草稿 {{ document.display_name|short_name }}">刪除</button></form>{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -88,7 +99,7 @@
         </ul>
         {% endfor %}
         {% else %}
-        <div class="record-cards sv2-deal">
+        <div class="record-cards sv2-deal tr-cards">
           {% for term in terms %}
           <button type="button" class="record-card cred-card" data-cred-open="{{ term.key }}" aria-haspopup="dialog">
             <span class="cred-card__name">{{ grade_label }} {{ term.label }}</span>
@@ -107,14 +118,16 @@
           <div class="cred-dialog__body">
             <div class="cred-dialog__img">
               {% set doc = term.docs[0] if term.docs else none %}
-              {% if doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ grade_label }}{{ term.label }}成績單" loading="lazy">
+              {# 12-02 使用者：原本放整份檔案，沒對準這一學期；找得到位置就只放這一學期那一欄 #}
+              {% if term.crop_doc %}<a href="{{ url_for('student.learning_profile_document_view', document_id=term.crop_doc.id) }}" target="_blank" rel="noopener" title="點一下看整份原檔"><img class="tr-dialog__crop" data-term-crop src="{{ url_for('student.learning_profile_term_source', document_id=term.crop_doc.id, grade=term.grade, term=term.term) }}" alt="{{ grade_label }}在成績單上的那一欄，黃底是{{ term.label }}的課" loading="lazy"></a>
+              {% elif doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ grade_label }}{{ term.label }}成績單" loading="lazy">
               {% elif doc %}<iframe src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" title="{{ grade_label }}{{ term.label }}成績單 PDF" loading="lazy"></iframe>
               {% else %}<p class="muted">這學期的成績沒有對應的成績單檔案。</p>{% endif %}
             </div>
             <div class="tr-dialog__courses">
               <table class="tr-table">
                 <thead><tr><th>課程</th><th>學分</th><th>分數</th></tr></thead>
-                <tbody>{% for course in term.courses %}<tr><td>{{ course.course_name }}</td><td>{{ course.credits if course.credits is not none else "—" }}</td><td class="{{ 'is-fail' if course.score is not none and course.score < 60 else '' }}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td></tr>{% endfor %}</tbody>
+                <tbody>{% for course in term.courses %}<tr><td>{{ course.course_name }}{% if term.docs and not course.source_document %} <small class="muted" data-no-source>（不是從這份成績單讀的）</small>{% endif %}</td><td>{{ course.credits if course.credits is not none else "—" }}</td><td class="{{ 'is-fail' if course.score is not none and course.score < 60 else '' }}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td></tr>{% endfor %}</tbody>
               </table>
             </div>
           </div>
@@ -194,6 +207,8 @@
               <div><dt>發證單位</dt><dd>{{ credential.issuing_organization or "—" }}</dd></div>
               <div><dt>取得日期</dt><dd>{{ credential.issue_date.isoformat() if credential.issue_date else "未填" }}</dd></div>
               {% if credential.category %}<div><dt>類別</dt><dd>{{ credential.category }}</dd></div>{% endif %}
+              <div><dt>準備時最難的地方</dt><dd>{{ credential.challenge or "還沒寫" }}</dd></div>
+              <div><dt>學到什麼</dt><dd>{{ credential.learned or "還沒寫" }}</dd></div>
             </dl>
           </div>
           {% if doc %}<div class="cred-dialog__actions">
@@ -221,12 +236,13 @@
 
     </div>
   {% if kind == "transcript" %}
-  <details class="outputs-disclosure" aria-labelledby="outputs-title">
+  <details class="outputs-disclosure" aria-labelledby="outputs-title"{% if request.args.get('outputs') %} open{% endif %}>
     <summary id="outputs-title">學習歷程成果</summary>
     <p>依已確認的成績與證照整理草稿；課程缺漏依輸入學年度的課程規則計算，請自行核對。</p>
     <form method="post" action="{{ url_for('student.learning_profile_generate') }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">課程規則學年度（民國）<input name="school_year" type="number" min="1" max="999" required></label>
+      <label class="field">課程規則學年度（民國）<input name="school_year" type="number" inputmode="numeric" min="{{ rule_year_range[0] }}" max="{{ rule_year_range[1] }}"{% if rule_year_default and rule_year_range[0] <= rule_year_default <= rule_year_range[1] %} value="{{ rule_year_default }}"{% endif %} required aria-describedby="rule-year-hint"></label>
+      <p class="muted" id="rule-year-hint">填 {{ rule_year_range[0] }}～{{ rule_year_range[1] }}；一般填你的入學學年度。成績、證照沒有變時不會重複產生。</p>
       <button class="button" type="submit">產生成果草稿</button>
     </form>
     <ul>{% for output in outputs if output.output_type in output_labels %}<li>{{ output_labels[output.output_type] }}（{{ output.created_at|taipei_time }}） <a href="{{ url_for('student.learning_profile_output_docx', output_id=output.id) }}">下載 Word</a></li>{% else %}<li>尚未產生成果草稿。</li>{% endfor %}</ul>

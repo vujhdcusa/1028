@@ -93,7 +93,7 @@ def test_confirming_document_triggers_sync(tmp_path):
     app = pages_app(tmp_path)
     client = as_user(app, "stu")
     client.post("/student/learning-profile/documents", data={
-        "document_type": "credential", "file": (io.BytesIO(b"demo"), "cert.pdf"),
+        "document_type": "credential", "file": (io.BytesIO(b"%PDF-1.4 demo"), "cert.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         assert GraduationCase.query.count() == 0
@@ -267,7 +267,7 @@ def test_confirm_survives_sync_failure(tmp_path, monkeypatch):
     client = as_user(app, "stu")
     for error in (ValueError("同步壞了"), IntegrityError("x", {}, Exception("dup"))):
         client.post("/student/learning-profile/documents", data={
-            "document_type": "credential", "file": (io.BytesIO(b"demo" + str(error).encode()), "cert.pdf"),
+            "document_type": "credential", "file": (io.BytesIO(b"%PDF-1.4 demo" + str(error).encode()), "cert.pdf"),
         }, content_type="multipart/form-data")
         with app.app_context():
             document = SourceDocument.query.order_by(SourceDocument.id.desc()).first()

@@ -1,3 +1,12 @@
+{# 功能 S-48 推薦排序｜畫面
+   誰會看到：學生
+   網址：/student/matching
+   程式在：app/routes/student.py 的 matching()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/matching_detail.html" import matching_detail %}
@@ -12,11 +21,20 @@
 {% call page_band("推薦排序", [("目標校系", url_for('student.target_list', track=track))]) %}
   <details class="target-heading-help" data-info-tip>
     <summary class="info-tip__btn" aria-label="推薦排序說明" title="推薦排序說明"><span aria-hidden="true">?</span></summary>
-    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p></div>
+    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p>
+      {# 12-01 減字：學年度提醒與準備度說明收進這個「?」 #}
+      <p data-year-notice>{{ year_notice }}</p>
+      <p>準備度從 0% 開始，依簡章配分、用你已確認的資料算出的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p></div>
   </details>
 {% endcall %}
 <div class="page page--banded">
   {% set keep = dict(active_filters, track=track, chart=chart, major=major_filter) %}
+  {# 12-02 使用者：長頁頂端黏一列區塊切換鈕（js/section-jumpbar.js） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#match-filter">篩選</a><a href="#match-chart-title">排行</a><a href="#match-cards-title">逐間理由與細項</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
   <div class="target-page-tools mb-1">
   <nav class="match-tabs seg" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
@@ -25,8 +43,7 @@
     {% if ai_on("student_agent") %}<form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
     {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手幫我規劃升學）。</p>{% endif %}
   </div>
-  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
-  <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
+  <form class="match-filter mb-1" id="match-filter" data-jump-target method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">
     </label>
@@ -35,7 +52,7 @@
     <label class="match-filter__field">{{ label }}
       <select name="{{ key }}">
         <option value="">全部</option>
-        {% for option in filters[key] %}<option value="{{ option.value }}"{% if active_filters.get(key) == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+        {% for option in filters[key] %}<option value="{{ option.value }}"{% if active_filters.get(key) == option.value %} selected{% endif %}>{{ option.label }}（{{ filter_counts[key][option.value] }}）</option>{% endfor %}
       </select>
     </label>
     {% endif %}
@@ -49,19 +66,21 @@
       {% endfor %}
     </div>
     {% if active_filters or major_filter != 'all' %}<a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track, chart=chart) }}">清除</a>{% endif %}
+    {# 12-02 篩選連動：網址帶的條件在這個分頁沒有校系時改回全部，這裡說明 #}
+    {% if filter_notes %}<p class="small filter-cascade__note" data-cascade-note data-no-tip role="status">{{ filter_notes|join(" ") }}</p>{% endif %}
   </form>
 
   {% if rows %}
   <section class="match-chart-panel mb-1" aria-label="準備度圖表" data-tour="點校系名稱，查看資格與缺少項目。" data-tour-order="3">
     <div class="match-chart-panel__head">
-      <h2>{{ '二技' if track == 'twotech' else '插大' }}排行（共 {{ matched }} 間，列出前 {{ rows | length }} 間）</h2>
+      <h2 id="match-chart-title" data-jump-target>{{ '二技' if track == 'twotech' else '插大' }}排行（共 {{ matched }} 間，列出前 {{ rows | length }} 間）</h2>
       <div class="match-chart-toggle" role="group" aria-label="圖表樣式">
         <a class="button button--small {{ 'button--line' if chart != 'bar' else '' }}" href="{{ url_for('student.matching', **dict(keep, chart='bar')) }}" data-chart-mode="bar" aria-pressed="{{ 'true' if chart == 'bar' else 'false' }}">橫條</a>
         <a class="button button--small {{ 'button--line' if chart != 'column' else '' }}" href="{{ url_for('student.matching', **dict(keep, chart='column')) }}" data-chart-mode="column" aria-pressed="{{ 'true' if chart == 'column' else 'false' }}">長條</a>
       </div>
     </div>
     {# 排序不是只看準備度（11-04 實測：學生以為排錯），把規則寫出來 #}
-    <p class="muted small mb-1">排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p>
+    <details class="muted small mb-1"><summary>排序怎麼算？</summary><p>排序方式：不可報的排在最後，其餘依準備度由高到低；和你的科別關聯較低的科系（例如護理、美容）排在後面；需確認不代表可報，請查看資格說明。準備度從 0% 開始，依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p></details>
     <ol class="match-chart match-chart--{{ chart }} plain-list" data-match-chart>
       {% for row in rows %}
       <li class="match-chart__item">
@@ -82,8 +101,8 @@
     {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">查看更多</a></p>{% endif %}
   </section>
   {% set added_id = request.args.get("added", "") %}
-  <details class="match-cards mb-1"{% if added_id %} open{% endif %} data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
-  <summary>逐間看理由與細項（{{ rows | length }} 間）</summary>
+  <details class="match-cards mb-1" open data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
+  <summary id="match-cards-title" data-jump-target>逐間看理由與細項（{{ rows | length }} 間）</summary>
   <ol class="plain-list mt-1">
     {% for row in rows %}
     {% set program = row.program %}
@@ -93,7 +112,7 @@
         <span class="tag">{{ row.channel_label }}</span>
         <span class="tag {{ {'eligible': 'tag--info', 'needs_check': 'tag--warn', 'ineligible': 'tag--danger'}[row.status] }}">{{ row.status_label }}</span>
       </div>
-      <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
+      <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}{% if prospectus_quota(program) %} · <span data-official-quota="{{ prospectus_quota(program) }}">簡章招生名額 {{ prospectus_quota(program) }} 名</span>{% endif %}</p>
       <p class="mb-1">{% if row.fit_note %}<span class="muted">{{ row.fit_note }}</span>{% elif row.fit is not none %}準備度 <strong>{{ row.fit }}%</strong>（建議值）{% if row.gap.unmapped_weight %}<span class="muted small">；其中 {{ row.gap.unmapped_weight }}% 是系統看不到的書審資料，要自己準備</span>{% endif %}{% else %}<span class="muted">準備度：以自傳等文件為主，系統算不出來</span>{% endif %}</p>
       {% if not row.fit_note %}{{ readiness_explain(row.gap) }}{% endif %}
       <ul>
@@ -101,7 +120,7 @@
       </ul>
       <details class="match-more mt-1">
         <summary>看我的已符合與缺少</summary>
-        {{ matching_detail(row, category_labels) }}
+        {{ matching_detail(row, category_labels, selected) }}
       </details>
       <p class="match-more-link small mt-1"><a href="{{ url_for('student.matching_detail', program_id=program.id) }}">看我的已符合與缺少 →</a></p>
       {% set sched = row.schedule %}
@@ -117,11 +136,17 @@
       {% endif %}
       {% if row.status != "ineligible" %}
       <div class="record-card__actions mt-1">
-        {% if program.id in selected %}
-        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續往下加下一間。</p>{% endif %}
-        <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
+        {% set twotech = track == "twotech" %}
+        {% if program.id in selected and program.id not in favorite_ids %}
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">{% if request.args.get("already") %}這個校系已經在清單裡，沒有重複加入。{% else %}{{ "已加入志願序" if twotech else "已加入插大目標" }}。可以繼續往下加下一間。{% endif %}</p>{% endif %}
+        <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">{{ "已在志願序" if twotech else "已是插大目標" }}，看還缺什麼 →</a>
         {% else %}
-        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small button--line" type="submit"{% if preference_full %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if preference_full else "設為目標校系" }}</button></form>
+        {# 12-02 使用者定案：加入志願序（最多 5 所）＋加入收藏（不限數量） #}
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">已加入收藏。可以繼續往下加下一間。</p>{% endif %}
+        {% if not preference_full or not twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small" type="submit">{{ "加入志願序" if twotech else "加入插大目標" }}</button></form>{% endif %}
+        {% if twotech and program.id in favorite_ids %}<span class="small muted">♥ 已收藏</span>
+        {% elif twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="list" value="favorite"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small{{ ' button--line' if not preference_full }}" type="submit">♡ 加入收藏</button></form>{% endif %}
+        {% if twotech and preference_full %}<span class="small muted">志願序已滿 5 所，可以先收藏。</span>{% endif %}
         {% endif %}
       </div>
       {% endif %}
@@ -130,12 +155,14 @@
   </ol>
   </details>
   {% elif (active_filters or major_filter != 'all') and total %}
-  <div class="paper-empty"><p>沒有符合的校系，請換個關鍵字或放寬篩選條件。</p></div>
+  {# 12-02：0 筆時寫出是哪些條件，每個條件可以單獨拿掉 #}
+  {% set names = {"q": "關鍵字", "department": "科系", "level": "學制", "eligible": "是否可報"} %}
+  <div class="paper-empty" data-match-empty><p>這些條件下沒有校系。拿掉其中一個條件試試：</p>
+    <p>{% for key, value in active_filters.items() %}{% set args = dict(keep) %}{% set _ = args.pop(key, None) %}{% set shown = (filters[key]|selectattr('value', 'equalto', value)|map(attribute='label')|first) if key in filters else none %}<a class="button button--small button--line" href="{{ url_for('student.matching', **args) }}">拿掉{{ names[key] }}「{{ shown or value }}」</a> {% endfor %}{% if major_filter != 'all' %}<a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, major='all')) }}">改看全部校系</a>{% endif %}</p></div>
   {% else %}
   <div class="paper-empty"><p>目前還沒有公開的校系資料。</p></div>
   {% endif %}
 
-  <p class="muted small mt-1">準備度是基本分 {{ readiness_base }} 分加上依簡章配分、用你已確認的資料算出的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p>
 </div>
 {% endblock %}
 

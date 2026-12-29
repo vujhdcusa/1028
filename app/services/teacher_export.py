@@ -12,7 +12,7 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 from app.models import LearningProfileOutput, StudentTarget
-from app.services import graduation_case_service, graduation_check_service, student_rules
+from app.services import graduation_case_service, graduation_check_service, sheet_safe, student_rules
 from app.services.autobiography_service import OUTPUT_TYPE, latest_draft
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
@@ -58,6 +58,8 @@ def _clean_word_count(output):
     return total
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件……
+# 功能 C-11、T-02、T-03、T-04、T-05、T-06、T-07、T-09｜共用程式
 def build_class_overview_rows(students):
     """整理供導師班級總覽表與 Excel 匯出使用的每一筆學生資料。"""
     rows = []
@@ -153,7 +155,8 @@ def build_class_overview_rows(students):
             "display_name": display_name,
             "class_name": class_name,
             "target_programs_text": target_programs_text,
-            "targets": target_programs,
+            "targets": target_programs,  # 志願序＋插大＋舊學年度；收藏不算（12-02）
+            "favorite_count": len(slots["favorites"]),
             "target_progress": _target_progress(student, journey, targets),
             "autobiography_status": autobiography_status,
             "autobiography_words": autobiography_words,
@@ -170,6 +173,8 @@ def build_class_overview_rows(students):
     return rows
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件……
+# 功能 T-09｜共用程式
 def export_class_overview_xlsx(students):
     """產出導師班級總覽 Excel 檔案（包含班級總覽與統計工作表）。回傳 BytesIO 串流。"""
     wb = openpyxl.Workbook()
@@ -190,7 +195,7 @@ def export_class_overview_xlsx(students):
 
     rows = build_class_overview_rows(students)
     for r in rows:
-        ws_overview.append([
+        ws_overview.append(sheet_safe.safe_row([
             r["student_no"],
             r["display_name"],
             r["class_name"],
@@ -200,7 +205,7 @@ def export_class_overview_xlsx(students):
             r["graduation_status"],
             r["certificate_count"],
             r["pending"],
-        ])
+        ]))
 
     last_row = max(2, len(rows) + 1)
 
@@ -244,6 +249,19 @@ def export_class_overview_xlsx(students):
 
     ws_stats.column_dimensions["A"].width = 20
     ws_stats.column_dimensions["B"].width = 24
+
+    # 工作表 3：「欄位說明」（2026-12-01 使用者：老師打開不知道每欄是什麼；文字和系統的 Excel 欄位說明頁同一份）
+    from app.services import excel_guide
+    ws_help = wb.create_sheet(title="欄位說明")
+    ws_help.append(["欄位", "意思與算法"])
+    for cell in ws_help[1]:
+        cell.font = header_font
+    for name, meaning in excel_guide.column_lines(excel_guide.TEACHER):
+        ws_help.append([name, meaning])
+        if name.startswith("【"):
+            ws_help.cell(row=ws_help.max_row, column=1).font = header_font
+    ws_help.column_dimensions["A"].width = 24
+    ws_help.column_dimensions["B"].width = 90
 
     stream = BytesIO()
     wb.save(stream)

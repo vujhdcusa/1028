@@ -17,6 +17,8 @@ html[data-staff-ui][data-sidebar="collapsed"] { --sb-w: var(--sb-w-collapsed); }
 /* 頁面內容讓出側欄；內容區不加動畫，避免整頁每個畫格重排造成卡頓。背景沿用學生端的點點格紋，不另外覆蓋。 */
 /* 11-29：頁面上真的有側欄才讓出空間（歡迎頁等沒有側欄的頁面原本被推到右邊、整頁歪掉） */
 html[data-staff-ui] body:has(#staff-sidebar) { padding-left: calc(var(--sb-w) + var(--sb-gap) * 2); }
+/* 12-13：頂端列的上邊距會把整頁往下推 12px，一屏放得下的頁面也多出一小段捲軸（約 35 頁）；把邊距收進頁面裡 */
+html[data-staff-ui] body { display: flow-root; }
 html[data-staff-ui] main#main-content { max-width: none; }
 html[data-staff-ui] .footer { width: auto; }
 
@@ -39,6 +41,34 @@ html[data-glass="solid"] :is(.topbar, .sidebar) { -webkit-backdrop-filter: none;
   transition: transform .45s cubic-bezier(.3, 1.8, .4, 1), background .2s, color .2s, border-color .2s;
 }
 .topbar__menu:active, .sidebar .sidebar__link:active, .statusbar__item:active { transform: scale(1.06); transition-duration: .12s; }
+
+/* ===== 專心模式（12-02 使用者）：導師看學生自傳、履歷時收起頂端列，留一顆退出鈕 =====
+   哪些頁會出現 .focus-bar 由 partials/staff_shell.html 的 focus_kind 決定；按「顯示選單列」會在 html 加 data-focus-menu。 */
+.focus-bar {
+  position: sticky; top: var(--sb-gap); z-index: 30; display: flex; align-items: center; gap: .5rem;
+  margin: var(--sb-gap) var(--sb-gap) 0; pointer-events: none;
+}
+/* 兩顆鈕會蓋在白色的自傳紙上，底色要實心、字要夠深，不能用一般線框鈕的半透明底 */
+html .focus-bar > .button {
+  pointer-events: auto; background: var(--card) !important; color: var(--ink) !important;
+  border-color: var(--ink-soft, var(--line)) !important; box-shadow: 0 2px 10px rgb(0 0 0 / .3);
+}
+.focus-bar__menu { margin-left: auto; }
+html:has([data-focus-bar]):not([data-focus-menu]) .topbar { display: none; }
+/* 選單列叫出來時不固定，往下捲就讓出畫面，退出鈕仍固定在上面 */
+html[data-focus-menu]:has([data-focus-bar]) .topbar { position: static; }
+@media (max-width: 900px) {
+  .focus-bar { margin: 8px 8px 0; top: 8px; }
+  /* 手機上把外層的留白收窄，自傳和履歷的內文才夠寬 */
+  html:has([data-focus-bar]) main#main-content > .work-shell { margin: 8px 4px; width: auto; }
+  /* 自傳審閱頁整頁包在 .work-heading（橫排）裡，右邊會空一條；專心模式改成直排，內容才用得到整個寬度 */
+  html:has([data-focus-bar]) .work-shell > .work-heading:has(> .page) { display: block; }
+  html:has([data-focus-bar]) .work-shell > .work-heading > .page { max-width: none; width: auto; }
+  html:has([data-focus-bar]) .work-shell .work-panel { padding: 6px; }
+  /* 放自傳紙的那一塊不要再包一層框，紙張直接用到幾乎滿版 */
+  html:has([data-focus-bar]) .work-shell .work-panel:has(.bio-paper) { padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
+  html:has([data-focus-bar]) .work-shell article.bio-paper { padding: 16px 14px !important; }
+}
 
 /* ===== 上方細列 ===== */
 .topbar {
@@ -68,6 +98,10 @@ html[data-glass="solid"] :is(.topbar, .sidebar) { -webkit-backdrop-filter: none;
 .sidebar__brand { display: flex; align-items: center; gap: .6rem; min-width: 0; color: var(--ink); text-decoration: none; }
 .sidebar__brand-text { display: grid; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .sidebar__brand-text small { font-weight: 400; font-size: var(--fs-xs); color: var(--soft, var(--muted)); }
+/* 12-03 使用者：左上角名稱改成全名「資管科智慧學習歷程系統」（11 個字）。原本 16px 放不下、「系統」兩個字被切掉，
+   所以全名這一行縮成 12.5px；管理後台的短名稱不受影響。名稱再改長或改短時，調這個數字。 */
+.sidebar__brand-text--long { font-size: 12.5px !important; }
+.sidebar__brand-text--long small { font-size: var(--fs-xs) !important; }
 .sidebar__close { display: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.6rem; cursor: pointer; }
 
 /* 側欄自己捲動：內容比視窗高時只有這一欄捲，頁面不跟著動 */
@@ -218,7 +252,11 @@ html[data-staff-ui] body[data-page="error-page"] .page.narrow { margin-top: 2rem
 .topbar .snav-bell:hover, .topbar .account-menu__button:hover { background: var(--accent-soft); color: var(--ink); }
 .topbar__menu { min-width: var(--ctl-h, 2.5rem); justify-content: center; padding: 0 .6rem; }
 .account-menu__item .sicon { margin-right: .5rem; vertical-align: -4px; }
-@media (max-width: 1180px) { .topbar__menu { min-width: 44px; } }
+@media (max-width: 1180px) {
+  .topbar__menu { min-width: 44px; }
+  /* 12-28 測試報告 F015：上面那條一般規則寫在後面，把平板的 44px 蓋回 40px → 在這裡再寫一次 */
+  .topbar .snav-bell, .topbar .account-menu__button { min-width: 44px; min-height: 44px; }
+}
 
 /* 選單靠右：側欄、內容留白、手機抽屜、收合鈕都換邊 */
 html[data-sidebar-side="right"] .sidebar { inset: var(--sb-gap) var(--sb-gap) var(--sb-gap) auto; }
@@ -339,3 +377,9 @@ html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), det
 @media (prefers-reduced-motion: reduce) {
   html[data-staff-ui] main details > summary::after { transition: none; }
 }
+
+/* ===== 12-28 複評前：右下角小幫手鈕不要壓住頁面最後一排按鈕；點頁內連結跳過去時標題不要被頂端列蓋住 =====
+   - 教職員、管理員頁尾原本只留 64px，捲到底時最右邊的「搜尋」「查看」還是在小幫手鈕下面；多留到 104px。
+   - 頁內跳轉（網址帶 # 或程式捲過去）：目標上方留出頂端列的高度。用 :where 不加權重，各頁自己設的照舊。 */
+html[data-staff-ui]:not([data-layout="v3"]) body main#main-content { padding-bottom: 104px; }
+:where(html[data-staff-ui]) :where(main [id], main :target) { scroll-margin-top: calc(var(--top-h, 52px) + var(--sb-gap, 12px) + 20px); }

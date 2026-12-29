@@ -24,6 +24,7 @@ SKIP_WORDS = ("碩士", "博士", "研究所", "在職專班", "外國學生", "
 YEAR_PATTERN = re.compile(r"(?<!\d)(1[01]\d)(?=\s*(?:學|年|暑|寒|轉|二技|簡章|夏|冬))")
 
 
+# 功能 A-07｜共用程式
 def school_admission_urls():
     """各校招生網站（官方網址、去重複），回傳 [(學校, 網址)]。"""
     from app.services.admission_agent_service import official_url
@@ -50,6 +51,7 @@ def _decode(content):
     return content.decode("utf-8", "ignore") if isinstance(content, bytes) else str(content)
 
 
+# 功能 A-07｜共用程式
 def brochure_links(html, base_url):
     """一頁裡的簡章連結：文字或網址有「簡章」、和二技／轉學有關、不是研究所等，而且是官方網址。回傳 [(標題, 網址)]。"""
     from app.services.admission_agent_service import official_url
@@ -99,6 +101,8 @@ def _latest_year_only(found):
     return [(title, url) for title, url, kind, year in rows if year is None or year >= newest[kind]]
 
 
+# 讀寫的資料表：公開資料來源
+# 功能 A-07｜共用程式
 def crawl(fetch=None, schools=None):
     """逐校打開招生網站、登記新找到的簡章連結。回傳摘要 dict（測試時 fetch／schools 換成假的）。"""
     from flask import current_app

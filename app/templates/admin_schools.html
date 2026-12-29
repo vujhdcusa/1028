@@ -1,3 +1,12 @@
+{# 功能 A-26 升學學校與地圖、A-27 學校資料匯出 CSV｜畫面
+   誰會看到：系統管理員
+   網址：/admin/schools、/admin/schools/export/<kind>.csv
+   程式在：app/routes/admin_schools.py 的 schools_page()、app/routes/admin_schools.py 的 school_update()、app/routes/admin_schools.py 的 school_create()、app/routes/admin_schools.py 的 department_save()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 維護校名、地區及連結，供學生端地圖與校系探索共用。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -34,7 +43,7 @@
 
   {% if checked is not none %}
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>連結檢查結果</h2><p>檢查了 {{ checked }} 個網址，{{ "全部正常。" if not problems else problems|length ~ " 個要處理：" }}</p></div></div>
+    <div class="work-panel__head"><div><h2>連結檢查結果</h2><p>{% if checked_at %}最近一次檢查：{{ checked_at|taipei_time("%Y-%m-%d %H:%M") }}。{% endif %}檢查了 {{ checked }} 個網址，{{ "全部正常。" if not problem_count else problem_count ~ " 個要處理" ~ ("：" if problems else "；清單沒有留下來，請再按一次檢查連結。") }}</p></div></div>
     {% if problems %}<div class="table-wrap"><table class="data-table"><thead><tr><th>哪一個</th><th>網址</th><th>結果</th></tr></thead><tbody>
       {% for name, url, status, detail in problems %}<tr><td>{{ name }}</td><td class="small"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></td><td><span class="tag tag--warn">{{ "失效" if status == "broken" else "無法確認" }}</span> {{ detail }}</td></tr>{% endfor %}
     </tbody></table></div>{% endif %}
@@ -54,23 +63,38 @@
     <div class="work-panel__head"><div><h2>學校（{{ schools|length }}）</h2></div></div>
     {# 2026-11-25 T07：78 所學校全部列出，手機要捲 9 屏；加搜尋，預設先列前 10 所（電腦 30 所），按「顯示更多」再加 #}
     {% if schools|length > 3 %}
-    <div class="mb-1" data-school-finder>
-      <label class="field">找學校<input type="search" data-school-query placeholder="校名、地區或縣市" autocomplete="off"></label>
-      <p class="small muted" data-school-count aria-live="polite">共 {{ schools|length }} 所學校</p>
-    </div>
+    {# 12-02 篩選連動：地區→縣市（縣市只列所選地區裡有學校的，括號是所數）；網址可帶 region、city、q，伺服器保底 #}
+    <style>
+      .school-finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 .75rem; align-items: end; }
+      .school-finder .field { margin: 0; min-width: 0; }
+      .school-finder select, .school-finder input { width: 100%; max-width: 100%; }
+      .school-finder__count, .school-finder [data-cascade-note] { grid-column: 1 / -1; }
+    </style>
+    <form class="mb-1 school-finder" method="get" action="{{ url_for('admin_schools.schools_page') }}" data-school-finder onsubmit="return false">
+      <label class="field">地區<select name="region" data-school-region>
+        <option value="">全部地區（{{ schools|length }}）</option>
+        {% for name, n in region_counts %}<option value="{{ name }}"{% if name == region %} selected{% endif %}>{{ name }}（{{ n }}）</option>{% endfor %}
+      </select></label>
+      <label class="field">縣市<select name="city" data-school-city data-cascade-parent="region" data-cascade-label="縣市">
+        <option value="">全部縣市</option>
+        {% for row in city_options %}<option value="{{ row.city }}" data-p-region="{{ row.region }}"{% if row.city == city %} selected{% endif %}>{{ row.city }}（{{ row.n }}）</option>{% endfor %}
+      </select></label>
+      <label class="field">找學校<input type="search" name="q" value="{{ q }}" data-school-query placeholder="校名、地區或縣市" autocomplete="off"></label>
+      <p class="small muted school-finder__count" data-school-count aria-live="polite">共 {{ schools|length }} 所學校</p>
+    </form>
     {% endif %}
     {% for school in schools %}
-    <details class="mb-1" id="school-{{ school.id }}" data-school-card data-school-text="{{ school.name }} {{ school.region or '' }} {{ school.city or '' }}"{% if loop.length <= 3 %} open{% endif %}>
+    <details class="mb-1" id="school-{{ school.id }}" data-school-card data-region="{{ school.region or '' }}" data-city="{{ school.city or '' }}" data-school-text="{{ school.name }} {{ school.region or '' }} {{ school.city or '' }}"{% if loop.length <= 3 %} open{% endif %}>
       <summary><b>{{ school.name }}</b> <span class="muted small">{{ school.region }} · {{ school.city }}{% if school.checked_on %} · 確認於 {{ school.checked_on }}{% endif %}{% if school.link_problems %} · <span class="tag tag--warn">{{ school.link_problems }} 個連結有問題</span>{% endif %}</span></summary>
       <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.school_update', school_id=school.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>地區<select name="region">{% for region in regions %}<option{% if region == school.region %} selected{% endif %}>{{ region }}</option>{% endfor %}</select></label>
         <label>縣市<input name="city" value="{{ school.city or '' }}" maxlength="20"></label>
-        <label>緯度<input name="latitude" value="{{ school.latitude }}" inputmode="decimal" required></label>
-        <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" required></label>
-        <label>官網<input type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
-        <label>招生網站<input type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
-        <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}"></label>
+        <label>緯度<input name="latitude" value="{{ school.latitude }}" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required></label>
+        <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required></label>
+        <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
+        <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
+        <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}" min="{{ date_min }}" max="{{ date_today }}"></label>
         <button class="button button--line" type="submit">儲存</button>{# 設計評審 M2：每列一個儲存，改次要，不讓整頁 81 個實心按鈕一起喊 #}
       </form>
       <h3 class="h3 mt-1">科系網址</h3>
@@ -80,7 +104,7 @@
       <form class="admin-inline-form" method="post" action="{{ url_for('admin_schools.department_save', school_id=school.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>科系（和簡章寫法一樣）<input name="department_name" maxlength="100" required></label>
-        <label>網址（留空＝移除）<input type="url" name="url"></label>
+        <label>網址（留空＝移除）<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="url"></label>
         <button class="button button--line" type="submit">新增或修改科系網址</button>
       </form>
     </details>
@@ -100,10 +124,10 @@
       <label>學校（和簡章校名一樣）<input name="name" maxlength="100" required></label>
       <label>地區<select name="region">{% for region in regions %}<option>{{ region }}</option>{% endfor %}</select></label>
       <label>縣市<input name="city" maxlength="20"></label>
-      <label>緯度<input name="latitude" inputmode="decimal" required placeholder="例如 24.149"></label>
-      <label>經度<input name="longitude" inputmode="decimal" required placeholder="例如 120.684"></label>
-      <label>官網<input type="url" name="website_url"></label>
-      <label>招生網站<input type="url" name="admission_url"></label>
+      <label>緯度<input name="latitude" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required placeholder="例如 24.149"></label>
+      <label>經度<input name="longitude" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required placeholder="例如 120.684"></label>
+      <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url"></label>
+      <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url"></label>
       <button class="button button--line" type="submit">新增學校</button>
     </form>
     </details>
@@ -125,12 +149,20 @@
   var limit = step;
   // 網址指定的學校（#school-編號，例如儲存後回來）一定要顯示
   var pinned = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  var region = finder.querySelector("[data-school-region]");
+  var city = finder.querySelector("[data-school-city]");
+  function textOf(select) { return select.options[select.selectedIndex].textContent.replace(/（\d+）$/, ""); }
+  function fits(card, words, useRegion, useCity) {
+    var text = card.getAttribute("data-school-text").toLowerCase();
+    return words.every(function (w) { return text.indexOf(w) !== -1; })
+      && (!useRegion || !region.value || card.getAttribute("data-region") === region.value)
+      && (!useCity || !city.value || card.getAttribute("data-city") === city.value);
+  }
   function apply() {
     var words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var matched = 0, shown = 0;
     cards.forEach(function (card) {
-      var text = card.getAttribute("data-school-text").toLowerCase();
-      var ok = words.every(function (w) { return text.indexOf(w) !== -1; });
+      var ok = fits(card, words, true, true);
       if (ok) matched += 1;
       var visible = ok && (matched <= limit || card === pinned);
       card.style.display = visible ? "" : "none";
@@ -138,11 +170,21 @@
     });
     var head = matched === cards.length ? "共 " + cards.length + " 所學校" : "符合 " + matched + " 所，共 " + cards.length + " 所學校";
     count.textContent = shown < matched ? head + "，先列出 " + shown + " 所" : head;
+    // 12-02：篩完 0 所時說清楚是哪個條件、怎麼放寬
+    if (!matched && words.length && (region.value || city.value)) {
+      var wider = cards.filter(function (card) { return fits(card, words, false, false); }).length;
+      count.textContent = "「" + (city.value ? textOf(city) : textOf(region)) + "」裡沒有符合「" + query.value.trim() + "」的學校"
+        + (wider ? "；全部地區有 " + wider + " 所，可以把地區改回「全部地區」。" : "；全部地區也沒有，請換個關鍵字。");
+    } else if (!matched && words.length) {
+      count.textContent = "沒有學校符合「" + query.value.trim() + "」，請換個關鍵字（校名、地區或縣市）。";
+    }
     moreWrap.hidden = shown >= matched;
     moreBtn.textContent = "顯示更多學校（還有 " + (matched - shown) + " 所）";
   }
   moreBtn.addEventListener("click", function () { limit += step; apply(); });
   query.addEventListener("input", function () { limit = step; apply(); });
+  // 地區改了：filter-cascade.js 會把不在這個地區的縣市藏起來、必要時改回全部縣市，再觸發一次 change
+  finder.addEventListener("change", function () { limit = step; apply(); });
   apply();
 })();
 </script>

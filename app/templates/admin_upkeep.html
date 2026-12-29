@@ -1,0 +1,94 @@
+{# 功能 A-44 規則與年度資料｜畫面
+   誰會看到：系統管理員
+   網址：/admin/upkeep
+   程式在：app/routes/admin_upkeep.py 的 upkeep_page()；存檔規則在 app/services/upkeep_values.py、upkeep_files.py
+   現場要改的話：改畫面上的字 → 直接改下面的中文；{{ }}、{% %} 裡的英文不要動。改完存檔，重新整理就生效 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-upkeep" %}
+{% block title %}規則與年度資料｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "規則與年度資料") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-upkeep>
+  <header class="work-heading">
+    <div><h1>規則與年度資料</h1>
+      <p>學校或簡章改了，在這裡換就好，不用改程式。哪些過期了看<a href="{{ url_for('admin.year_data_page') }}">年度資料檢查</a>。</p></div>
+  </header>
+  <nav class="upkeep-jump" aria-label="跳到">
+    <a class="button button--line button--small" href="#upkeep-dates">統測日期</a>
+    <a class="button button--line button--small" href="#upkeep-certificate">證照門檻</a>
+    <a class="button button--line button--small" href="#upkeep-url">來源網址</a>
+    {% for kind, label, rows in files %}<a class="button button--line button--small" href="#upkeep-{{ kind }}">{{ label }}</a>{% endfor %}
+  </nav>
+
+  <section class="work-panel" id="upkeep-dates">
+    <div class="work-panel__head"><div><h2>統測報名與考試日期</h2><p>照測驗中心公布的簡章填。學年度由考試日期算出來。</p></div></div>
+    {% for kind, label, day in dates %}
+    <form class="upkeep-form" method="post" action="{{ url_for('admin.upkeep_value', what='dates', key=kind) }}" data-upkeep-dates="{{ kind }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>{{ label }}　<span class="tag">{{ day.year }} 學年度</span></h3>
+      <label class="field"><span>報名開始</span><input type="date" name="start" value="{{ day.start.isoformat() }}" required></label>
+      <label class="field"><span>報名截止</span><input type="date" name="end" value="{{ day.end.isoformat() }}" required></label>
+      <label class="field"><span>考試</span><input type="date" name="exam" value="{{ day.exam.isoformat() }}" required></label>
+      <button class="button" type="submit">存日期</button>
+    </form>
+    {% endfor %}
+  </section>
+
+  <section class="work-panel" id="upkeep-certificate">
+    <div class="work-panel__head"><div><h2>證照畢業門檻</h2><p>分入學年度。新規定只影響那一年以後入學的學生，舊生照原本的算。請先和科辦確認。</p></div></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>適用</th><th>至少</th><th>輸入類最多</th><th>依據</th><th>處理</th></tr></thead>
+      <tbody>{% for rule in rules %}
+        <tr data-certificate-rule="{{ rule.from }}">
+          <td data-label="適用">{{ rule.from }} 學年度起入學</td><td data-label="至少">{{ rule.minimum }} 張</td>
+          <td data-label="輸入類最多">{{ rule.input_limit }} 張</td><td data-label="依據">{{ rule.basis }}</td>
+          <td data-label="處理">{% if rule == default_rule %}<span class="small muted">系統原本的規定</span>{% else %}<form method="post" action="{{ url_for('admin.upkeep_value', what='certificate', key=rule.from) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line button--small" type="submit">{{ "改回原本的" if rule.from == default_rule.from else "拿掉這一條" }}</button></form>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    <form class="upkeep-form" method="post" action="{{ url_for('admin.upkeep_value', what='certificate', key='save') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>新增規定（同一個入學年度再填一次就是修改）</h3>
+      <label class="field"><span>幾學年度起入學</span><input type="number" name="from" min="109" max="199" required></label>
+      <label class="field"><span>至少幾張</span><input type="number" name="minimum" min="0" max="10" required></label>
+      <label class="field"><span>輸入類最多幾張</span><input type="number" name="input_limit" min="0" max="10" required></label>
+      <label class="field upkeep-form__wide"><span>依據（規定名稱和修訂日期）</span><input type="text" name="basis" maxlength="80" required></label>
+      <button class="button" type="submit">存門檻</button>
+    </form>
+  </section>
+
+  <section class="work-panel" id="upkeep-url">
+    <div class="work-panel__head"><div><h2>Agent 去哪裡找資料</h2><p>學校網站改版、網址換了就改這裡。只能填康寧官網的網址；清空再存就是改回原本的。</p></div></div>
+    {% for row in urls %}
+    <form class="upkeep-form" method="post" action="{{ url_for('admin.upkeep_value', what='url', key=row.key) }}" data-upkeep-url="{{ row.key }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field upkeep-form__wide"><span>{{ row.label }}{% if row.changed %}（改過）{% endif %}　<small class="muted">{{ row.use }}</small></span><input type="url" name="url" value="{{ row.url }}" maxlength="240"></label>
+      <button class="button button--line" type="submit">存網址</button>
+      <a class="button button--line" href="{{ row.url }}" target="_blank" rel="noopener">打開看看</a>
+    </form>
+    {% endfor %}
+  </section>
+
+  {% for kind, label, rows in files %}
+  <section class="work-panel" id="upkeep-{{ kind }}">
+    <div class="work-panel__head"><div><h2>{{ label }}</h2></div></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>名稱</th><th>現在用哪一版</th><th>處理</th></tr></thead>
+      <tbody>{% for row in rows %}
+        <tr data-upkeep-file="{{ row.kind }}/{{ row.name }}"><td data-label="名稱">{{ row.title }}</td>
+          <td data-label="現在用哪一版">{% if row.active %}<span class="tag tag--info">第 {{ row.active }} 版</span> <span class="small muted">{{ row.at|taipei_time("%Y-%m-%d") }}</span>{% else %}<span class="tag">原版</span>{% endif %}</td>
+          <td data-label="處理"><a class="button button--line button--small" href="{{ url_for('admin.upkeep_file', kind=row.kind, name=row.name) }}" aria-label="{{ '換新檔' if kind == 'data' else '修改' }}：{{ row.title }}">{{ "換新檔" if kind == "data" else "修改" }}</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endfor %}
+</section>
+<style>
+  .upkeep-jump { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .upkeep-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; padding: 1rem 0; border-top: 1px solid var(--line); }
+  .upkeep-form h3 { flex: 1 1 100%; margin: 0; }
+  .upkeep-form .field { flex: 1 1 10rem; margin: 0; }
+  .upkeep-form .upkeep-form__wide { flex: 1 1 24rem; }
+  .work-panel[id] { scroll-margin-top: 5rem; }
+</style>
+{% endblock %}

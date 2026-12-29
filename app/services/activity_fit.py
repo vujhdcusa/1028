@@ -30,7 +30,7 @@ EMPTY_NOTES = {
 
 
 def _scope_programs(student, journey):
-    targets = [t.program for t in StudentTarget.query.filter_by(student_id=student.id)
+    targets = [t.program for t in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False)
                .order_by(StudentTarget.selected_at)]
     if targets:
         return "target", [(program, analyze_gap(student, program, journey)) for program in targets]
@@ -42,6 +42,8 @@ def _scope_programs(student, journey):
     return "recommended", [(row["program"], row["gap"]) for row in rows[:RECOMMEND_LIMIT]]
 
 
+# 判斷這個校系是不是本科（資管相關）科系，用來排活動適合度
+# 功能 S-36｜共用程式
 def is_home_major(program):
     return any(word in (program.department_name or "") for word in HOME_WORDS)
 
@@ -64,6 +66,8 @@ def _uses_by_category(scoped):
     return uses
 
 
+# 讀寫的資料表：招生規則版本、招生時程、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、學校……
+# 功能 S-36｜共用程式
 def build_activity_fit(student, records, journey=None):
     """回傳 {scope, programs, by_record, summary, summary_schools, record_count, empty_note}。"""
     journey = journey or build_journey(student)

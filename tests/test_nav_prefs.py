@@ -220,7 +220,7 @@ def test_teacher_can_sort_and_rename_too(tmp_path):
 
 
 def test_pencil_rename_and_enter_saves(browser, tmp_path):
-    """滑過「我要升學！」出現小鉛筆 → 點了改名 → Enter 就存；Esc 放棄；小項目也能改。"""
+    """12-02 走查第 28 項：平常看不到鉛筆、Tab 停不到；按「整理側欄」才出現 → 點了改名 → Enter 就存；Esc 放棄；小項目也能改。"""
     from tests.mobile_browser import open_page
     client = login(_app(tmp_path))
     with open_page(browser, client, "/student/dashboard", width=1280, height=900) as page:
@@ -232,10 +232,13 @@ def test_pencil_rename_and_enter_saves(browser, tmp_path):
         page.route("**/nav-prefs", post)
         title = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title')
         pen = page.locator('[data-sidebar-group="我要升學！"] > .sidebar__rename-btn')
-        assert pen.evaluate("e => getComputedStyle(e).opacity") == "0"  # 平常看不到
+        assert pen.evaluate("e => getComputedStyle(e).display") == "none"  # 平常看不到、Tab 也停不到
         title.hover()
-        page.wait_for_timeout(250)
-        assert pen.evaluate("e => getComputedStyle(e).opacity") == "1"  # 滑過出現小鉛筆
+        assert pen.evaluate("e => getComputedStyle(e).display") == "none"  # 滑過也不出現
+        page.click("[data-nav-tidy]")
+        assert page.get_attribute("[data-nav-tidy]", "aria-pressed") == "true"
+        assert pen.is_visible()
+        assert pen.evaluate("e => e.getBoundingClientRect().width") >= 44  # 觸控目標至少 44px
         pen.click()
         box = page.locator(".sidebar__rename")
         assert box.is_visible() and box.input_value() == "我要升學！"
@@ -252,6 +255,7 @@ def test_pencil_rename_and_enter_saves(browser, tmp_path):
         page.reload()
         page.wait_for_timeout(300)
         assert page.inner_text('[data-sidebar-group="我要升學！"] .sidebar__group-name') == "目標校系"
+        page.click("[data-nav-tidy]")
         # 改完點別處（小項目）：出現儲存列，按儲存才存
         # 小項目也能改：滑過「插大」點鉛筆
         page.locator('#staff-sidebar a[href="/student/targets?track=transfer"]').hover()

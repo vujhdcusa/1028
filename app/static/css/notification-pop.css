@@ -48,6 +48,6 @@
 .notif-pop__group { margin: 10px 10px 4px; font-size: 13px; font-weight: 700; color: var(--muted, #6b625a); }
 .notif-pop__empty { margin: 0; padding: 28px 16px; text-align: center; color: var(--muted, #6b625a); }
 @media (max-width: 720px) {
-  .notif-pop { max-height: calc(100vh - 160px); }
+  .notif-pop { max-height: calc(100vh - 160px); max-height: calc(100dvh - 160px); } /* 12-02：手機用實際可視高度，100vh 留作備援 */
 }
 @media (prefers-reduced-motion: reduce) { .notif-pop { animation: none; } }

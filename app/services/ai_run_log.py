@@ -48,10 +48,13 @@ RESULT_LABEL = {"ok": "成功", "failed": "失敗，轉人工", "pending": "處�
 
 # ---------- 日期 ----------
 
+# 功能 A-16、A-22、A-23｜共用程式
 def local_now():
     return datetime.now(timezone.utc).replace(tzinfo=None) + LOCAL_OFFSET
 
 
+# 今天的日期（臺灣時間）
+# 功能 A-16、A-22、A-23｜共用程式
 def today():
     return local_now().date()
 
@@ -71,6 +74,7 @@ def _parse_day(text):
         return None
 
 
+# 功能 A-22、A-23｜共用程式
 def parse_range(args):
     """回傳 (起, 迄, 代號, 提示)。代號是 "7"／"30"／"90"／"custom"；壞值回到近 30 天，起訖顛倒自動對調。"""
     end_today = today()
@@ -88,6 +92,7 @@ def parse_range(args):
 
 # ---------- 遮蔽 ----------
 
+# 功能 A-16、A-22｜共用程式
 def mask_user(user_id):
     return f"學生 #{user_id}" if user_id else "系統"
 
@@ -101,6 +106,7 @@ def clean_text(text, *names):
     return re.sub(r"\d{5,}", "＊", text)[:200]
 
 
+# 功能 A-23｜共用程式
 def csv_safe(value):
     value = str(value if value is not None else "")
     return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
@@ -177,6 +183,7 @@ def _brochure_runs():
     return runs, []
 
 
+# 功能 A-16、A-22、A-23、A-24｜共用程式
 def all_runs():
     """全部 AI 執行（不分日期）＋各功能的轉人工時間點，新的在前。"""
     out, manual = {}, {}
@@ -190,6 +197,8 @@ def _in_range(when, start, end):
     return when is not None and start <= when.date() <= end
 
 
+# 依種類與編號找出一筆 AI 執行紀錄
+# 功能 A-24｜共用程式
 def find_run(kind, run_id):
     runs, _manual = all_runs()
     return next((r for r in runs.get(kind, []) if r["id"] == run_id), None)
@@ -202,6 +211,7 @@ def _price():
     return float(cfg.get("AI_PRICE_IN_PER_M", DEFAULT_PRICE_IN)), float(cfg.get("AI_PRICE_OUT_PER_M", DEFAULT_PRICE_OUT))
 
 
+# 功能 A-16、A-22、A-23｜共用程式
 def price_for(provider):
     """某個模型（provider）的單價（輸入, 輸出）：設定檔 AI_PRICE_TABLE → 內建假設 → 本機不計費 → 預設單價。"""
     table = current_app.config.get("AI_PRICE_TABLE") or {}
@@ -233,6 +243,7 @@ def _model_info(provider):
     return info.get("label", provider), info.get("default_model", "")
 
 
+# 功能 A-22｜共用程式
 def cost_by_model(sections):
     """依實際使用的模型估算：每個模型幾次、估計費用（只算有用到 AI 的執行）。"""
     rows = {}
@@ -252,6 +263,7 @@ def cost_by_model(sections):
     return sorted(out, key=lambda r: -r["cost_usd"])
 
 
+# 功能 A-22｜共用程式
 def what_if(sections):
     """假設區間內所有用到 AI 的執行都改用某個模型，大約各要多少錢；只比價格，不比品質。"""
     eligible = [run for section in sections for run in section["runs"] if _eligible(run)]
@@ -284,6 +296,7 @@ DEMO_SCENARIO = {
 }
 
 
+# 功能 A-22｜共用程式
 def demo_what_if():
     """示範試算：每個模型「每位學生」與「每年固定（簡章擷取）」各要多少錢，頁面上的人數欄位用這兩個數字即時算總額。"""
     bio_in, bio_out = TOKEN_ASSUMPTION["autobiography"]
@@ -358,6 +371,7 @@ def _rate(ok, done):
     return round(100 * ok / done) if done > 0 else None
 
 
+# 功能 A-16、A-22、A-23｜共用程式
 def summary(start=None, end=None):
     """回傳三個功能的統計（區間內）。預設近 30 天。每個功能多一個 `runs`（區間內的執行，新的在前）。"""
     end = end or today()
@@ -376,11 +390,15 @@ def summary(start=None, end=None):
     return sections
 
 
+# 加總 AI 執行次數與估計費用
+# 功能 A-22｜共用程式
 def totals(sections):
     return {"count": sum(s["total"] for s in sections), "cost_usd": sum(s["cost_usd"] for s in sections),
             "costed": sum(s["costed"] for s in sections)}
 
 
+# 算出每天的 AI 執行次數，畫趨勢圖用
+# 功能 A-22｜共用程式
 def daily_series(sections, start, end):
     days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
     series = []
@@ -390,6 +408,8 @@ def daily_series(sections, start, end):
     return series
 
 
+# 估算 AI 費用時用的單價與字數假設
+# 功能 A-22｜共用程式
 def cost_assumptions():
     price_in, price_out = _price()
     return {"price_in": price_in, "price_out": price_out,
@@ -398,6 +418,8 @@ def cost_assumptions():
 
 # ---------- 篩選、清單 ----------
 
+# 依功能、結果篩選 AI 執行紀錄
+# 功能 A-22、A-23｜共用程式
 def filter_runs(sections, feature=None, result=None):
     rows = []
     for s in sections:
@@ -409,6 +431,7 @@ def filter_runs(sections, feature=None, result=None):
     return sorted(rows, key=lambda r: (r["when"], r["id"]), reverse=True)
 
 
+# 算出每個篩選條件各有幾筆，顯示在篩選按鈕上
 def filter_counts(sections):
     by_feature = {s["key"]: s["total"] for s in sections}
     all_rows = [r for s in sections for r in s["runs"]]
@@ -418,6 +441,9 @@ def filter_counts(sections):
 
 # ---------- 學校金鑰額度 ----------
 
+# 今天學校 AI 次數用了多少、還剩多少
+# 讀寫的資料表：AI 每日用量
+# 功能 A-16、A-22｜共用程式
 def quota_summary():
     limit = int(current_app.config.get("SCHOOL_AI_DAILY_LIMIT", 0) or 0)
     now = today()
@@ -444,6 +470,8 @@ def quota_summary():
 CSV_HEADER = ["時間", "功能", "對象", "方式", "結果", "是否轉人工", "是否經人確認"]
 
 
+# 把 AI 執行紀錄整理成 CSV 下載用的列
+# 功能 A-23｜共用程式
 def csv_rows(sections):
     rows = []
     for run in filter_runs(sections):
@@ -459,6 +487,8 @@ def _percent(part, whole):
     return round(100 * part / whole) if whole else 0
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 A-22｜共用程式
 def insights(sections):
     """依數字產生判讀：看到什麼、建議去哪裡處理。level：danger／warn／info／ok。"""
     by_key = {s["key"]: s for s in sections}

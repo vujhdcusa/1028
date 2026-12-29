@@ -28,9 +28,9 @@ HELP = {
         {
             "title": "目標校系與備審",
             "items": [
-                {"q": "目標校系可以選幾所？", "a": "不限所數，想申請幾所就選幾所；每個校系各寫一份自傳。", "link": "student.target_list", "label": "看學校"},
-                {"q": "怎麼加入目標並查看缺件？", "a": "展開校系、設為目標，就能查看準備度與缺少的資料。", "link": "student.target_list", "label": "選目標校系", "gif": "student-target-gap-detail.gif", "gif_alt": "展開校系、設為目標並查看缺件的操作動畫"},
-                {"q": "怎麼換學校？", "a": "在目標校系按「取消目標」再選新的；五年級換學校，寫好的自傳要重寫。", "link": "student.target_list", "label": "看學校"},
+                {"q": "收藏和志願序有什麼不同？", "a": "收藏不設上限，看到喜歡的學校就按愛心；志願序最多 5 所（本系統的規則，不是簡章規定），只有志願序的學校能寫自傳、產生備審、送導師確認。", "link": "student.target_list", "label": "看學校"},
+                {"q": "怎麼加入目標並查看缺件？", "a": "展開校系、按「加入志願序」，就能查看準備度與缺少的資料。", "link": "student.target_list", "label": "選目標校系", "gif": "student-target-gap-detail.gif", "gif_alt": "展開校系、設為目標並查看缺件的操作動畫"},
+                {"q": "怎麼換學校？", "a": "在志願序按「移回收藏」，再把新的學校加入志願序；移出的學校已寫的備審和自傳會保留看得到，但不能再送導師。", "link": "student.target_list", "label": "看學校"},
                 {"q": "準備度是錄取機率嗎？", "a": "不是。準備度只看你已確認的資料符合簡章幾成，正式規定以各校簡章為準。", "link": "student.target_list", "label": "看學校"},
                 {"q": "怎麼送導師確認？", "a": "在目標校系的頁面最下面按「請導師確認內容」，導師確認後才能下載正式版。", "link": "student.target_list", "label": "看學校"},
                 {"q": "怎麼寫自傳並送導師確認？", "a": "回答引導題或自己寫，儲存後到目標校系頁送導師確認。", "link": "student.autobiography_overview", "label": "寫自傳", "gif": "student-autobiography-review.gif", "gif_alt": "自行填寫自傳、儲存並送導師確認的操作動畫"},
@@ -53,11 +53,9 @@ HELP = {
 HELP["teacher"] = [{"title": "導師", "items": [
     {"q": "怎麼確認學生的備審？", "a": "在工作台點學生，確認畫面會同時顯示送審版和最新版；只能確認送審的那一版。", "link": "main.teacher_dashboard", "label": "回工作台", "gif": "teacher-review-and-comment.gif", "gif_alt": "查看學生送審資料與自傳、留下段落註解並確認備審的操作動畫"},
     {"q": "學生改了資料怎麼辦？", "a": "學生要重新送審，舊的確認不會沿用到新版本。", "link": "main.teacher_dashboard", "label": "回工作台"},
-    {"q": "怎麼匯出班級 Excel？", "a": "在工作台班級表上方按「匯出 Excel」，檔案含各項統計公式，不含自傳全文。", "link": "main.teacher_dashboard"},
+    {"q": "怎麼匯出班級 Excel？", "a": "在「學生名單」頁搜尋框旁按「匯出 Excel」，檔案含各項統計公式，不含自傳全文。", "link": "main.teacher_roster", "label": "到學生名單"},
 ]}]
 HELP["staff"] = [{"title": "科辦", "items": [
-    {"q": "怎麼核准電子獎狀？", "a": "到「電子獎狀」看學生的申請，核准後會產生帶驗證碼的證明。", "link": "certificate.staff_list", "label": "去電子獎狀", "gif": "chief-approve-certificate.gif", "gif_alt": "主任核對待審獎狀並核准產出的操作動畫"},
-    {"q": "怎麼批次開立電子獎狀？", "a": "貼上名單、預覽核對，再確認建立；科助建立後等主任核准。", "link": "certificate.staff_batch", "label": "批次開立", "gif": "staff-batch-certificates.gif", "gif_alt": "貼上活動名單、預覽核對並建立待核准獎狀的操作動畫"},
     {"q": "怎麼上架學校沒有的表單？", "a": "科助手動填寫並上傳，主任核准後才會上架。", "link": "forms.staff_forms", "label": "管理表單", "gif": "staff-publish-form.gif", "gif_alt": "科助上傳表單並由主任核准上架的操作動畫"},
     {"q": "主任怎麼指派班級並查看學生？", "a": "主任在導師班級填寫指派，再到學生清單查看資料。", "link": "main.staff_dashboard", "label": "回工作台", "gif": "chief-class-and-students.gif", "gif_alt": "主任指派導師班級並查看學生資料的操作動畫"},
     {"q": "怎麼核對並退回轉科案件？", "a": "科助核對班級與學年度；有誤填原因退回，無誤送主任。", "link": "staff.transfer_reviews", "label": "轉科核對案件", "gif": "staff-transfer-return.gif", "gif_alt": "科助退回轉科案件並於更正後送主任的操作動畫"},

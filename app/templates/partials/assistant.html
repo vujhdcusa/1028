@@ -1,3 +1,10 @@
+{# 共用版型／共用片段｜畫面（幾乎所有頁面都會用到，改這裡會影響全站）
+   這是部分畫面（片段），被這些畫面檔引用：base.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 資管科小助手：每一頁右下角的聊天視窗（學生、導師）。
    對話只存在瀏覽器這個分頁裡、依帳號分開，關掉就清掉；伺服器不保存問題與回答。 #}
 {% set suggestions = {
@@ -35,13 +42,12 @@
     {% set context_prompts = ["怎麼查看學生送審的備審？", "如何給學生自傳修改建議？"] %}
   {% endif %}
 {% elif user.role == "staff" %}
-  {# 電子獎狀隱藏時（管理員「功能開關」，2026-11-25）不出現獎狀捷徑與提問 #}
-  {% set context_actions = ([("查看電子獎狀", url_for("certificate.staff_list"))] if show_e_certificate else []) + [("查看表單", url_for("forms.staff_forms"))] %}
+  {% set context_actions = [("查看表單", url_for("forms.staff_forms"))] %}
   {% if chief %}
     {% set context_actions = [("查看全年級學生", url_for("staff.chief_students"))] + context_actions %}
-    {% set context_prompts = ["如何查看待核准的電子獎狀？"] if show_e_certificate else ["怎麼查看各年級學生的畢業門檻進度？"] %}
+    {% set context_prompts = ["怎麼查看各年級學生的畢業門檻進度？"] %}
   {% else %}
-    {% set context_prompts = ["怎麼建立電子獎狀並送主任確認？"] if show_e_certificate else ["怎麼找到要給學生下載的表單？"] %}
+    {% set context_prompts = ["怎麼找到要給學生下載的表單？"] %}
   {% endif %}
   {% if endpoint == "forms.staff_forms" %}
     {% set context_prompts = ["怎麼找到要給學生下載的表單？"] %}
@@ -57,20 +63,50 @@
 {% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/assistant.css') }}">
-<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}" data-tour-declined-url="{{ url_for('assistant.tour_declined') }}"{% if tour_declined %} data-tour-quiet{% endif %}>
+<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}"{% if user.role in ("student", "teacher") %} data-process-endpoint="{{ url_for('assistant.assistant_process') }}"{% endif %} data-user="{{ user.id }}" data-tour-declined-url="{{ url_for('assistant.tour_declined') }}"{% if tour_declined %} data-tour-quiet{% endif %}>
   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>
+  <div class="developer-agent__picker" data-dev-agent-picker hidden>
+    <span role="status">請點選這頁的元素。</span>
+    <button type="button" class="button button--small" data-dev-agent-cancel>取消選取</button>
+  </div>
   <div class="assistant__overlay" data-assistant-overlay hidden>
   <section class="assistant__panel" id="assistant-panel" hidden role="dialog" aria-modal="true" aria-labelledby="assistant-title" tabindex="-1">
     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
     <header class="assistant__head">
-      <div><b id="assistant-title">資管科小助手</b><small>問操作、規定、進度；規劃前會先問你</small></div>
+      {# 12-01 學弟妹以為小助手是專題小組真人在回：標題直接寫 AI，副標說明不是真人 #}
+      <div><b id="assistant-title"><span class="assistant__aibadge">AI</span> 資管科小助手</b><small>電腦自動回答、不是真人；規劃前會先問你</small></div>
+      <button class="assistant__window-action dev-agent-toggle" type="button" data-dev-agent-toggle aria-expanded="false" aria-controls="developer-agent-panel" aria-label="選取畫面" title="選取畫面">⌘</button>
       {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}" aria-label="AI 會用到的資料" title="AI 會用到的資料"><span class="as-long">AI 會用到的資料</span><span class="as-short" aria-hidden="true">AI 資料</span></a>{% endif %}
       <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
       <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
       <button class="assistant__close" type="button" data-assistant-toggle aria-label="關閉">×</button>
     </header>
+    <section class="developer-agent" id="developer-agent-panel" data-developer-agent hidden aria-labelledby="developer-agent-title">
+      <div class="developer-agent__head">
+        <div><b id="developer-agent-title">選取畫面</b><small>選取本頁元素並預覽文字建議，預覽不會變更正式頁面。</small></div>
+        <button type="button" class="developer-agent__close" data-dev-agent-close aria-label="關閉開發代理">×</button>
+      </div>
+      <div class="developer-agent__actions">
+        <button type="button" class="button button--small" data-dev-agent-select>選取頁面元素</button>
+        <button type="button" class="button button--small button--quiet" data-dev-agent-clear>清除</button>
+        {% if user.role == "admin" %}
+        <button type="button" class="button button--small" data-dev-agent-speech>開始語音輸入</button>
+        <a class="button button--small button--line" href="{{ url_for('admin.developer_preview') }}" data-dev-agent-preview>登入標題預覽</a>
+        <a class="button button--small button--line" href="{{ url_for('admin.developer_workbench') }}" data-dev-agent-workbench>跨角色畫面預覽</a>
+        {% endif %}
+      </div>
+      <p class="developer-agent__status" data-dev-agent-status role="status">尚未選取元素。</p>
+      <pre class="developer-agent__context" data-dev-agent-context hidden></pre>
+      <div data-dev-agent-local-preview hidden>
+        <label class="field">建議文字<input data-dev-agent-draft maxlength="80"></label>
+        <p>文字預覽：<output data-dev-agent-output></output></p>
+      </div>
+      {% if user.role == "admin" %}
+      <button type="button" class="button button--small developer-agent__send" data-dev-agent-send disabled>帶入小助手對話</button>
+      {% endif %}
+    </section>
     <details class="assistant__context">
       <summary>本頁捷徑與提問</summary>
       <div class="assistant__chips">
@@ -87,8 +123,17 @@
         {% include "partials/graduation_policy.html" %}
       </details>
       <div class="assistant__msg assistant__msg--bot">
-        <p>嗨 {{ user.display_name }}，今天想查什麼？</p>
+        <p>嗨 {{ user.display_name }}，我是 <b>AI 小助手</b>，由電腦自動回答（不是專題小組或老師本人），回答可能有錯，重要的事請以科辦公告為準。今天想查什麼？</p>
+        <p class="small" data-assistant-human>想找真人：按頂端列<b>信封</b>「回報問題」給專題小組{% if user.role == "student" %}，或直接問導師{% endif %}。</p>
       </div>
+      {# 12-14 使用者：到每一頁先介紹這頁，最後問有什麼想問的；泡泡和視窗用同一份字（assistant_pages.py） #}
+      {% set intro = assistant_intro(user.role, endpoint) %}
+      {% if intro %}<div class="assistant__msg assistant__msg--bot" data-assistant-intro data-page-key="{{ endpoint }}"{% if user.role == "student" %} data-bubble{% endif %}>
+        <p><b>{{ intro.name }}</b></p>
+        {% for line in intro.lines %}<p data-intro-line>{{ line }}</p>{% endfor %}
+        <p data-intro-closing>{{ intro.closing }}</p>
+        <div class="assistant__chips">{% for question in intro.questions %}<button class="assistant__chip" type="button" data-assistant-suggest>{{ question }}</button>{% endfor %}</div>
+      </div>{% endif %}
     </div>
     <form class="assistant__form" data-assistant-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -96,8 +141,10 @@
       <textarea id="assistant-input" name="message" rows="1" maxlength="1500" placeholder="輸入問題，Enter 送出" required></textarea>
       <button class="as-send" type="submit" aria-label="送出"><svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span class="vh">送出</span></button>
     </form>
-    <p class="assistant__note">AI 回答僅供參考，以科辦公告為準。</p>
+    <p class="assistant__note">這是 AI 自動回答，不是真人；僅供參考，以科辦公告為準。找真人請按頂端列信封回報。</p>
   </section>
   </div>
 </div>
 <script src="{{ url_for('static', filename='js/assistant-window.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/assistant-intro.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/developer-agent.js') }}" defer></script>

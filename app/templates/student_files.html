@@ -1,3 +1,12 @@
+{# 功能 S-41 我的檔案｜畫面
+   誰會看到：學生
+   網址：/student/files
+   程式在：app/routes/student.py 的 my_files()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 列出上傳文件、活動佐證及相應的確認狀態。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
@@ -13,6 +22,7 @@
 <div class="page page--banded my-files">
   <script>if (window.matchMedia && matchMedia("(max-width: 720px)").matches) document.documentElement.classList.add("files-narrow");</script>
   <p class="muted mb-1">你上傳過的所有原始檔案都在這裡：成績單、證照、活動與經歷的佐證。確認過的資料，備審打包時會一起放進去；不想放的檔案，可以到目標校系的「選擇放進備審的資料」拿掉。</p>
+  <p class="mb-1"><a class="button button--small button--line" href="{{ url_for('student.trash') }}">資源回收桶</a></p>
 
   <section data-feature-id="student-files-documents" class="record-group" aria-labelledby="files-docs-title" data-tour="在這裡開啟上傳過的成績單與證照。" data-tour-order="1">
     <div class="record-group__head"><h2 id="files-docs-title">成績單與證照</h2><span class="muted small">{{ documents|length }} 份</span></div>
@@ -23,14 +33,14 @@
         <tbody>
           {% for document in documents %}
           <tr>
-            <td>{{ document.display_name }}<br><span class="muted small">{{ document.created_at|taipei_time("%Y-%m-%d") }} 上傳</span></td>
+            <td>{{ document.display_name|short_name }}<br><span class="muted small">{{ document.created_at|taipei_time("%Y-%m-%d") }} 上傳</span></td>
             <td class="files-extra" data-label="種類">{{ {"transcript": "成績單", "credential": "證照", "award_record": "獎懲記錄"}.get(document.document_type, "其他") }}</td>
             <td data-label="狀態">{{ status_chip(record_state(document)) }}</td>
             <td class="files-extra" data-label="存在哪">{{ where(document.file_path) }}</td>
-            <td class="files-extra" data-label="備審">{{ "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
-            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作：{{ document.display_name }}</span></summary><div class="file-actions__body"><a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener">看檔案</a>
+            <td class="files-extra" data-label="備審">{{ "導師確認後才會放進備審" if record_state(document) == "pending-teacher" else "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
+            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作：{{ document.display_name|short_name }}</span></summary><div class="file-actions__body"><a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener">看檔案</a>
               {% if document.status not in ("queued", "processing") %}<a class="button button--small{{ ' button--line' if document.status == 'confirmed' else '' }}" href="{{ url_for('student.learning_profile_document_review', document_id=document.id) }}">{{ "修改" if document.status == "confirmed" else "去確認" }}</a>{% endif %}
-              {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的檔案刪除後不能復原；已確認的檔案不能刪。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</div></details></td>
+              {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name|short_name }}」嗎？還沒確認的檔案刪除後不能復原；已確認的檔案不能刪。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</div></details></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -50,11 +60,11 @@
         <tbody>
           {% for item in evidence %}
           <tr>
-            <td>{{ item.display_name }}{% if item.created_at %}<br><span class="muted small">{{ item.created_at|taipei_time("%Y-%m-%d") }} 上傳</span>{% endif %}</td>
+            <td>{{ item.display_name|short_name }}{% if item.created_at %}<br><span class="muted small">{{ item.created_at|taipei_time("%Y-%m-%d") }} 上傳</span>{% endif %}</td>
             <td data-label="經歷"><a href="{{ url_for('student.portfolio_edit', portfolio_id=item.portfolio.id) }}">{{ item.portfolio.title }}</a></td>
             <td class="files-extra" data-label="存在哪">{{ where(item.file_path) }}</td>
             <td class="files-extra" data-label="備審">{{ "會放進備審打包" if item.portfolio.status == "confirmed" else "這筆經歷確認後才會放進備審" }}</td>
-            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作：{{ item.display_name }}</span></summary><div class="file-actions__body">{% if item.external_url %}<a class="button button--small button--line" href="{{ item.external_url }}" target="_blank" rel="noopener">開連結</a>
+            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作：{{ item.display_name|short_name }}</span></summary><div class="file-actions__body">{% if item.external_url %}<a class="button button--small button--line" href="{{ item.external_url }}" target="_blank" rel="noopener">開連結</a>
               {% else %}<a class="button button--small button--line" href="{{ url_for('student.evidence_view', evidence_id=item.id) }}" target="_blank" rel="noopener">看檔案</a>{% endif %}</div></details></td>
           </tr>
           {% endfor %}

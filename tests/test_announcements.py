@@ -31,7 +31,7 @@ from datetime import date, datetime  # noqa: E402
 
 import pytest  # noqa: E402
 
-from app.models import (AdmissionScheduleEvent, AnnouncementRead, AuditLog, AwardCertificate, ClassAdvisor,  # noqa: E402
+from app.models import (AdmissionScheduleEvent, AnnouncementRead, AuditLog, ClassAdvisor,  # noqa: E402
                         Notification, StudentProfile, User)
 from app.services import announcement_service as svc  # noqa: E402
 
@@ -39,15 +39,10 @@ TODAY = date(2026, 11, 10)  # 115 學年度：111 入學 = 五年級、112 = 四
 SEND_REVIEW = "向甄審校院繳費並寄送備審資料"
 
 
-def _app(tmp_path, *, send_review=True, send_review_end=True, awards_enabled=False):
+def _app(tmp_path, *, send_review=True, send_review_end=True):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
-        if awards_enabled:
-            from app.models import SystemSetting
-            from app.services.e_certificate_switch import KEY
-
-            db.session.add(SystemSetting(key=KEY, value="1"))
         users = {}
         for username, name, role in [("admin", "系統管理員", "admin"), ("s5", "王五年", "student"),
                                      ("s4", "李四年", "student"), ("s3", "張三年", "student"),
@@ -200,7 +195,7 @@ def test_remind_students_notifies_and_logs(tmp_path):
         announcement = db.session.get(Announcement, announcement_id)
         assert svc.remind_students(announcement, _user("t1"), TODAY) == 2
         for username in ("s5", "s4"):
-            assert any("陳導師老師提醒你" in note.message
+            assert any("陳導師提醒你" in note.message
                        for note in Notification.query.filter_by(recipient_id=_user(username).id))
         assert not any("提醒你" in note.message for note in Notification.query.filter_by(recipient_id=_user("s3").id))
         log = AuditLog.query.filter_by(action="announcement.remind").one()
@@ -272,7 +267,7 @@ def test_teacher_remind_creates_notifications(tmp_path):
     response = _client(app, "t1").post(f"/announcements/{announcement_id}/remind")
     assert response.status_code == 302
     page = _client(app, "s5").get("/notifications").get_data(as_text=True)
-    assert "陳導師老師提醒你看二技公告" in page
+    assert "陳導師提醒你看二技公告" in page
 
 
 def test_teacher_without_class_cannot_remind(tmp_path):
@@ -392,55 +387,24 @@ def test_non_admin_cannot_manage(tmp_path):
         assert _client(app, username).get("/admin/announcements").status_code != 200
 
 
-# ---- Task 6：首頁最新公告與科辦寄送備審截止卡 ----
-
-def _pending_certificate(app):
-    from app.models import Portfolio
-    with app.app_context():
-        record = Portfolio(student_id=_user("s5").id, title="資訊週志工", category="service")
-        db.session.add(record)
-        db.session.flush()
-        db.session.add(AwardCertificate(portfolio_id=record.id, status="pending",
-                                        title="服務證明", body="合成內文", issuer="資管科"))
-        db.session.commit()
-
+# ---- Task 6：首頁最新公告（科辦「寄送備審截止卡」是提醒核准電子獎狀用的，2026-12-27 隨電子獎狀拿掉） ----
 
 def _freeze_today(monkeypatch, day):
     monkeypatch.setattr(svc, "_today", lambda: day)
 
 
-def test_staff_home_shows_deadline_card(tmp_path, monkeypatch):
-    _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path, awards_enabled=True)
-    _pending_certificate(app)
-    _published(app)
-    page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-    assert "data-admission-deadline" in page
-    assert "二技截止前未核准的電子獎狀" in page and "寄送備審 4/24 截止" in page
-    import re
-    card = re.search(r"<a[^>]*data-admission-deadline[^>]*>", page).group(0)
-    assert 'href="/staff/certificates"' in card
-
-
-def test_staff_home_card_hidden_after_deadline(tmp_path, monkeypatch):
-    _freeze_today(monkeypatch, date(2027, 4, 25))
-    app = _app(tmp_path, awards_enabled=True)
-    _published(app)
-    assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-
-
-def test_staff_home_card_hidden_without_announcement(tmp_path, monkeypatch):
-    _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path, awards_enabled=True)
-    assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-
-
-def test_staff_home_not_stated(tmp_path, monkeypatch):
-    _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path, send_review=False, awards_enabled=True)
-    _published(app)
-    page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-    assert "data-admission-deadline" in page and "截止日：簡章未載明" in page
+@pytest.mark.parametrize("day, publish", [(TODAY, True), (date(2027, 4, 25), True), (TODAY, False)])
+def test_staff_home_has_no_deadline_card(tmp_path, monkeypatch, day, publish):
+    # 12-27：截止前、截止後、沒有公告，科辦首頁都不再出現截止卡與電子獎狀字樣；有公告時最新公告照常顯示
+    _freeze_today(monkeypatch, day)
+    app = _app(tmp_path)
+    if publish:
+        _published(app)
+    response = _client(app, "staff").get("/staff/dashboard")
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "data-admission-deadline" not in page and "電子獎狀" not in page and "/staff/certificates" not in page
+    assert ("data-latest-announcement" in page) == publish
 
 
 def test_homes_show_latest_announcement(tmp_path):
@@ -466,21 +430,21 @@ def test_approve_redirect_keeps_approved_message(tmp_path):
 
 
 def test_staff_home_reads_announcements_once(tmp_path, monkeypatch):
-    app = _app(tmp_path, awards_enabled=True)
+    app = _app(tmp_path)
     _published(app)
     calls = []
     original = svc.send_review_deadline
     monkeypatch.setattr(svc, "send_review_deadline", lambda today=None: calls.append(1) or original(today))
     page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-    assert "data-admission-deadline" in page and "data-latest-announcement" in page
-    assert len(calls) == 1
+    assert "data-admission-deadline" not in page and "data-latest-announcement" in page  # 12-27 截止卡隨電子獎狀拿掉
+    assert len(calls) <= 1
 
 
 def test_notifications_page_mentions_admission_notices(tmp_path):
     app = _app(tmp_path)
     page = _client(app, "s5").get("/notifications").get_data(as_text=True)
-    assert "畢業缺口案件、備審送審與二技公告" not in page  # 2026-11-30 起電子獎狀預設開啟，通知說明會列出它
-    assert "電子獎狀" in page
+    assert "畢業缺口案件、備審送審與二技公告" in page
+    assert "電子獎狀" not in page  # 2026-12-27 電子獎狀整個拿掉
 
 
 # ---- 2026-11-25 首頁公開公告：管理員勾「也公開在首頁」才會出現在首頁與 /news/<id>（不改資料表，audience 多一個 public） ----

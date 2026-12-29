@@ -1,3 +1,12 @@
+{# 功能 F-19 全年級學生｜畫面
+   誰會看到：科辦（科主任、副主任、科助）
+   網址：/staff/students
+   程式在：app/routes/staff.py 的 chief_students()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 供具備權限的主任查找全年級學生，再進入詳細頁。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -8,7 +17,7 @@
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading" data-tour="查每位學生的證照、成績、缺曠與獎懲（唯讀）。" data-tour-order="1"><div><h1>全年級學生</h1><p>科主任與科助可以查看全年級學生的證照、成績（含不及格與需重修）、缺曠合計、獎懲、畢業狀況與自傳（唯讀；科助的權限主任可以關掉）。每次打開學生的詳細頁都會留下操作紀錄；缺曠只存合計、不送外部 AI。</p></div>
+  <header class="work-heading" data-tour="查每位學生的證照、成績、缺曠與獎懲（唯讀）。" data-tour-order="1"><div><h1>全年級學生</h1><p>科主任與科助可以查看全年級學生的證照、成績（含不及格與需重修）、缺曠合計、獎懲與畢業狀況，只能看、不能改（科助的權限主任可以關掉）。自傳與實習履歷只有科主任、副主任看得到{% if can_see_private %}，按每列的「看自傳與履歷」{% endif %}。每次打開學生的詳細頁都會留下操作紀錄；缺曠只存合計、不送外部 AI。</p></div>
   </header>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-lists.css') }}">
@@ -25,36 +34,45 @@
     <button class="button button--line list-toolbar__toggle" type="button" data-list-filter-toggle aria-controls="student-filter-panel"
             aria-expanded="{{ 'true' if filtered else 'false' }}">篩選{% if filter_count %}（{{ filter_count }}）{% endif %}</button>
     {# 主任端走查 2026-11-26：和「達成率與預警」一樣收成一個「匯出 Excel」選單；匯出全部符合的人，不受分頁影響 #}
+    {# 12-28 大測試 F-01：科助沒有「查看達成率與預警」或「匯出」權限時不放匯出選單（後端兩個都要才給下載，原本點了是 403） #}
+    {% if staff_can('meeting_view') and staff_can('meeting_export') %}
     <details class="meeting-exports meeting-exports--menu list-toolbar__export">
       <summary class="button button--line">匯出</summary>
       <div class="meeting-exports__list">
         <a href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>全年級 Excel（一張表）</a>
         <a href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級 Excel（每班一個工作表）</a>
+        <a href="{{ url_for('excel_guide.page') }}#meeting" data-excel-guide>這份 Excel 裡有什麼？（每欄說明與預覽）</a>
       </div>
     </details>
+    {% endif %}
   </div>
   <div class="list-filter" id="student-filter-panel" data-list-filter{% if not filtered %} hidden{% endif %}>
     {# 畢業狀態篩選＋件數（依目前的年級、班級、搜尋條件重算） #}
     {% set ns = namespace(opts=[("", "全部", total_count, url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None))]) %}
-    {% for key, label in statuses.items() %}{% set ns.opts = ns.opts + [(key, label, status_counts[key], url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None, status=key))] %}{% endfor %}
+    {# 12-02：0 位的狀態不列（目前選的保留） #}{% for key, label in statuses.items() %}{% if status_counts[key] or key == status %}{% set ns.opts = ns.opts + [(key, label, status_counts[key], url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None, status=key))] %}{% endif %}{% endfor %}
     {{ status_filter(ns.opts, status, "依畢業狀態篩選") }}
-    <div class="list-filter__fields">
+    {# 12-02 篩選連動：外層用 <form> 包住，filter-cascade.js 才找得到這兩個選單；選單本身仍用 form="student-filter" 跟搜尋一起送出 #}
+    <form class="list-filter__fields" data-cascade-scope onsubmit="return false">
       <label>年級<select name="grade" form="student-filter"><option value="">全部</option>{% for key, label in grades.items() %}<option value="{{ key }}"{% if grade == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label>班級<select name="class_name" form="student-filter"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}<option value="延畢"{% if class_name == "延畢" %} selected{% endif %}>延畢生（不掛班）</option></select></label>
+      <label>班級<select name="class_name" form="student-filter" data-cascade-parent="grade"><option value="">全部</option>{% for option in class_options %}<option value="{{ option.value }}"{% if option.grades %} data-p-grade="{{ option.grades|join('|') }}"{% endif %}{% if class_name == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
       <button class="button" type="submit" form="student-filter">套用</button>
       {% if filtered or query %}<a class="button button--line" href="{{ url_for('staff.chief_students') }}">清除</a>{% endif %}
-    </div>
+    </form>
   </div>
   <section class="work-panel list-panel" data-tour="需要處理的排在前面；點姓名看完整資料。" data-tour-order="3">
-    <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
-    {% if rows %}<div class="table-wrap" data-no-stack>
+    <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}{% if deferred_hidden %}<span data-deferred-hidden>（不含延畢生 {{ deferred_hidden }} 位，班級選「延畢生」查看）</span>{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
+    {# 12-28 大測試 F-15：右邊幾欄在 1280 寬看不到，先加一行提示（手機版那幾欄本來就收起來，不顯示這行） #}
+    {% if rows %}<p class="small muted list-swipe" data-swipe-hint data-no-tip>表格比較寬，可以左右滑動看自傳狀態、不及格、懲處等欄位。</p>
+    <div class="table-wrap" data-no-stack>
       <table class="data-table list-table">
-        <thead><tr><th class="col-more">學號</th><th>姓名</th><th>班級</th><th class="col-more">年級</th><th>畢業狀態</th><th class="col-more">缺口</th><th class="col-more">目標校系</th><th class="col-more">自傳狀態</th><th class="col-more">已確認證照</th><th class="col-more">不及格／需重修</th><th class="col-more">懲處</th><th class="col-more">轉學生</th></tr></thead>
+        <thead><tr><th class="col-more">學號</th><th>姓名</th>{% if can_see_private %}<th data-private-col>自傳與履歷</th>{% endif %}<th>班級</th><th class="col-more">年級</th><th>畢業狀態</th><th class="col-more">缺口</th><th class="col-more">目標校系</th><th class="col-more">自傳狀態</th><th class="col-more">已確認證照</th><th class="col-more">不及格／需重修</th><th class="col-more">懲處</th><th class="col-more">轉學生</th></tr></thead>
         <tbody>
           {% for row in rows %}
           <tr data-list-row>
             <td class="mono col-more">{{ row.profile.student_no }}</td>
             <td class="list-table__name"><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}">{{ row.student.display_name }}</a></td>
+            {# 12-28 主任要能看全年級的自傳與實習履歷：連到既有的學生資料頁「自傳」那一段（實習履歷在它下面）；科助沒有這一欄 #}
+            {% if can_see_private %}<td class="list-table__private"><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}#autobiography" data-private-link>看自傳與履歷</a></td>{% endif %}
             <td class="list-table__class">{% if row.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if row.profile.class_name %} {{ row.profile.class_name }}{% endif %}{% else %}{{ row.profile.class_name or "—" }}{% endif %}</td><td class="col-more">{{ row.grade_label }}</td>
             <td class="list-table__status"><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[row.status_key] }}">{{ row.status_label }}</span></td>
             <td class="small cell-wide col-more">{{ row.gaps|join("、") or "—" }}</td>
@@ -67,8 +85,14 @@
       </table>
     </div>
     {{ pager(paged.page, paged.pages, "staff.chief_students", pager_params) }}
-    {% else %}{{ empty_state("沒有符合條件的學生", "換個年級、班級或關鍵字試試，或清除篩選看全部。", ("清除篩選", url_for("staff.chief_students"))) }}{% endif %}
+    {% else %}{# 12-02 篩選連動：0 位時說是哪個條件造成、怎麼放寬 #}
+    {% if status and total_count %}{{ empty_state("目前條件下沒有「" ~ statuses[status] ~ "」的學生", "符合年級、班級與搜尋的 " ~ total_count ~ " 位學生裡，沒有人是這個畢業狀態。", ("改回全部狀態", url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None))) }}
+    {% elif query %}{{ empty_state("找不到「" ~ query ~ "」", ("在" ~ ((grades[grade] if grade else "") ~ (class_name if class_name else "")) ~ "裡" if grade or class_name else "") ~ "沒有學號或姓名包含這個字的學生。", ("清除搜尋", url_for("staff.chief_students", grade=grade, class_name=class_name or None))) }}
+    {% elif class_name %}{{ empty_state("「" ~ (class_name if class_name != "延畢" else "延畢生") ~ "」目前沒有學生", "這個班（含年級條件）沒有在學學生。", ("改回全部班級", url_for("staff.chief_students", grade=grade))) }}
+    {% elif grade %}{{ empty_state(grades[grade] ~ "目前沒有學生", "沒有入學學年度換算是" ~ grades[grade] ~ "的在學學生。", ("改回全部年級", url_for("staff.chief_students"))) }}
+    {% else %}{{ empty_state("還沒有學生資料", "管理員匯入學生名單後就會出現在這裡。") }}{% endif %}{% endif %}
   </section>
 </section>
+<style>.list-table__private { white-space: nowrap; } .list-swipe { margin: 0 0 .4rem; } @media (max-width: 640px) { .list-swipe { display: none; } }</style>
 <script src="{{ url_for('static', filename='js/list-toolbar.js') }}" defer></script>
 {% endblock %}

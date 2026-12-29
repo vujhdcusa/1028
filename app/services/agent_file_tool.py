@@ -11,6 +11,7 @@
 from app.models import SourceDocument
 from app.services import deidentify
 from app.services.agent_engine import Tool, ToolError
+from app.services.certificate_name_check import waiting_document_ids
 
 NOT_FOUND = "找不到這份檔案，或你沒有權限查看。"
 PENDING = ("queued", "processing")
@@ -31,6 +32,8 @@ def _pick(items, keys):
             for item in (items or [])[:MAX_ITEMS] if isinstance(item, dict)]
 
 
+# 讀寫的資料表：原始文件
+# 功能 S-53｜共用程式
 def document_tools(student):
     """這位學生自己的檔案清單與單一檔案內容；兩個工具都只讀。"""
 
@@ -39,9 +42,10 @@ def document_tools(student):
 
     def list_documents():
         documents = SourceDocument.query.filter_by(owner_id=student.id).order_by(SourceDocument.id).all()
+        waiting = waiting_document_ids(student.id)
         items = [{"document_id": str(d.id), "document_type": d.document_type,
                   "type_label": TYPE_LABELS.get(d.document_type, d.document_type),
-                  "status": d.status, "uploaded_on": d.created_at.date().isoformat() if d.created_at else ""}
+                  "status": "awaiting_teacher" if d.id in waiting and d.status == "confirmed" else d.status, "uploaded_on": d.created_at.date().isoformat() if d.created_at else ""}
                  for d in documents]
         return {"summary": f"你上傳了 {len(items)} 份檔案。", "documents": items}
 
@@ -55,12 +59,14 @@ def document_tools(student):
         if document.status in PENDING:
             raise ToolError("這份檔案還在辨識，請等辨識完成再查。")
         # 未經學生確認的 OCR 資料不得進入 AI 分析：還沒確認就不回任何欄位內容
-        confirmed = document.status == "confirmed"
+        # 姓名或學號不符、還在等導師確認的也不提供（12-24）
+        waiting = document.status == "confirmed" and document.id in waiting_document_ids(student.id)
+        confirmed = document.status == "confirmed" and not waiting
         result = ((document.extraction.result_json if document.extraction else None) or {}) if confirmed else {}
         payload = {
             "document_id": str(document.id),
             "document_type": document.document_type,
-            "status": document.status,
+            "status": "awaiting_teacher" if waiting else document.status,
             "uploaded_on": document.created_at.date().isoformat() if document.created_at else "",
         }
         counts = []
@@ -72,6 +78,9 @@ def document_tools(student):
         if confirmed:
             payload["summary"] = (f"{label}（{STATUS_LABELS.get(document.status, document.status)}）"
                                   + (f"：{'、'.join(counts)}資料。" if counts else "：沒有辨識出資料。"))
+        elif waiting:
+            payload["summary"] = f"{label}（待導師確認）：姓名或學號和帳號不一樣，導師確認前不採計，內容不提供。"
+            payload["note"] = "請提醒學生找導師看原圖確認，確認後才能使用。"
         else:
             payload["summary"] = f"{label}（{STATUS_LABELS.get(document.status, document.status)}）：學生還沒確認，內容不提供。"
             payload["note"] = "學生還沒確認這份資料，請提醒學生先到學習檔案確認，確認後才能使用。"

@@ -20,5 +20,7 @@ for key in BLANK:
 os.environ.setdefault("DEMO_PORT", "5097")
 os.environ.setdefault("TRUST_PROXY", "1")  # 經過 ngrok／Cloudflare 通道，連結要用對外的 https 網址
 os.environ["TWO_FACTOR_REQUIRED"] = "false"
+# 忘記密碼的展示模式（信寫成檔案，含驗證碼）公開站不能開（2026-12-02 使用者定案）：不論 .env 怎麼設都強制關閉
+os.environ["PASSWORD_RESET_DEMO_OUTBOX"] = "0"
 
 runpy.run_path(str(Path(__file__).with_name("run_demo.py")), run_name="__main__")

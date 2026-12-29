@@ -1,3 +1,12 @@
+{# 功能 A-22 AI 執行紀錄與額度｜畫面
+   誰會看到：系統管理員
+   網址：/admin/ai-runs
+   程式在：app/routes/admin_batch_ai.py 的 ai_runs_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理員看 AI 用在哪：判讀 → 區間與每日趨勢 → 各功能比例條 → 估計費用 → 執行清單（可篩選、看詳情、匯出）→ 學校金鑰額度。
    不顯示姓名、學號、檔名。 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -20,7 +29,7 @@
 
   <section class="work-panel mb-1 ap-summary" data-today-summary aria-label="今天的摘要">
     <p class="ap-summary__main">今天 AI 執行 <b>{{ today_total }}</b> 次，失敗 <b{% if today_failed %} class="warn-text"{% endif %}>{{ today_failed }}</b> 次</p>
-    <p class="small muted">學校金鑰今天已扣 {{ quota.today_used }} 次。所選期間共 {{ totals.count }} 次、失敗 {{ by_result["failed"] }} 次（自傳的失敗沒有記錄）。</p>
+    <p class="small muted">學校金鑰今天已扣 {{ quota.today_used }} 次。所選期間共 {{ totals.count }} 次、失敗 {{ period_failed }} 次（自傳的失敗沒有記錄）。</p>
     <nav class="ap-links" aria-label="本頁兩段" data-part-nav><a href="#runs-part">執行紀錄</a><a href="#quota-part">額度</a></nav>
   </section>
   <h2 id="runs-part" class="switch-group">執行紀錄</h2>
@@ -35,7 +44,7 @@
     <details class="range-bar__more"{% if range_key == "custom" %} open{% endif %}><summary>自訂日期</summary>
     <form method="get" action="{{ url_for('admin.ai_runs_page') }}" class="range-bar__custom">
       <label>從<input type="date" name="start" value="{{ start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
-      <label>到<input type="date" name="end" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <label>到<input type="date" name="end" data-range-start="start" data-range-label="結束日期" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
       <button class="button button--quiet" type="submit">套用</button>
     </form>
     </details>
@@ -60,11 +69,12 @@
     <summary>篩選：{{ feature_labels[feature] if feature else "全部功能" }}・{{ result_labels[result].split("，")[0] if result else "全部結果" }}</summary>
     <div class="filter-chips" aria-label="依功能篩選">
       <a class="pick{% if not feature %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', result=result, **query) }}">全部功能 <b>{{ all_count }}</b></a>
-      {% for key, label in feature_labels.items() %}<a class="pick{% if feature == key %} is-on{% endif %}" data-filter="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=key, result=result, **query) }}">{{ label }} <b>{{ by_feature[key] }}</b></a>{% endfor %}
+      {# 12-02 篩選連動：0 件的選項不列（目前選的保留）；件數依另一組條件計算 #}
+      {% for key, label in feature_labels.items() if by_feature[key] or feature == key %}<a class="pick{% if feature == key %} is-on{% endif %}" data-filter="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=key, result=result, **query) }}">{{ label }} <b>{{ by_feature[key] }}</b></a>{% endfor %}
     </div>
     <div class="filter-chips" aria-label="依結果篩選">
-      <a class="pick{% if not result %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', feature=feature, **query) }}">全部結果</a>
-      {% for key, label in result_labels.items() %}<a class="pick{% if result == key %} is-on{% endif %}" data-filter-result="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=feature, result=key, **query) }}">{{ label.split("，")[0] }} <b>{{ by_result[key] }}</b></a>{% endfor %}
+      <a class="pick{% if not result %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', feature=feature, **query) }}">全部結果 <b>{{ feature_total }}</b></a>
+      {% for key, label in result_labels.items() if by_result[key] or result == key %}<a class="pick{% if result == key %} is-on{% endif %}" data-filter-result="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=feature, result=key, **query) }}">{{ label.split("，")[0] }} <b>{{ by_result[key] }}</b></a>{% endfor %}
     </div>
     </details>
     {% if rows %}
@@ -83,7 +93,7 @@
       {% if page < pages %}<a class="button button--quiet" href="{{ url_for('admin.ai_runs_page', page=page + 1, feature=feature, result=result, _anchor='run-list', **query) }}">下一頁</a>{% endif %}
     </nav>
     {% endif %}
-    {% else %}<p class="small muted">這個條件下沒有執行紀錄。</p>{% endif %}
+    {% else %}<p class="small muted" data-run-empty>{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }} 沒有任何 AI 執行紀錄。{% if range_key != "90" %}<a href="{{ url_for('admin.ai_runs_page', range='90') }}">改看近 90 天</a>{% endif %}</p>{% endif %}
   </section>
 
   <section class="work-panel mb-1 trend" data-trend aria-labelledby="trend-title">
@@ -139,13 +149,17 @@
 
   <section class="work-panel mb-1" data-cost aria-labelledby="cost-title" data-tour="這是粗估的 AI 費用，不是帳單，用來看大概會花多少。" data-tour-order="2">
     <details class="ap-fold"><summary><h2 id="cost-title">估計費用（估算，不是帳單）</h2></summary>
-    <p class="small muted">系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p>
-    <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">USD（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
+    {# 12-28 大測試 A-11：token、USD 是術語。token 第一次出現就用白話解釋；金額加「約合新臺幣」。
+       匯率是固定的參考值（不是即時匯率），要改就改下面這個數字。 #}
+    {% set usd_twd = 32 %}
+    <p class="small muted" data-token-note>AI 是照「token」收費的：token 是 AI 計費用的字數單位，一個中文字大約算 1 到 2 個 token。系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p>
+    <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">美元（USD），約合新臺幣 <span data-cost-twd>{{ "%.2f"|format(totals.cost_usd * usd_twd) }}</span> 元（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
+    <p class="small muted">新臺幣用固定匯率 1 美元＝{{ usd_twd }} 元換算，只供參考，不是即時匯率。</p>
     <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>功能</th><th>計費次數</th><th>假設每次 token（輸入／輸出）</th><th>估計費用</th></tr></thead>
+      <thead><tr><th>功能</th><th>計費次數</th><th>假設每次用量（token，輸入／輸出）</th><th>估計費用</th></tr></thead>
       <tbody>{% for s in sections %}<tr>
         <td data-label="功能">{{ s.title }}</td><td data-label="計費次數">{{ s.costed }}</td>
-        <td data-label="假設每次 token">{{ "{:,}".format(assumptions.tokens[s.key][0]) }}／{{ "{:,}".format(assumptions.tokens[s.key][1]) }}</td>
+        <td data-label="假設每次用量（token）">{{ "{:,}".format(assumptions.tokens[s.key][0]) }}／{{ "{:,}".format(assumptions.tokens[s.key][1]) }}</td>
         <td data-label="估計費用">{% if s.key == "transcript" and not s.costed %}本機辨識，不計費{% else %}{{ "%.4f"|format(s.cost_usd) }} USD{% endif %}</td></tr>{% endfor %}</tbody>
     </table></div>
     <h3 class="sub-title">依模型估算（實際用到哪個模型就按它的單價）</h3>
@@ -172,7 +186,7 @@
         {% for w in demo_what_if %}<li data-demo-row data-per-student="{{ '%.6f'|format(w.per_student) }}" data-fixed="{{ '%.6f'|format(w.fixed) }}" data-local="{{ 1 if w.local else 0 }}">
           <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
           <div class="whatif__bar" role="img" aria-label="{{ w.label }} 示範試算"><span data-demo-bar></span></div>
-          <div class="whatif__cost"><span><span data-demo-total>{{ '%.2f'|format(w.total) }}</span> USD／年</span>{% if w.local %}<small class="muted">本機，不計費</small>{% endif %}<span class="tag tag--ok" data-demo-cheapest hidden>雲端最省</span></div></li>{% endfor %}
+          <div class="whatif__cost"><span><span data-demo-total>{{ '%.2f'|format(w.total) }}</span> 美元／年</span><small class="muted">約新臺幣 <span data-demo-twd>{{ '{:,.0f}'.format(w.total * usd_twd) }}</span> 元</small>{% if w.local %}<small class="muted">本機，不計費</small>{% endif %}<span class="tag tag--ok" data-demo-cheapest hidden>雲端最省</span></div></li>{% endfor %}
       </ul>
     </div>
     <script>
@@ -189,6 +203,7 @@
           var low = Math.min.apply(null, cloud);
           rows.forEach(function (r, i) {
             r.querySelector("[data-demo-total]").textContent = totals[i].toFixed(2);
+            r.querySelector("[data-demo-twd]").textContent = Math.round(totals[i] * {{ usd_twd }}).toLocaleString("en-US");
             r.querySelector("[data-demo-bar]").style.width = (100 * totals[i] / peak).toFixed(1) + "%";
             r.querySelector("[data-demo-cheapest]").hidden = !(r.dataset.local !== "1" && totals[i] === low);
           });
@@ -204,10 +219,10 @@
       {% for w in what_if %}<li data-what-if-model="{{ w.provider }}"{% if w.cheapest %} data-cheapest{% endif %}>
         <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
         <div class="whatif__bar" role="img" aria-label="{{ w.label }} 約 {{ '%.4f'|format(w.cost_usd) }} 美元"><span style="width: {{ w.share }}%"></span></div>
-        <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} USD{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
+        <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} 美元{% if w.cost_usd %}<br><small class="muted">約新臺幣 {{ "%.2f"|format(w.cost_usd * usd_twd) }} 元</small>{% endif %}{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
     </ul>
     {% endif %}
-    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}，其他 AI 也各有一組假設單價；要換成學校實際簽的方案，請系統維護人員改設定。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
+    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token，單位美元）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}，其他 AI 也各有一組假設單價；要換成學校實際簽的方案，請系統維護人員改設定。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
     </details>
   </section>
 

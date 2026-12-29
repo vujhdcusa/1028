@@ -85,3 +85,37 @@ def test_credit_status_counts_existing_duplicates_once(tmp_path):
     login(client)
     html = client.get("/student/graduation-check").get_data(as_text=True)
     assert "同一學期只計算一次：國文" in html
+
+
+def test_summer_retake_does_not_overwrite_or_get_overwritten(tmp_path):
+    """12-20 走查：同一學期有原修 58 分和暑修 85 分，原本只留後面那筆 58，補及格了還是顯示不及格。"""
+    app, document = learning_profile_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    rows = [
+        {"course_name": "程式語言", "credits": 3, "score": 85, "grade_level": "三年級", "semester": "下", "makeup_season": "summer"},
+        {"course_name": "程式語言", "credits": 3, "score": 58, "grade_level": "三年級", "semester": "下"},
+    ]
+    for _ in range(2):   # 重傳同一份也不會變多
+        assert _confirm(client, document, rows).status_code == 302
+    with app.app_context():
+        saved = LearningCourseRecord.query.order_by(LearningCourseRecord.score).all()
+        assert [(r.score, r.makeup_season) for r in saved] == [(58, None), (85, "summer")]
+        kept, duplicates = svc.unique_courses(saved, 111)
+        assert len(kept) == 2 and duplicates == []
+
+
+def test_summer_retake_is_not_counted_as_attempted_twice(tmp_path):
+    from datetime import date
+    from app.services import semester_warning
+    app, _ = learning_profile_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_demo").one()
+        db.session.add(StudentProfile(user_id=student.id, student_no="s1", class_name="資管科五甲", admission_year=111))
+        for score, season in ((58, None), (85, "summer")):
+            db.session.add(LearningCourseRecord(student_id=student.id, course_name="程式語言", normalized_course_name="程式語言",
+                                                school_year=3, semester="下", credits=3, score=score, makeup_season=season,
+                                                confirmation_status="confirmed"))
+        db.session.flush()
+        term = next(t for t in semester_warning.build(student, today=date(2026, 12, 20))["terms"] if t["attempted"])
+        assert term["attempted"] == 3 and term["still_failed"] == [] and term["recovered"]

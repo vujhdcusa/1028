@@ -39,7 +39,7 @@ def test_student_can_correct_demo_ocr_before_confirming(tmp_path):
     client.post("/login", data={"username": "student_demo", "password": "pw"})
     response = client.post("/student/learning-profile/documents", data={
         "document_type": "transcript",
-        "file": (io.BytesIO(b"synthetic-only"), "synthetic.pdf"),
+        "file": (io.BytesIO(b"%PDF-1.4 synthetic-only"), "synthetic.pdf"),
     }, content_type="multipart/form-data")
     assert response.status_code == 302
     with app.app_context():

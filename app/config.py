@@ -5,6 +5,31 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _local_secret_key():
+    """沒設 SECRET_KEY 時（本機開發、展示站）用的簽章金鑰。
+
+    12-22 攻擊測試：以前退回固定字串 dev-secret-key，任何人都能用它偽造登入 cookie 直接進管理後台。
+    改成第一次啟動時產生一把隨機金鑰存在 instance/secret_key（不進版本庫），重開沿用，已登入的人不會被登出。
+    自動化測試不寫檔，每次用一把臨時的。
+    """
+    import secrets
+    import sys
+    from pathlib import Path
+    if "pytest" in sys.modules:
+        return secrets.token_hex(32)
+    path = Path(__file__).resolve().parent.parent / "instance" / "secret_key"
+    try:
+        saved = path.read_text(encoding="utf-8").strip() if path.exists() else ""
+        if len(saved) >= 32:
+            return saved
+        path.parent.mkdir(parents=True, exist_ok=True)
+        saved = secrets.token_hex(32)
+        path.write_text(saved, encoding="utf-8")
+        return saved
+    except OSError:  # 資料夾不能寫：這次啟動用臨時金鑰，重開後大家要重新登入
+        return secrets.token_hex(32)
+
+
 class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY")
@@ -22,7 +47,7 @@ class Config:
     if not SECRET_KEY:
         if FLASK_ENV == "production":
             raise ValueError("SECRET_KEY must be set in production environment!")
-        SECRET_KEY = "dev-secret-key"
+        SECRET_KEY = _local_secret_key()
 
     DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT = os.getenv("DB_PORT", "3306")
@@ -58,6 +83,10 @@ class Config:
     MAIL_SMTP_USER = os.getenv("MAIL_SMTP_USER", "")
     MAIL_SMTP_PASSWORD = os.getenv("MAIL_SMTP_PASSWORD", "")
     MAIL_SENDER = os.getenv("MAIL_SENDER", "")
+    # 12-24 每個帳號一天最多回報幾則；0 代表不限（以後開放給外面用、怕有人洗版時再設）
+    FEEDBACK_DAILY_LIMIT = int(os.getenv("FEEDBACK_DAILY_LIMIT", "0"))
+    # 12-01 回報問題：寄給專題小組的信箱（可用逗號分開多個）；沒設就只存在系統、通知管理員
+    FEEDBACK_EMAIL = os.getenv("FEEDBACK_EMAIL", "")
     MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "true").strip().lower() not in ("0", "false", "no", "off")
     MAIL_USE_SSL = os.getenv("MAIL_USE_SSL", "false").strip().lower() in ("1", "true", "yes", "on")
     MAIL_SITE_URL = os.getenv("MAIL_SITE_URL", "")
@@ -65,6 +94,15 @@ class Config:
     MAIL_TIMEOUT = int(os.getenv("MAIL_TIMEOUT", "10"))
     # 備審打包寄到信箱時，附件超過這個大小（MB）就只寄下載連結（要登入才能下載）
     MAIL_MAX_ATTACHMENT_MB = float(os.getenv("MAIL_MAX_ATTACHMENT_MB", "15"))
+    # 忘記密碼（2026-12-02，app/services/password_reset.py）
+    # PASSWORD_RESET_DEMO_OUTBOX=1：展示模式，不真的寄信，把信寫成檔案到 instance/password_reset_outbox/（含驗證碼）。
+    #   預設關閉；**公開站不能開**（任何人都能申請，檔案裡有驗證碼）：scripts/run_public_demo.py 會強制關掉，
+    #   FLASK_ENV=production 時程式也一律當作關閉。
+    PASSWORD_RESET_DEMO_OUTBOX = os.getenv("PASSWORD_RESET_DEMO_OUTBOX", "").strip().lower() in ("1", "true", "yes", "on")
+    PASSWORD_RESET_OUTBOX_DIR = os.getenv("PASSWORD_RESET_OUTBOX_DIR", "")  # 空白＝instance/password_reset_outbox
+    # 展示站（有 Demo 快速登入）預設不真的寄驗證碼信：展示資料庫的老師信箱是真的（instance/teacher_emails.csv），
+    # 外面的人輸入老師帳號就會寄信打擾老師。要在展示站實測真的寄信，在 .env 設 PASSWORD_RESET_REAL_MAIL_ON_DEMO=1。
+    PASSWORD_RESET_REAL_MAIL_ON_DEMO = os.getenv("PASSWORD_RESET_REAL_MAIL_ON_DEMO", "").strip().lower() in ("1", "true", "yes", "on")
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "instance/uploads")
     # 證明書科章（2026-11-30）：空白＝instance/seals/dept-seal.png；只放本機、不進版本控制（2026-11-30 使用者確認專題可使用科章）
     CERT_SEAL_PATH = os.getenv("CERT_SEAL_PATH", "")
@@ -79,7 +117,8 @@ class Config:
     AUTOBIOGRAPHY_AI_PROVIDER = os.getenv("AUTOBIOGRAPHY_AI_PROVIDER", "gemini").lower()
     OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
     OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-    AI_OLLAMA_MODEL = os.getenv("AI_OLLAMA_MODEL", "")  # 空白＝用 qwen2.5:14b；展示站啟動檔設 7b（顯示卡 8 GB 放得下）
+    OLLAMA_THREADS = os.getenv("OLLAMA_THREADS", "")  # 本機 AI 最多用幾條 CPU 執行緒；空白＝由 Ollama 決定，整批跑時設 3 電腦比較不卡
+    AI_OLLAMA_MODEL = os.getenv("AI_OLLAMA_MODEL", "")  # 空白＝用 ai_gateway 的預設 qwen3.5:9b（顯示卡 8 GB 放得下）
     # 其他 AI 的金鑰（11-11）：只放 .env；用哪幾家、模型、順序由管理員在「AI 設定」頁決定（app/services/ai_gateway.py）
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
     OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")  # DeepSeek、Groq 等相容服務改這裡
@@ -112,12 +151,16 @@ class Config:
     MIN_REVIEW_GRADE = int(os.getenv("MIN_REVIEW_GRADE", "5"))
     INTERNSHIP_SHARE_GRADE = int(os.getenv("INTERNSHIP_SHARE_GRADE", "4"))
     # 11-26 使用者：專五上起不能再把實習履歷傳給導師（改成唯讀，導師看專四最後存的那一版）
-    INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "5"))
+    # 12-01 使用者：「改成專五也能存」→ 預設 6（五年內都不會變唯讀）；要恢復專五唯讀，在 .env 設成 5
+    INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "6"))
     # 11-26 使用者：專一起先選目標校系；專五上學期才排二技正式志願順序
-    PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "5"))
+    # 12-02 使用者定案：每個年級都能排志願序（專三不能排是錯的）→ 預設 1
+    PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "1"))
     # 11-26 指導老師問「怎麼判斷是資管科」：學號第 4～6 碼是科別代碼，資管科是 534（例如 111534105）。
     # 第一次用學校 Google 登入時，代碼不在這裡的學生不自動建帳號；多個代碼用逗號分開。
     STUDENT_DEPARTMENT_CODES = os.getenv("STUDENT_DEPARTMENT_CODES", "534")
+    # 12-28 使用者實測：學號第 7 碼是班級，1 是忠班、2 是孝班；第一次登入自動排班、對到導師
+    STUDENT_CLASS_CODES = os.getenv("STUDENT_CLASS_CODES", "1=忠,2=孝")
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))
     DOCUMENT_ANALYSIS_PROVIDER = os.getenv("DOCUMENT_ANALYSIS_PROVIDER", "fake")

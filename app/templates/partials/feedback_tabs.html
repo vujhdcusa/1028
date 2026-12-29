@@ -1,0 +1,5 @@
+{# 功能 C-12 回報問題、C-40 系統更新｜畫面片段：兩頁共用的分頁。改這裡兩頁都會變。 #}
+<nav class="feedback-filter" aria-label="回報與系統更新">
+  <a href="{{ url_for('feedback.page') }}"{% if tab == "feedback" %} aria-current="true"{% endif %}>回報問題</a>
+  <a href="{{ url_for('system_updates.page') }}"{% if tab == "updates" %} aria-current="true"{% endif %} data-updates-link>系統更新</a>
+</nav>

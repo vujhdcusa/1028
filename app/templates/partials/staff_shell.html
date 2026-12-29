@@ -1,3 +1,10 @@
+{# 共用版型／共用片段｜畫面（幾乎所有頁面都會用到，改這裡會影響全站）
+   這是部分畫面（片段），被這些畫面檔引用：partials/nav.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 教職員共用外殼（2026-11-24 第 6 項）：導師、科助、主任、管理員同一套版型。
    左邊側欄＝兩層分組（大類有圖示、子項目有小圓點與細線、目前頁面整條實心色塊），側欄自己捲動、可收合並記住；
    上方細列＝手機開抽屜的按鈕、字體大小（小／中／大）、通知、帳號選單。學生端不使用本檔。
@@ -41,7 +48,7 @@
   "route": '<path d="M5 18c3-8 6 2 9-6s4-4 5-6"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="6" r="1.8"/>',
   "unfold": '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>',
   "fold": '<path d="m7 4 5 5 5-5"/><path d="m7 20 5-5 5 5"/>',
-  "pencil": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  "pencil": '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="m14.5 5.5 3 3"/>',
   "transcript": '<path d="M6 3.5h12V20.5H6z"/><path d="M9 8h6M9 11.5h6M9 15h3"/><path d="m14 15.5 1.2 1.2 2.3-2.6"/>',
   "import": '<path d="M4 14v5.5h16V14"/><path d="M12 3.5v10"/><path d="m8 9.5 4 4 4-4"/>',
   "pen": '<path d="M15 4.5 19.5 9 9 19.5H4.5V15z"/><path d="M4.5 20.5h15"/>',
@@ -71,9 +78,20 @@
 {% set home_href = url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard", "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}[user.role]) if new_layout is defined and new_layout else url_for("main.index") %}
 {% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else ("（代理）" if user.job_title == "代理主任" else "")) %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
+{# 12-02 使用者：導師看學生自傳或履歷時，頂端列收起來，讓內文放大好編輯、給意見和註解；留一顆退出鈕回學生頁。
+   哪些頁算「專心看」寫在下面這張表（端點名稱 → 退出鈕上的字）；要多加一頁就加一列。
+   樣式在 css/staff-shell.css 的「專心模式」，「顯示選單列」的開關在 js/staff-shell.js。 #}
+{% set focus_kind = {"teacher.autobiography_edit": "自傳", "teacher.portfolio_preview": "自傳",
+                     "teacher.internship_resume_view": "履歷"}.get(request.endpoint) if user.role == "teacher" else none %}
+{% if focus_kind and request.view_args and request.view_args.get("student_id") %}
+<nav class="focus-bar" data-focus-bar aria-label="專心看{{ focus_kind }}">
+  <a class="button button--line focus-bar__exit" href="{{ url_for('teacher.student_detail', student_id=request.view_args.student_id) }}" data-focus-exit>✕ 退出{{ focus_kind }}</a>
+  <button type="button" class="button button--line focus-bar__menu" data-focus-menu aria-pressed="false">顯示選單列</button>
+</nav>
+{% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
-  <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
+  <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科智慧學習歷程系統" }}</span></a>
   <div class="topbar__tools">
     {% if is_student %}
     {# 搜尋：電腦版是頂端列上的搜尋框（11-28 使用者：不要放側欄，頂端列太空），手機是放大鏡 #}
@@ -83,9 +101,12 @@
     </form>
     <a class="student-search-link" data-student-search-open href="{{ url_for('main.student_search') }}" aria-label="搜尋功能與我的資料" title="搜尋功能與我的資料">{{ sicon("search") }}</a>
     {% endif %}
-    {% if unread_notification_count is defined and user.role in ("teacher", "staff", "student") %}
-    <a class="snav-bell" href="{{ url_for('graduation.notifications') }}" data-notif-bell data-panel-url="{{ url_for('graduation.notifications_panel') }}" aria-haspopup="dialog" aria-expanded="false"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
+    <a class="snav-bell snav-mail" href="{{ url_for('feedback.page', **({'from': request.path} if request.path != '/feedback' else {})) }}"{% if active == "回報問題" %} aria-current="page"{% endif %} aria-label="回報問題給專題小組" title="回報問題給專題小組" data-feedback-link>{# 12-01 使用者：遇到 bug 從這裡寫給專題小組 #}<svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg></a>
+    {% if unread_notification_count is defined and user.role in ("teacher", "staff", "student", "admin") %}{# 12-02：管理員也有鈴鐺，收使用者回報通知 #}
+      <a class="snav-bell" href="{{ url_for('graduation.notifications') }}" data-notif-bell data-panel-url="{{ url_for('graduation.notifications_panel') }}" aria-haspopup="dialog" aria-expanded="false"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
+    {# 12-28 大測試 E-04：字體大小藏在帳號選單裡，眼睛不好的人找不到。這顆只幫忙打開帳號選單、把焦點放到字體滑桿，不另做一套設定（js/student-v2.js） #}
+    <button type="button" class="snav-bell topbar__font" data-font-open aria-label="調整字體大小" title="調整字體大小"><b aria-hidden="true">Aa</b></button>
     <div class="account-menu">
       <button type="button" class="account-menu__button" data-menu-toggle aria-expanded="false" aria-controls="account-menu-panel">
         <span class="account-menu__avatar" aria-hidden="true">{{ name[:1] }}</span>
@@ -109,8 +130,9 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="account-menu__item" type="submit" name="role" value="{{ role }}"{% if current %} aria-current="true" disabled{% endif %}>{{ role_name }}{% if current %}（目前）{% endif %}</button>
         </form>{% endfor %}
-        <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
+        {% if show_password_change %}<a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+          <a class="account-menu__item" href="{{ url_for('menu_guide.page') }}"{% if active == "操作說明" %} aria-current="page"{% endif %}>操作說明（動畫）</a>
         <button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">
@@ -123,7 +145,7 @@
 </header>
 <aside class="sidebar" id="staff-sidebar" aria-label="主要導覽">
   <div class="sidebar__head">
-    <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科學習歷程<small>{{ role_label }}</small>{% endif %}</span></a>
+    <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text{% if user.role != 'admin' %} sidebar__brand-text--long{% endif %}">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科智慧學習歷程系統<small>{{ role_label }}</small>{% endif %}</span></a>
     {% if is_student %}
     {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆）；11-29 移進標題列，不再自己占一整列 #}
     <div class="sidebar__fold">
@@ -132,8 +154,10 @@
     {% endif %}
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
+  {# 12-02 走查第 28 項：改名鉛筆平常不顯示、Tab 也停不到；按「整理側欄」才出現（js/layout-v3/sidebar-sort.js） #}
+  <button type="button" class="sidebar__tidy" data-nav-tidy aria-pressed="false" aria-controls="staff-sidebar-nav">{{ sicon("pencil") }}<span class="sidebar__text" data-nav-tidy-label>整理側欄</span></button>
   {# 11-29 使用者：側欄上長按就能拖曳排序，放開自動存（js/layout-v3/sidebar-sort.js） #}
-  <nav class="sidebar__scroll" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
+  <nav class="sidebar__scroll" id="staff-sidebar-nav" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
     {% for group_name, group_icon, items in groups %}
         <section class="sidebar__group" data-sidebar-group="{{ group_name }}">
       {% if items|length == 1 %}
@@ -171,6 +195,9 @@
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>
 </aside>
+{# 12-22：側欄各大類的開合，在畫面畫出來之前就照上次的狀態套好（規則和 js/staff-shell.js 一樣：有目前頁面的大類一律展開）。
+   原本等 staff-shell.js 載完才套，網路慢時會先全部展開、一兩秒後才縮回去。 #}
+<script>(function () { try { var saved = JSON.parse(localStorage.getItem("staff-sidebar-groups") || "{}") || {}; document.querySelectorAll("#staff-sidebar .sidebar__group").forEach(function (g) { var t = g.querySelector(".sidebar__group-title"); if (t && saved[g.getAttribute("data-sidebar-group")] === false && !g.querySelector('[aria-current="page"]')) t.setAttribute("aria-expanded", "false"); }); } catch (e) {} })();</script>
 {% include "partials/nav_edit.html" %}<script src="{{ url_for('static', filename='js/layout-v3/sidebar-sort.js') }}" defer></script>
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>

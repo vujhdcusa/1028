@@ -6,8 +6,11 @@
 - **AI 不能讀圖片**：這裡沒有傳檔案的參數。文件一律在本機轉成文字——PDF 先抽文字層，抽不到（掃描檔）
   或本來就是圖片，就用系統後端的 OCR 辨識成文字——再經過 deidentify.redact 去識別化，才放進提示。
 """
+import re
 import json
 import tempfile
+import threading
+import time
 import urllib.error
 import urllib.request
 from contextlib import closing
@@ -27,7 +30,7 @@ PROVIDERS = {
     "openai": {"label": "OpenAI 或相容服務（DeepSeek、Groq 等）", "key_env": "OPENAI_API_KEY",
                "default_model": "gpt-4o-mini"},
     "anthropic": {"label": "Anthropic Claude", "key_env": "ANTHROPIC_API_KEY", "default_model": "claude-haiku-5-5"},
-    "ollama": {"label": "本機 Ollama（不連外網）", "key_env": None, "default_model": "qwen2.5:14b"},
+    "ollama": {"label": "本機 Ollama（不連外網）", "key_env": None, "default_model": "qwen3.5:9b"},
     "chatgpt": {"label": "ChatGPT 桌面版橋接（慢、一次一個、電腦要開著；備案用）", "key_env": None,
                 "default_model": "chatgpt-desktop"},
 }
@@ -52,6 +55,9 @@ def _set(key, value, actor):
     row.updated_by_id = actor.id if actor else None
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、A-11、A-16、A-18、A-30、C-06、F-28、S-06、S-26、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-67、S-69、T-02、T-12、T-18、T-23｜共用程式
 def order():
     """啟用中的 AI，依優先順序。沒設定過就沿用 .env：有開 Gemini 就用 Gemini；本機 Ollama 要管理員自己開。"""
     saved = _setting(ORDER_KEY)
@@ -63,19 +69,26 @@ def order():
     return [provider] if config.get("AI_ENABLED") and provider in PROVIDERS else []
 
 
+# 查某家 AI 目前設定使用的模型名稱
+# 讀寫的資料表：系統設定
+# 功能 A-11、A-16、A-18、C-06｜共用程式
 def model(name):
     if name == "gemini":
         fallback = current_app.config.get("GEMINI_MODEL") or PROVIDERS[name]["default_model"]
-    else:  # Ollama 預設 qwen2.5:14b（11-11 實測 7B 程式碼模型讀簡章不準）；自傳另外用 OLLAMA_MODEL，不受影響
+    else:  # Ollama 預設 qwen3.5:9b（12-14 用 26 題簡章比：它對 22、qwen2.5:14b 對 15，也比較快）
         fallback = (current_app.config.get("AI_OLLAMA_MODEL") if name == "ollama" else None) or PROVIDERS[name]["default_model"]
     return _setting(MODEL_KEY.format(name)) or fallback
 
 
+# 功能 A-07、A-11、A-16、A-30、C-06、F-28、S-06、S-26、S-39、S-40、S-53、S-66｜共用程式
+# 功能 S-67、S-69、T-02、T-12、T-18、T-23｜共用程式
 def has_key(name):
     env = PROVIDERS[name]["key_env"]
     return True if env is None else bool(current_app.config.get(env))
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-11｜共用程式
 def status():
     """給管理員頁看的：每家 AI 的啟用、順序、模型、金鑰有沒有設定。"""
     enabled = order()
@@ -86,6 +99,9 @@ def status():
     return rows
 
 
+# 儲存管理員設定的 AI 使用順序與模型
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-11｜共用程式
 def save(actor, enabled_in_order, models):
     names = [name for name in enabled_in_order if name in PROVIDERS]
     _set(ORDER_KEY, ",".join(dict.fromkeys(names)), actor)
@@ -98,8 +114,17 @@ def save(actor, enabled_in_order, models):
     db.session.commit()
 
 
+MODEL_NAME = re.compile(r"[A-Za-z0-9._:/\-]+")
+BAD_MODEL_NAME = "模型名稱只能有英文字母、數字和 . _ : / -（例如 gemini-2.5-flash），不能有中文或空白。"
+
+
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-18｜共用程式
 def save_models(actor, models):
-    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。"""
+    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。
+    12-02：模型名稱打中文、空白原本照存，之後呼叫 AI 全部失敗；不合格丟 ValueError，什麼都不存。"""
+    if any((value or "").strip() and not MODEL_NAME.fullmatch((value or "").strip()[:100]) for value in models.values()):
+        raise ValueError(BAD_MODEL_NAME)
     changes = {}
     for name, value in models.items():
         value = (value or "").strip()[:100]
@@ -113,6 +138,8 @@ def save_models(actor, models):
     return changes
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、T-02、T-12、T-18｜共用程式
 def require(feature):
     """功能被管理員關閉就丟 AIUnavailable（呼叫端都已有「AI 不能用」的替代做法）。"""
     from app.services import ai_catalog
@@ -120,6 +147,8 @@ def require(feature):
         raise AIUnavailable(DISABLED)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-11｜共用程式
 def check_connections(opener=None):
     """「檢查連線（不花額度）」按鈕（11-30 使用者：報告當天切換後要能確認，又不要浪費 Gemini 額度）。
     只對啟用中的 AI 做「查詢」，絕不產生內容：
@@ -160,6 +189,8 @@ def check_connections(opener=None):
     return rows
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、F-28、S-06、S-53、S-66、S-67、S-69、T-23｜共用程式
 def ready(feature=None):
     """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。feature：功能代號，該功能被管理員關閉就回傳 False。"""
     if feature:
@@ -190,19 +221,24 @@ def _ocr_pages(path):
     return "\n".join(texts)
 
 
-def document_text(path):
-    """文件 → 文字。PDF 有文字層就直接用，沒有（掃描檔）或是圖片就交給系統 OCR。"""
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
+def document_text(path, page_marks=False):
+    """文件 → 文字。PDF 有文字層就直接用，沒有（掃描檔）或是圖片就交給系統 OCR。
+
+    page_marks=True：每頁開頭加「【PDF 第 N 頁】」，AI 才知道內容在第幾頁（12-13 實測：沒標時頁碼是猜的）。"""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         import pypdfium2 as pdfium
         try:
             with closing(pdfium.PdfDocument(str(path))) as pdf:
-                text = "\n".join(pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf)))
+                pages = [pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf))]
         except Exception:
             raise RuntimeError("PDF 無法讀取，請確認檔案完整且未加密。") from None
-        if len("".join(text.split())) >= MIN_TEXT:
-            return text
+        if len("".join("".join(pages).split())) >= MIN_TEXT:
+            if page_marks:
+                pages = [f"【PDF 第 {number} 頁】\n{text}" for number, text in enumerate(pages, start=1)]
+            return "\n".join(pages)
         return _ocr_pages(path)
     if suffix in IMAGE_SUFFIXES:
         return _ocr_pages(path)
@@ -287,15 +323,46 @@ def _call_anthropic(prompt, schema):
 
 
 def _call_ollama(prompt, schema):
+    from app.services import generation_progress as progress
     url = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
-    result = _post_json(f"{url}/api/chat", {
-        "model": model("ollama"), "stream": False, "format": _schema_lower(schema), "options": {"temperature": 0.2},
+    watched = progress.active()   # 有學生在看「AI 寫自傳」的進度：請本機 AI 邊寫邊送，每寫完一段記一筆
+    payload = {
+        "model": model("ollama"), "stream": watched, "format": _schema_lower(schema),
+        "think": False,     # 新模型（qwen3.5、gemma4）預設會先長篇思考再回答，關掉才快；舊模型會忽略這個設定
+        # num_ctx 沒給的話，太長的內容會被默默切掉；只用三種大小，Ollama 才不會每次換大小就重新載入模型
+        "options": {"temperature": 0.2, "num_ctx": next(size for size in (4096, 8192, 16384) if len(prompt) + 2000 <= size or size == 16384),
+                    "num_predict": 4000,
+                    # 整批跑的時候可以限制 CPU 執行緒，電腦才不會卡（OLLAMA_THREADS，沒設就由 Ollama 決定）
+                    **({"num_thread": int(current_app.config["OLLAMA_THREADS"])} if current_app.config.get("OLLAMA_THREADS") else {})},
         "messages": [{"role": "user", "content": prompt}],
-    }, {}, timeout=600)
+    }
+    if watched:
+        return _stream_ollama(f"{url}/api/chat", payload, progress)
+    result = _post_json(f"{url}/api/chat", payload, {}, timeout=600)
     try:
         return _parse_json(result["message"]["content"])
     except (KeyError, TypeError):
         raise AIUnavailable("回傳格式不對") from None
+
+
+def _stream_ollama(url, payload, progress):
+    from app.services.ollama_client import read_stream
+    request = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+    progress.streaming_started()
+    try:
+        with urllib.request.urlopen(request, timeout=600) as response:
+            text = read_stream(response, progress.paragraph, progress.chars)
+        return _parse_json(text)
+    except AIUnavailable:
+        progress.rewind()
+        raise
+    except urllib.error.HTTPError as error:
+        progress.rewind()
+        raise AIUnavailable(f"服務回應錯誤（{error.code}）") from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
+        progress.rewind()
+        raise AIUnavailable("連不上") from None
 
 
 BRIDGE_DIR = r"D:\democase\ai\logs\gpt-bridge"
@@ -342,6 +409,63 @@ CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_an
            "chatgpt": _call_chatgpt}
 
 
+# ---------- 用量：每個功能呼叫了幾次 AI、送出多少字、等了多久（2026-12-23） ----------
+# 只記在記憶體，系統重開就歸零；要留下來的人（例如派工）自己在開始和結束時各讀一次，把差額存進自己的紀錄。
+# 記的是「送出去的字數」，不是 token：各家 AI 算 token 的方法不一樣，這裡不猜。
+_usage_lock = threading.Lock()
+_usage = {}
+_hint = threading.local()
+
+
+class counting_as:
+    """這一段程式裡沒有寫 feature 的 generate_json，用量記在這個功能底下。"""
+
+    def __init__(self, feature):
+        self.feature = feature
+
+    def __enter__(self):
+        self.before, _hint.feature = getattr(_hint, "feature", None), self.feature
+
+    def __exit__(self, *_):
+        _hint.feature = self.before
+
+
+def record_use(feature, provider, chars, seconds, ok):
+    with _usage_lock:
+        row = _usage.setdefault(feature or "", {"calls": 0, "failed": 0, "chars": 0, "seconds": 0.0, "providers": {}})
+        row["calls"] += 1
+        row["failed"] += 0 if ok else 1
+        row["chars"] += chars
+        row["seconds"] += seconds
+        row["providers"][provider] = row["providers"].get(provider, 0) + 1
+
+
+def usage(features):
+    """這幾個功能從系統啟動到現在的用量加總。"""
+    total = {"calls": 0, "failed": 0, "chars": 0, "seconds": 0.0, "providers": {}}
+    with _usage_lock:
+        for feature in features:
+            row = _usage.get(feature)
+            if not row:
+                continue
+            for name in ("calls", "failed", "chars", "seconds"):
+                total[name] += row[name]
+            for provider, count in row["providers"].items():
+                total["providers"][provider] = total["providers"].get(provider, 0) + count
+    return total
+
+
+def usage_since(before, features):
+    """從 before（之前讀的 usage()）到現在多了多少。"""
+    now = usage(features)
+    providers = {name: count - before["providers"].get(name, 0) for name, count in now["providers"].items()}
+    return {"calls": now["calls"] - before["calls"], "failed": now["failed"] - before["failed"],
+            "chars": now["chars"] - before["chars"], "seconds": round(now["seconds"] - before["seconds"], 1),
+            "providers": {name: count for name, count in providers.items() if count}}
+
+
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
 def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=None):
     """依順序試每一家 AI，回傳 (結果, 用的是哪一家)。全部失敗丟 AIUnavailable，訊息列出每家的原因。
 
@@ -354,15 +478,22 @@ def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=
     callers = callers or CALLERS
     parts = [prompt]
     for index, path in enumerate(documents, start=1):
-        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n{document_text(path)}")
+        from app.services import ai_privacy  # 這裡才匯入：ai_privacy 會用到資料表
+        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n"
+                     f"{ai_privacy.outbound_document(document_text(path), known)}")
     text = redact("".join(parts), known)
     reasons = []
     for name in order():
         if not has_key(name):
             reasons.append(f"{PROVIDERS[name]['label']}：沒有金鑰")
             continue
+        began, counted = time.monotonic(), feature or getattr(_hint, "feature", None)
         try:
-            return callers[name](text, schema), name
+            result = callers[name](text, schema)
         except AIUnavailable as error:
+            record_use(counted, name, len(text), time.monotonic() - began, False)
             reasons.append(f"{PROVIDERS[name]['label']}：{error}")
+            continue
+        record_use(counted, name, len(text), time.monotonic() - began, True)
+        return result, name
     raise AIUnavailable("所有 AI 都不能用：" + "；".join(reasons) if reasons else "管理員還沒有啟用任何 AI。")

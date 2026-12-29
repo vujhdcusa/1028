@@ -15,6 +15,7 @@ PDF_PAGES = 20
 UNREADABLE = "這個檔案讀不出內容，可能已損壞或加密，請重新匯出成 PDF 再試。"
 
 
+# 功能 S-40｜共用程式
 class SummaryError(ValueError):
     """學生可以直接看懂的中文錯誤說明。"""
 
@@ -93,15 +94,21 @@ def _raw_text(evidence):
     return text[:limit]
 
 
+# 讀寫的資料表：使用者帳號
 def source_text(evidence):
     """取出這份佐證可讀的文字，最多 12000 字。"""
     return _raw_text(evidence)[:MAX_SOURCE]
 
 
-def draft_summary(portfolio, user, evidence):
-    """回傳 {'summary', 'highlights', 'learned'}；送出前先遮蔽個資。"""
+# 讀寫的資料表：系統設定、使用者帳號
+# 功能 S-40｜共用程式
+def draft_summary(portfolio, user, evidence, text=None):
+    """回傳 {'summary', 'highlights', 'learned'}；送出前先遮蔽個資。text：直接給文字就不讀檔案（組織圖試做用）。"""
     known = deidentify.known_values_for(user)
-    content = project_link_reader.redact_public_text(_raw_text(evidence), known)[:MAX_SOURCE]  # 先遮蔽再截斷
+    content = project_link_reader.redact_public_text(_raw_text(evidence) if text is None else text, known)[:MAX_SOURCE]  # 先遮蔽再截斷
+    from app.services import assistant_guard
+    if not assistant_guard.writing_is_safe(content):
+        raise SummaryError("這份資料裡藏了想改變 AI 規則的文字，所以沒有交給 AI。請自己填寫，或換一份檔案。")
     schema = {"type": "object", "properties": {
         "summary": {"type": "string"}, "highlights": {"type": "string"},
         "learned": {"type": "string"}}, "required": ["summary", "highlights", "learned"]}

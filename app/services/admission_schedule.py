@@ -41,6 +41,9 @@ def _published_events():
     return groups
 
 
+# 讀寫的資料表：招生時程
+# 功能 A-07、A-33、C-04、C-05、C-06、C-07、C-36、F-03、S-36、S-48、S-49、S-50｜共用程式
+# 功能 S-51、S-52、S-53｜共用程式
 def load_schedule(path=None):
     """回傳 {(管道, 學年度): [{name, start, end, note, source}]}，依開始時間排序。
 
@@ -72,6 +75,8 @@ def _sorted(schedule):
     return schedule
 
 
+# 讀寫的資料表：招生時程
+# 功能 A-07｜共用程式
 def schedule_groups():
     """管理員核對用：候選日程依（管道、學年度）分組，逐項和目前使用的日程比對。"""
     from app.models import AdmissionScheduleEvent
@@ -118,12 +123,15 @@ def _match(event, existing, used):
     return None
 
 
+# 功能 C-06、C-36、S-36、S-45、S-48、S-49、S-50、S-51、S-52、S-53、S-55、S-56｜共用程式
+# 功能 S-57、S-72｜共用程式
 def program_channel(program):
     if program.program_code.isdigit():
         return "skill_review"
     return "transfer" if is_transfer(program) else None
 
 
+# 功能 C-06、S-36、S-45、S-48、S-49、S-50、S-53｜共用程式
 def channel_label(program):
     """卡片上標示的招生管道名稱；其他管道用簡章上的招生類別。"""
     channel = program_channel(program)
@@ -153,6 +161,8 @@ def _build(channel, year, schedule, now, reference):
     }
 
 
+# 讀寫的資料表：招生時程
+# 功能 C-06、C-36、S-36、S-48、S-49、S-50、S-51、S-52、S-53｜共用程式
 def timeline(program, schedule=None, now=None):
     """回傳 {channel, channel_label, year, reference, events, next, finished}；沒有共用日程的管道回傳 None。"""
     channel = program_channel(program)
@@ -165,6 +175,8 @@ def timeline(program, schedule=None, now=None):
     return _build(channel, years[-1], schedule, now, reference=years[-1] != program.admission_year)
 
 
+# 讀寫的資料表：招生時程
+# 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def latest_timeline(channel="skill_review", schedule=None, now=None):
     """某個管道最新一年的日程（招生時程頁用）；沒有資料時回傳 None。"""
     schedule = load_schedule() if schedule is None else schedule

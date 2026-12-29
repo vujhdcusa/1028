@@ -1,0 +1,74 @@
+/* 證照競賽加分頁（2026-12-02）。電腦版表格，手機版（720px 以下）改卡片，不左右捲。 */
+.tbonus { display: grid; gap: 1.5rem; max-width: 1080px; }
+.tbonus h2 { font-size: var(--fs-lg, 1.2rem); margin: 0 0 .6rem; }
+.tbonus__intro { border-left: 4px solid var(--accent); padding: .2rem 0 .2rem 1rem; }
+.tbonus__intro p { margin: .2rem 0; line-height: 1.7; }
+.tbonus__mine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.tbonus__mine-item { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); }
+.tbonus__mine-item.is-hit { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.tbonus__mine-kind { grid-row: span 3; align-self: start; font-size: var(--fs-xs, .8rem); color: var(--muted); padding-top: .15rem; }
+.tbonus__mine-verdict { color: var(--accent); font-weight: 600; }
+.tbonus__mine-verdict--none { color: var(--muted); font-weight: 400; }
+.tbonus__mine-rows { font-size: var(--fs-sm, .9rem); color: var(--ink); }
+.tbonus__caution { margin: .7rem 0 0; padding: .6rem .8rem; background: var(--accent-soft); border-radius: 6px; font-size: var(--fs-sm, .9rem); }
+.tbonus__table { width: 100%; border-collapse: collapse; background: var(--sheet); font-size: var(--fs-sm, .92rem); }
+.tbonus__table th, .tbonus__table td { border: 1px solid var(--line); padding: .5rem .65rem; text-align: left; vertical-align: middle; }
+.tbonus__table thead th { background: var(--accent-soft); font-weight: 600; }
+.tbonus__table tbody th { font-weight: 500; }
+.tbonus__table tr.is-mine td { background: var(--accent-soft); }
+.tbonus__table tr.is-mine td.tbonus__bonus { font-weight: 600; }
+.tbonus__bonus { white-space: normal; }
+.tbonus__cards { display: none; }
+.tbonus__notes { margin-top: 1rem; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .9rem; background: var(--sheet); }
+.tbonus__notes summary { cursor: pointer; font-weight: 600; }
+.tbonus__notes ol { margin: .6rem 0; padding-left: 1.4rem; line-height: 1.7; }
+.tbonus__doubt { margin-top: .6rem; }
+.tbonus__shots { display: flex; flex-wrap: wrap; gap: 1rem; }
+.tbonus__shot { display: grid; gap: .3rem; width: min(100%, 300px); text-decoration: none; color: var(--muted); font-size: var(--fs-sm, .9rem); }
+.tbonus__shot img { width: 100%; height: 180px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tbonus__shot:hover img, .tbonus__shot:focus-visible img { border-color: var(--accent); }
+.tbonus a { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .tbonus__table { display: none; }
+  .tbonus__cards { display: grid; gap: .7rem; }
+  .tbonus__card { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .85rem; background: var(--sheet); min-width: 0; }
+  .tbonus__card h3 { font-size: 1rem; margin: 0 0 .2rem; overflow-wrap: anywhere; }
+  .tbonus__org { margin: 0 0 .4rem; font-size: var(--fs-xs, .8rem); color: var(--muted); }
+  .tbonus__card dl { margin: 0; display: grid; gap: .35rem; }
+  .tbonus__card dl > div { display: grid; gap: .1rem; padding-top: .35rem; border-top: 1px dashed var(--line); }
+  .tbonus__card dl > div.is-mine { background: var(--accent-soft); border-radius: 4px; padding: .35rem .4rem; }
+  .tbonus__card dt { font-weight: 600; }
+  .tbonus__card dd { margin: 0; overflow-wrap: anywhere; }
+  .tbonus__shot { width: 100%; }
+}
+/* 二技統測重點頁（同一份樣式） */
+.tcte__dates { max-width: 760px; }
+.tcte__cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .8rem; }
+.tcte__cat { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem; background: var(--sheet); }
+.tcte__cat h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.tcte__cat p { margin: 0; }
+.tbonus__related { font-size: var(--fs-sm, .9rem); }
+/* 二技簡章怎麼看（導覽頁） */
+.guide__lead { margin: 0; font-size: 1.05rem; }
+.guide__ways { margin: 0; display: grid; gap: .4rem; }
+.guide__ways > div { display: grid; grid-template-columns: 9em 1fr; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.guide__ways dt { font-weight: 700; }
+.guide__ways dd { margin: 0; }
+.guide__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+.guide__card { display: grid; align-content: start; gap: .4rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); min-width: 0; }
+.guide__card h3 { margin: 0; font-size: 1.05rem; }
+.guide__card p { margin: 0; }
+.guide__card .button { justify-self: start; min-height: 44px; }
+.guide__link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--accent); }
+.guide__alert { padding: .9rem 1.1rem; border-left: 5px solid var(--warn); background: var(--warn-soft); border-radius: 6px; color: var(--ink); scroll-margin-top: 90px; }
+.guide__alert h2 { margin-top: 0; }
+.guide__conflict ul { margin: .3rem 0; padding-left: 1.2rem; line-height: 1.7; }
+.guide__conflict p { margin: .2rem 0; }
+.guide__alert a { color: inherit; text-decoration: underline; }
+.guide__sources { margin: 0; padding-left: 1.2rem; line-height: 1.8; }
+/* 優待加分頁：不一致的列旁邊直接提醒 */
+.tbonus__conflict { display: block; margin-top: .3rem; padding: .3rem .5rem; border-left: 3px solid var(--warn); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-xs, .82rem); font-weight: 400; line-height: 1.5; }
+.tbonus__conflict a { color: inherit; text-decoration: underline; }
+@media (max-width: 720px) {
+  .guide__ways > div { grid-template-columns: 1fr; gap: .1rem; }
+}

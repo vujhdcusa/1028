@@ -2,11 +2,10 @@ import re
 
 from app import create_app
 from app.extensions import db
-from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, SystemSetting, User
-from app.services.e_certificate_switch import KEY
+from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, User
 
 
-def work_app(*, awards_enabled=False):
+def work_app():
     app = create_app(
         {
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
@@ -16,8 +15,6 @@ def work_app(*, awards_enabled=False):
     )
     with app.app_context():
         db.create_all()
-        if awards_enabled:
-            db.session.add(SystemSetting(key=KEY, value="1"))
         student = User(username="work-student", display_name="Work Student", role="student")
         teacher = User(username="work-teacher", display_name="Work Teacher", role="teacher")
         staff = User(username="work-staff", display_name="Work Staff", role="staff")
@@ -70,7 +67,7 @@ def test_teacher_dashboard_hides_retired_project_review():
     side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]
     labels = re.findall(r'<a class="sidebar__link[^"]*"[^>]*>(.*?)</a>', side, re.S)
     # 11-08 合併表單下載區（UC-28）；2026-11-21 工作台拆成四頁；2026-11-24 側欄改兩層分組；11-25 加行事曆、學期回顧入口
-    assert [re.sub(r"<[^>]+>", "", label).strip() for label in labels] == ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "表單下載", "行事曆"]
+    assert [re.sub(r"<[^>]+>", "", label).strip() for label in labels] == ["工作台", "學生名單", "畢業門檻", "目標校系", "升學統計", "學期回顧", "學生自傳", "實習履歷", "表單下載", "查各校配分", "Agent 照什麼規則做", "行事曆"]  # 11-26 加「自傳與履歷」分組
     # 通知在右上工具列，帳號選單收怎麼操作、登出；字體大小在帳號選單內
     assert 'class="snav-bell"' in page and "account-menu__panel" in page
     assert client.get("/teacher/reviews").status_code == 200
@@ -80,7 +77,7 @@ def test_teacher_dashboard_hides_retired_project_review():
 
 def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     # 2026-10-10 定案：科辦不看備審，「待處理送件／登錄共同結論」從畫面拿掉（舊資料保留）
-    client = work_app(awards_enabled=True).test_client()
+    client = work_app().test_client()
     login(client, "work-staff")
 
     response = client.get("/staff/dashboard")
@@ -90,7 +87,9 @@ def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     assert 'data-work-role="staff"' in page
     assert 'data-work-queue' in page
     assert "科辦工作台" in page
-    assert 'href="#staff-certificates"' in page and 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
+    # 12-27 電子獎狀整個拿掉：工作台不再有待核准獎狀清單
+    assert 'id="staff-certificates"' not in page and "電子獎狀" not in page
+    assert 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
     assert "Work layer submission" not in page
     assert "待處理送件" not in page and "共同結論" not in page
 
@@ -110,13 +109,13 @@ def test_admin_dashboard_exposes_system_overview():
     # 舊送審流程（2026-10-10 拿掉）的字樣與英文狀態不能再出現
     for old in ("全部送件", "最近送件動態", "共同審查", "指派的審查", "Work layer submission", ">submitted<"):
         assert old not in page
-    # 2026-11-30：電子獎狀改成預設開啟，科辦卡片會寫到它
-    assert "科辦" in page and "表單" in page and "電子獎狀" in page
+    # 12-27 電子獎狀整個拿掉，科辦卡片不再寫到它
+    assert "科辦" in page and "表單" in page and "電子獎狀" not in page
 
 
-def test_staff_nav_has_workbench_and_no_e_certificate_even_when_switch_is_on():
-    # 2026-11-24 使用者決定電子獎狀整個拿掉：開關打開，側欄也不列
-    client = work_app(awards_enabled=True).test_client()
+def test_staff_nav_has_workbench_and_no_e_certificate():
+    # 2026-11-24 側欄不列電子獎狀；12-27 整個功能拿掉
+    client = work_app().test_client()
     login(client, 'work-staff')
     page = client.get('/staff/dashboard').get_data(as_text=True)
     side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]

@@ -183,6 +183,17 @@
     window.addEventListener("pagehide", save);
   }
 
+  // 專心模式（導師看自傳、履歷）：按「顯示選單列」把收起來的頂端列叫出來，再按一次收回去
+  const focusMenu = document.querySelector("[data-focus-menu]");
+  if (focusMenu) {
+    focusMenu.addEventListener("click", () => {
+      const show = !root.hasAttribute("data-focus-menu");
+      root.toggleAttribute("data-focus-menu", show);
+      focusMenu.setAttribute("aria-pressed", show ? "true" : "false");
+      focusMenu.textContent = show ? "收起選單列" : "顯示選單列";
+    });
+  }
+
   // 第一次畫面不播動畫，載入完成後才開
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sb-ready")));
 })();

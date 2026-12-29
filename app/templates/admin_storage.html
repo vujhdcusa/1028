@@ -1,3 +1,12 @@
+{# 功能 A-39 檔案存放設定｜畫面
+   誰會看到：系統管理員
+   網址：/admin/storage
+   程式在：app/routes/storage.py 的 settings_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 管理檔案儲存方式與雲端儲存設定。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -37,7 +46,7 @@
     {% elif not connected %}
     <p class="notice">Google 雲端硬碟已設定，尚未連線。連線前新上傳的檔案都存本機。</p>
     {% else %}
-    <p class="notice">已連上 Google 雲端硬碟（只授權本系統建立的檔案，權杖只放伺服器記憶體；網站重開後要重新連線）。</p>
+    <p class="notice">已連上 Google 雲端硬碟（只授權本系統建立的檔案）。連線憑證加密後存在這台伺服器，網站重開後不用重新連線；按「中斷 Google 雲端硬碟」會一併刪除。</p>
     {% endif %}
   </section>
 

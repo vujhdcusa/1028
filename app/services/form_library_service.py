@@ -30,14 +30,17 @@ SIGNATURES = {"pdf": _PDF, "docx": _ZIP, "xlsx": _ZIP, "odt": _ZIP, "ods": _ZIP,
 STAFF_ROLES = ("staff",)
 
 
+# 功能 F-11、F-13｜共用程式
 class UploadRejected(ValueError):
     """上傳不合格；訊息直接顯示給科辦看。"""
 
 
+# 功能 F-11、F-13｜共用程式
 def max_bytes():
     return int(current_app.config.get("FORM_MAX_BYTES", DEFAULT_MAX_BYTES))
 
 
+# 功能 F-11、F-13｜共用程式
 def check_upload(filename, data):
     """回傳清理後的檔名；不合格丟 UploadRejected。"""
     try:
@@ -55,6 +58,8 @@ def check_upload(filename, data):
     return safe_name
 
 
+# 讀寫的資料表：表單檔案版本、使用者帳號
+# 功能 F-11、F-13｜共用程式
 def add_version(item, filename, data, uploader, note=""):
     """檢查並存檔，新增下一版（不 commit）。"""
     safe_name = check_upload(filename, data)
@@ -88,10 +93,12 @@ MAX_URL_LENGTH = 500
 _USER_AGENT = "form-link-checker/1.0"
 
 
+# 功能 A-27、F-11、F-13｜共用程式
 class LinkRejected(ValueError):
     """連結格式不合格；訊息直接顯示給科辦看。"""
 
 
+# 功能 A-27、F-11、F-13｜共用程式
 def clean_url(url):
     """回傳整理過的網址；空白回傳 None；不是 http／https 丟 LinkRejected。"""
     url = (url or "").strip()
@@ -106,7 +113,18 @@ def clean_url(url):
         raise LinkRejected(message) from None
     if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
         raise LinkRejected(message)
+    _check_public(url, allow_unresolved=True)
     return url
+
+
+def _check_public(url, allow_unresolved=False):
+    """12-02 第二輪防呆（N1，伺服器端請求偽造）：表單連結填 http://169.254.169.254/ 或 127.0.0.1，
+    「檢查連結」會真的連過去並顯示狀態碼。照簡章來源的做法，本機、內網、保留位址一律擋下。"""
+    from app.services.admission_agent_service import check_public_url
+    try:
+        check_public_url(url, allow_unresolved=allow_unresolved)
+    except ValueError as exc:
+        raise LinkRejected(str(exc)) from None
 
 
 class HttpOnlyRedirect(urllib.request.HTTPRedirectHandler):
@@ -115,15 +133,21 @@ class HttpOnlyRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).scheme.lower() not in ("http", "https"):
             raise urllib.error.HTTPError(newurl, code, "轉址到不允許的網址", headers, fp)
+        try:
+            _check_public(newurl)
+        except LinkRejected:
+            raise urllib.error.HTTPError(newurl, code, "轉址到本機或內部網路", headers, fp) from None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _opener():
-    return urllib.request.build_opener(HttpOnlyRedirect())
+    from app.services.admission_agent_service import _ssl_context
+    return urllib.request.build_opener(HttpOnlyRedirect(), urllib.request.HTTPSHandler(context=_ssl_context()))
 
 
 def fetch_status(url, timeout):
     """實際連線：回傳 HTTP 狀態碼；連不上或逾時丟例外。先用 HEAD，網站不收 HEAD 再用 GET。"""
+    _check_public(url, allow_unresolved=True)   # 舊資料可能早就存了內網網址，連線前再擋一次（查不到主機的連線本來就會失敗）
     opener = _opener()
     quoted = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")  # 網址裡的中文要先編碼
     for method in ("HEAD", "GET"):
@@ -138,16 +162,21 @@ def fetch_status(url, timeout):
     return 0  # 走不到這裡
 
 
+# 功能 A-27、F-11｜共用程式
 def check_link(url, fetch=None):
     """檢查一個連結，回傳 (狀態, 給科辦看的說明)。fetch(url, timeout) 測試時換成假物件。"""
     try:
         url = clean_url(url)
-    except LinkRejected:
+    except LinkRejected as exc:
+        if "內部網路" in str(exc):
+            return "broken", "本機或內部網路網址，系統不連線"
         url = None
     if not url:
         return "broken", "不是 http 或 https 網址"
     try:
         code = (fetch or fetch_status)(url, LINK_TIMEOUT_SECONDS)
+    except LinkRejected:
+        return "broken", "本機或內部網路網址，系統不連線"
     except (socket.timeout, TimeoutError):
         return "broken", "連線逾時"
     except urllib.error.URLError as error:
@@ -163,11 +192,16 @@ def check_link(url, fetch=None):
     return "ok", f"HTTP {code}"
 
 
+# 列出有外部連結的表單
+# 讀寫的資料表：表單項目
+# 功能 F-11｜共用程式
 def linked_items():
     return (FormItem.query.filter(FormItem.source_url.isnot(None), FormItem.source_url != "")
             .order_by(FormItem.title).all())
 
 
+# 讀寫的資料表：表單項目
+# 功能 F-11｜共用程式
 def check_all_links(fetch=None):
     """檢查所有有連結的表單並寫回狀態與時間（不 commit）。回傳各狀態的筆數。"""
     items = linked_items()
@@ -185,6 +219,7 @@ def check_all_links(fetch=None):
     return summary
 
 
+# 功能 F-11、F-13｜共用程式
 def set_source_url(item, url):
     """設定或清掉連結；有變動就清掉上次的檢查結果。格式不對丟 LinkRejected。"""
     url = clean_url(url)
@@ -193,10 +228,15 @@ def set_source_url(item, url):
         item.link_status = item.link_detail = item.link_checked_at = None
 
 
+# 有幾個表單連結失效
+# 讀寫的資料表：表單項目
+# 功能 F-11、F-12｜共用程式
 def broken_link_count():
     return FormItem.query.filter(FormItem.source_url.isnot(None), FormItem.link_status == "broken").count()
 
 
+# 這位使用者能不能下載這份表單
+# 功能 C-13、C-14｜共用程式
 def can_download(user, item):
     if not user or not item:
         return False
@@ -213,6 +253,8 @@ def can_download(user, item):
     return False
 
 
+# 讀寫的資料表：表單分類
+# 功能 C-13｜共用程式
 def visible_items(user, q=""):
     """回傳 [(分類, [表單…]), …]，只有使用者能下載的；空分類不列。"""
     keyword = (q or "").strip()
@@ -279,6 +321,7 @@ DEMO_LINKS = {
 }
 
 
+# 讀寫的資料表：表單分類、表單項目、表單檔案版本、使用者帳號
 def seed_demo_forms(staff_user):
     """展示站用：4 個分類、9 份合成表單（含一份第 2 版、一份只開放老師、一份已下架）。不 commit。"""
     categories = {}

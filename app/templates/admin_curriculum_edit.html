@@ -1,0 +1,87 @@
+{# 功能 A-09 修業科目表｜畫面（手動修改）
+   誰會看到：系統管理員
+   網址：/admin/curriculum/<版本編號>/edit
+   程式在：app/routes/admin_curriculum_edit.py 的 curriculum_edit()
+   現場要改的話：改畫面上的字 → 直接改下面的中文；{{ }}、{% %} 裡的英文不要動。改完存檔，重新整理就生效 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-curriculum" %}
+{% block title %}手動修改科目表｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "修業科目表") }}{% endblock %}
+
+{% macro course_row(row) %}
+<tr data-course>
+  <td data-label="類別"><input type="hidden" name="origin" value="{{ row.origin }}"><select name="category" aria-label="類別"><option value="">請選類別</option>{% for name in categories %}<option{% if name == row.category %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></td>
+  <td data-label="科目"><input type="text" name="name" value="{{ row.name }}" maxlength="100" aria-label="科目名稱"></td>
+  <td data-label="學分"><input type="number" name="credits" value="{{ row.credits }}" min="0" max="30" aria-label="學分"></td>
+  <td data-label="時數"><input type="number" name="hours" value="{{ row.hours }}" min="0" max="60" aria-label="時數"></td>
+  <td data-label="備註"><input type="text" name="note" value="{{ row.note }}" maxlength="100" aria-label="備註"></td>
+  <td data-label="刪除">{% if row.origin %}<label><input type="checkbox" name="remove" value="{{ row.origin }}"{% if row.origin|string in removed %} checked{% endif %}> 刪除</label>{% else %}<span class="small muted">新的一列，留空就不存</span>{% endif %}</td>
+</tr>
+{% endmacro %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-curriculum-edit data-required="{{ required_categories|join(',') }}">
+  <header class="work-heading">
+    <div><p><a href="{{ url_for('admin.curriculum_home') }}">← 修業科目表</a></p><h1>手動修改科目表</h1>
+      <p>從 {{ version.admission_year }} 學年度這一版改。存檔會多一個「待確認」的新版本，原本這一版不會動，你按確認後才生效。</p></div>
+  </header>
+  {% if error %}<p class="alert mb-1" role="alert">沒有存：{{ error }}。</p>{% endif %}
+  <form method="post" class="work-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="course-totals">
+      <label class="field"><span>幾學年度入學</span><input type="number" name="year" value="{{ values.year }}" min="109" max="199" required></label>
+      <label class="field"><span>總畢業學分</span><input type="number" name="total" value="{{ values.total if values.total is not none }}" min="0" max="400" required></label>
+      <label class="field"><span>必修學分</span><input type="number" name="required" value="{{ values.required if values.required is not none }}" min="0" max="400" required></label>
+      <label class="field"><span>選修學分</span><input type="number" name="elective" value="{{ values.elective if values.elective is not none }}" min="0" max="400" required></label>
+    </div>
+    <div class="course-bar"><p data-course-sum role="status"></p>
+      <label class="field"><span>找科目</span><input type="search" data-course-find></label>
+      <button class="button button--line" type="button" data-course-add hidden>新增一科</button>
+      <button class="button" type="submit">存成新版本</button></div>
+    <div class="table-wrap"><table class="data-table course-table">
+      <thead><tr><th>類別</th><th>科目</th><th>學分</th><th>時數</th><th>備註</th><th>刪除</th></tr></thead>
+      <tbody data-course-body>
+        {{ course_row({"origin": "", "category": "", "name": "", "credits": "", "hours": "", "note": ""}) }}
+        {% for row in rows if row.origin or row.name %}{{ course_row(row) }}{% endfor %}
+      </tbody>
+    </table></div>
+  </form>
+</section>
+<style>
+  .course-totals, .course-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+  .course-totals .field, .course-bar .field { flex: 1 1 9rem; margin: 0; }
+  .course-bar { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: .5rem 0; }
+  .course-bar p { flex: 1 1 16rem; margin: 0; }
+  .course-table input:not([type="checkbox"]), .course-table select { width: 100%; min-width: 4.5rem; }
+  .course-table tr:has(input[name="remove"]:checked) input[type="text"] { text-decoration: line-through; }
+</style>
+<script>
+  (() => {
+    const root = document.querySelector("[data-curriculum-edit]");
+    const body = root.querySelector("[data-course-body]"), sum = root.querySelector("[data-course-sum]");
+    const add = root.querySelector("[data-course-add]"), required = root.dataset.required.split(",");
+    const blank = body.querySelector("[data-course]").cloneNode(true);
+    const count = () => {
+      let got = 0, courses = 0;
+      body.querySelectorAll("[data-course]").forEach((row) => {
+        const name = row.querySelector('[name="name"]').value.trim(), gone = row.querySelector('[name="remove"]')?.checked;
+        if (!name || gone) return;
+        courses += 1;
+        if (required.includes(row.querySelector('[name="category"]').value)) got += Number(row.querySelector('[name="credits"]').value) || 0;
+      });
+      const want = Number(root.querySelector('[name="required"]').value) || 0;
+      sum.textContent = `共 ${courses} 科，必修加總 ${got} 學分，` + (got === want ? "和必修學分相符" : `和必修學分 ${want} 差 ${Math.abs(got - want)}`);
+    };
+    add.hidden = false;
+    add.addEventListener("click", () => { const row = blank.cloneNode(true); body.prepend(row); row.querySelector("select").focus(); count(); });
+    root.querySelector("[data-course-find]").addEventListener("input", (event) => {
+      const word = event.target.value.trim();
+      body.querySelectorAll("[data-course]").forEach((row) => { row.hidden = Boolean(word) && !row.querySelector('[name="name"]').value.includes(word); });
+    });
+    root.addEventListener("input", count);
+    root.addEventListener("change", count);
+    count();
+  })();
+</script>
+{% endblock %}

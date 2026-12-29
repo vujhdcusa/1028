@@ -42,7 +42,14 @@
       if (!target) return;
       event.preventDefault();
       if (!wide.matches) setToc(false);
-      stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      // 12-01：整頁一起捲的版面（autobiography-scroll.css）紙張區本身不能捲，原本只捲紙張區 → 點了沒反應。
+      // 紙張區能捲就捲紙張區（全螢幕 A4）；不能捲就捲整頁，章標題停在工具列下面（scroll-margin-top 已設定）
+      var stageScrolls = stage.scrollHeight > stage.clientHeight + 1 && getComputedStyle(stage).overflowY !== "hidden";
+      if (stageScrolls) {
+        stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      } else {
+        target.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
     });
   }
 
@@ -86,19 +93,29 @@
   }
 
   // 右下角：捲到一半顯示「到最底」，接近底部換成「回到頂端」
+  // W05：平常整頁一起捲（紙張區不自己捲），只有「全景」時紙張區自己捲；兩種都算紙張區捲到哪裡
   var jump = page.querySelector("[data-f5-jump]");
   if (stage && jump) {
+    var inner = function () { return stage.scrollHeight > stage.clientHeight + 2; };
     var update = function () {
-      var max = stage.scrollHeight - stage.clientHeight;
+      var rect = stage.getBoundingClientRect();
+      var max = inner() ? stage.scrollHeight - stage.clientHeight : rect.height - innerHeight;
+      var at = inner() ? stage.scrollTop : -rect.top;
       if (max < 200) { jump.hidden = true; return; }
-      var nearEnd = stage.scrollTop > max - 120;
-      jump.hidden = stage.scrollTop < 120 && !nearEnd ? true : false;
+      var nearEnd = at > max - 120;
+      jump.hidden = at < 120 && !nearEnd ? true : false;
       jump.textContent = nearEnd ? "↑ 回到頂端" : "↓ 到最底";
       jump.dataset.direction = nearEnd ? "top" : "bottom";
     };
     stage.addEventListener("scroll", update, {passive: true});
+    window.addEventListener("scroll", update, {passive: true});
     jump.addEventListener("click", function () {
-      stage.scrollTo({top: jump.dataset.direction === "top" ? 0 : stage.scrollHeight, behavior: "smooth"});
+      var up = jump.dataset.direction === "top";
+      if (inner()) { stage.scrollTo({top: up ? 0 : stage.scrollHeight, behavior: "smooth"}); return; }
+      var rect = stage.getBoundingClientRect();
+      var bar = page.querySelector(".f5-top");
+      var y = up ? rect.top - (bar ? bar.getBoundingClientRect().bottom : 0) : rect.bottom - innerHeight;
+      window.scrollTo({top: scrollY + y, behavior: "smooth"});
     });
     update();
   }
@@ -149,6 +166,7 @@
           phrase = sentence;
         }
         if (!target) return;
+        if (window.bioFold) window.bioFold.reveal(target);   // 手機收起的章先展開
         target.scrollIntoView({block: "center", behavior: "smooth"});
         var at = target.value.indexOf(phrase);
         target.focus({preventScroll: true});
@@ -193,6 +211,7 @@
     if (!list.length) { refresh(); return; }
     last = (last + 1) % list.length;
     var spot = list[last];
+    if (window.bioFold) window.bioFold.reveal(spot.field);   // 手機收起的章先展開
     spot.field.scrollIntoView({block: "center", behavior: "smooth"});
     spot.field.focus({preventScroll: true});
     spot.field.setSelectionRange(spot.start, spot.end);
@@ -463,9 +482,20 @@ var F5 = (function () {
     } else if (canMark) {
       CSS.highlights.set("f5-find-now", new Highlight(range(hit, query.length)));
     }
-    var target = hit.el.getBoundingClientRect(), view = stage.getBoundingClientRect();
-    if (target.top < view.top + 40 || target.bottom > view.bottom - 40) {
-      stage.scrollTop += target.top - view.top - view.height / 3;
+    if (window.bioFold) window.bioFold.reveal(hit.el);   // 手機收起的章先展開
+    var target = hit.el.getBoundingClientRect();
+    if (stage.scrollHeight > stage.clientHeight + 2) {
+      var view = stage.getBoundingClientRect();
+      if (target.top < view.top + 40 || target.bottom > view.bottom - 40) {
+        stage.scrollTop += target.top - view.top - view.height / 3;
+      }
+    } else {
+      // 整頁捲動：可看範圍是工具列下緣到畫面底
+      var bar = page.querySelector(".f5-top");
+      var top = (bar ? bar.getBoundingClientRect().bottom : 0) + box.offsetHeight;
+      if (target.top < top + 40 || target.bottom > innerHeight - 80) {
+        window.scrollBy(0, target.top - top - (innerHeight - top) / 3);
+      }
     }
   }
   function step(delta) {
@@ -641,24 +671,70 @@ var F5 = (function () {
   var items = Array.prototype.slice.call(bar.querySelectorAll("[data-f5-collapse]"))
     .sort(function (a, b) { return a.dataset.f5Collapse - b.dataset.f5Collapse; })
     .map(function (el) { var spot = document.createComment("f5-more"); el.before(spot); return {el: el, spot: spot}; });
+  var lasts = Array.prototype.slice.call(bar.querySelectorAll("[data-f5-last]"))
+    .sort(function (a, b) { return a.dataset.f5Last - b.dataset.f5Last; })
+    .map(function (el) { var spot = document.createComment("f5-last"); el.before(spot); return {el: el, spot: spot}; });
   var busy = false;
+  // 12-01 使用者：手機上「上面一列、底下又一列，很佔位置」→ 只留上面一列。
+  // 底下圖示軌的「需要、資料、小助手、導師」收進「⋯ 更多工具」最下面（版本、尋找上面一列本來就有）；按了等於按原本的鈕
+  var phone = window.matchMedia("(max-width: 720px)");
+  var railBox = document.createElement("div");
+  railBox.className = "f5-more__rail";
+  Array.prototype.forEach.call(page.querySelectorAll(".f5-rail [data-f5-open]:not([data-f5-open='history'])"), function (orig) {
+    var proxy = document.createElement("button");
+    proxy.type = "button"; proxy.setAttribute("role", "menuitem");
+    proxy.className = "f5-more__rail-item";
+    proxy.innerHTML = orig.querySelector("svg") ? orig.querySelector("svg").outerHTML : "";
+    proxy.appendChild(document.createTextNode(orig.getAttribute("aria-label") || orig.textContent.trim()));
+    proxy.addEventListener("click", function () { orig.click(); });
+    railBox.appendChild(proxy);
+  });
   function overflowing() { return bar.scrollWidth > bar.clientWidth + 1; }
+  // 12-01 走查：「全景」是別的程式後來插進工具列的，一開始的清單抓不到 → 每次重算前補抓新出現的可收項目
+  function collect() {
+    Array.prototype.forEach.call(bar.querySelectorAll("[data-f5-collapse]"), function (el) {
+      if (items.some(function (item) { return item.el === el; }) || el.parentNode === menu) return;
+      var spot = document.createComment("f5-more"); el.before(spot); items.push({el: el, spot: spot});
+    });
+    items.sort(function (a, b) { return a.el.dataset.f5Collapse - b.el.dataset.f5Collapse; });
+  }
   function fit() {
     if (busy) return;
     busy = true;
+    collect();
     items.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
+    lasts.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
+    TIGHT.forEach(function (name) { bar.classList.remove(name); });
     more.hidden = true;
     more.open = false;
+    var withRail = phone.matches && railBox.children.length;
+    if (withRail) { more.hidden = false; menu.appendChild(railBox); } else if (railBox.parentNode) railBox.remove();
     for (var i = 0; i < items.length && overflowing(); i++) {
       if (more.hidden) more.hidden = false;
-      menu.appendChild(items[i].el);
+      menu.insertBefore(items[i].el, withRail ? railBox : null);
       items[i].el.classList.add("is-in-more");
     }
     if (!menu.children.length) more.hidden = true;
+    // W05：收完還是擠（平板、1280 打開側欄）就再一步步縮：藏版本字數 → 藏圖示旁的字 → 校系名稱變短 → 存檔、送導師用短字；
+    // 「存成新版本」「送給導師」永遠留在工具列上，不會被擠出畫面
+    for (var t = 0; t < TIGHT.length && overflowing(); t++) bar.classList.add(TIGHT[t]);
+    // 12-22：很窄的手機（約 345px 以下）全部縮完還放不下 → 最後才把「復原」「目錄」收進「⋯」；「儲存」「送出」「退出」永遠留在列上
+    for (var k = 0; k < lasts.length && overflowing(); k++) {
+      more.hidden = false;
+      menu.insertBefore(lasts[k].el, withRail ? railBox : null);
+      lasts[k].el.classList.add("is-in-more");
+    }
+    // 「⋯」很靠左時（窄手機），選單改成從按鈕左邊往右開，不然會超出畫面左邊
+    more.classList.toggle("f5-more--open-right", !more.hidden && more.getBoundingClientRect().right < 200);
     busy = false;
   }
+  // 12-22：手機 375px 縮到 short-btn 還超出 26px，「退出」被切掉 → 再加最後一步，把間距和按鈕左右留白收到最小（按鈕仍 44px 高）
+  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn", "f5-top--tightest", "f5-top--narrow-icons"];   // narrow-icons：360px 寬才會用到，圖示鈕寬 44 → 40（高仍 44）
+  // 「全景」鈕等是別的程式後來插進工具列的：工具列內容變了也要重算
+  new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
   window.addEventListener("resize", fit);
+  if (phone.addEventListener) phone.addEventListener("change", fit);
   menu.addEventListener("click", function () { more.open = false; });
   document.addEventListener("click", function (event) { if (more.open && !more.contains(event.target)) more.open = false; });
   fit();
@@ -764,17 +840,20 @@ var F5 = (function () {
   }
   function update() {
     var view = stage.getBoundingClientRect();
-    var line = view.top + view.height / 3;
+    // 整頁捲動時用畫面的三分之一處；「全景」時用紙張區的三分之一處
+    var line = stage.scrollHeight > stage.clientHeight + 2 ? view.top + view.height / 3 : innerHeight / 3;
     var found = null;
     targets.forEach(function (t) { if (t.el.getBoundingClientRect().top <= line) found = t.link; });
     mark(found);
   }
   var ticking = false;
-  stage.addEventListener("scroll", function () {
+  function onScroll() {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function () { ticking = false; update(); });
-  }, {passive: true});
+  }
+  stage.addEventListener("scroll", onScroll, {passive: true});
+  window.addEventListener("scroll", onScroll, {passive: true});
   links.forEach(function (link) {
     link.addEventListener("click", function () {
       mark(link);

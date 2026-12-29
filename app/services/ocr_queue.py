@@ -23,6 +23,8 @@ from app.models import AuditLog, DocumentExtraction, Notification, SourceDocumen
 from app.models.graduation_case import utcnow
 from app.services import ocr_pipeline, storage_service
 from app.services.document_analysis_service import analyze_document, require_real_provider
+from app.services.file_name import short_name
+from app.services.pii_mask import mask_text
 from app.services.upload_quality import resolution_check
 
 PENDING_STATUSES = ("queued", "processing")
@@ -44,6 +46,8 @@ _worker_lock = threading.Lock()
 
 
 # 排入背景辨識工作，讓上傳請求先回應。
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件、系統設定、使用者帳號
+# 功能 S-15、S-31｜共用程式
 def enqueue(app, document_id):
     """把已標成 queued 的文件交給辨識；呼叫前要先提交資料庫。"""
     mode = app.config.get("OCR_QUEUE_MODE", "thread")
@@ -79,6 +83,8 @@ def wait_until_idle(timeout=None):
         return _jobs.all_tasks_done.wait_for(lambda: not _jobs.unfinished_tasks, timeout)
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件、系統設定、使用者帳號
+# 功能 S-15、S-31｜共用程式
 def run_job(app, document_id):
     """辨識一份 queued 文件；同一份文件重複呼叫只會真的跑一次。"""
     with app.app_context():
@@ -103,11 +109,13 @@ def run_job(app, document_id):
             require_real_provider(app.config)
             source_path = storage_service.local_path(document.file_path)
             # 先做第一頁縮圖給「辨識中」頁顯示；PDF 轉圖不能跨執行緒同時做，所以放在同一條執行緒
-            make_preview(app, document.file_path)
-            with ocr_pipeline.watch_progress(on_page):
+            # 學生在確認頁選過方向（向左轉／向右轉）時，縮圖與辨識都先照那個方向轉；自動判斷方向照舊在後面做
+            rotation = ocr_pipeline.normalize_rotation(document.page_rotation)
+            make_preview(app, document.file_path, rotation)
+            with ocr_pipeline.watch_progress(on_page), ocr_pipeline.use_input_rotation(rotation):
                 result = analyze_document(document.document_type, source_path, provider,
                                           ocr_engine=app.config.get("OCR_ENGINE"))
-            result = {**result, "draft_revision": uuid4().hex}
+            result = {**result, "draft_revision": uuid4().hex, "input_rotation": rotation}
             resolution = resolution_check(document.document_type, source_path.read_bytes(), document.display_name)
             if resolution:
                 result["processing_steps"] = [*(result.get("processing_steps") or []), {
@@ -116,6 +124,7 @@ def run_job(app, document_id):
                     result["warnings"] = [*(result.get("warnings") or []), resolution["message"]]
         except RuntimeError as exc:
             result, error, raw_error = None, student_error(str(exc)), str(exc)
+            app.logger.warning("OCR 辨識失敗：document_id=%s，原因：%s", document_id, raw_error)
         except Exception as exc:
             app.logger.exception("OCR 辨識發生未預期錯誤：document_id=%s", document_id)
             result, error, raw_error = None, UNEXPECTED_ERROR, repr(exc)
@@ -128,7 +137,8 @@ def run_job(app, document_id):
         extraction = document.extraction or DocumentExtraction(source_document_id=document.id)
         extraction.provider = provider
         if error is None:
-            extraction.result_json = result
+            from app.services import certificate_name_check
+            extraction.result_json = certificate_name_check.seal_identity(result, document.owner)
             extraction.status = document.status = "extracted"
             extraction.error_message = None
         else:
@@ -150,7 +160,7 @@ def run_job(app, document_id):
                 "status": extraction.status,
                 "parsed_count": len((result or {}).get("courses") or []) + len((result or {}).get("credentials") or []),
                 "processing_steps": (result or {}).get("processing_steps", []),
-                "raw_text": (result or {}).get("raw_text"),
+                "raw_text": mask_text(((extraction.result_json if error is None else result) or {}).get("raw_text")),  # 操作紀錄也要遮身分證字號、出生日期與成績單上的姓名學號
                 "error_message": extraction.error_message,
                 "raw_error": raw_error,
             },
@@ -159,11 +169,13 @@ def run_job(app, document_id):
         return True
 
 
+# 功能 S-15、S-16｜共用程式
 def usual_seconds(document_type):
     """一份一頁的文件一般要幾秒。"""
     return max(5, round(_page_seconds.get(document_type) or DEFAULT_PAGE_SECONDS.get(document_type, 50)))
 
 
+# 功能 S-15、S-16｜共用程式
 def estimate_remaining(per_page, page, pages, elapsed, page_elapsed):
     """大約還要幾秒（5 秒一格）；超過預估就回 None，畫面改說「比預期久」。
 
@@ -175,6 +187,7 @@ def estimate_remaining(per_page, page, pages, elapsed, page_elapsed):
     return int(ceil(remaining / 5) * 5) if remaining > 0 else None
 
 
+# 功能 S-15、S-16｜共用程式
 def progress_of(document_id, document_type):
     """正在辨識的文件目前的進度；沒有在跑回傳空字典。"""
     job = _progress.get(document_id)
@@ -186,18 +199,22 @@ def progress_of(document_id, document_type):
                                       elapsed, job["page_started"] - job["started"])}
 
 
+# 辨識完成通知用的代碼
+# 功能 S-15、S-31｜共用程式
 def notify_key(document_id):
     return f"ocr:{document_id}"
 
 
+# 讀寫的資料表：通知
+# 功能 S-15、S-31｜共用程式
 def notify_finished(document, error):
     """辨識結束發一則站內通知；同一份文件重新辨識時沿用同一筆，改回未讀。不自己提交。"""
     label = DOCUMENT_LABELS.get(document.document_type, "文件")
     base = f"/student/learning-profile/documents/{document.id}"
     if error is None:
-        message, link = f"{label}辨識完成，請打開確認：{document.display_name}", f"{base}/review"
+        message, link = f"{label}辨識完成，請打開確認：{short_name(document.display_name)}", f"{base}/review"
     else:
-        message, link = f"{label}辨識失敗，請重新辨識或改傳：{document.display_name}", f"{base}/processing"
+        message, link = f"{label}辨識失敗，請重新辨識或改傳：{short_name(document.display_name)}", f"{base}/processing"
     note = Notification.query.filter_by(recipient_id=document.owner_id, notify_key=notify_key(document.id)).first()
     if note is None:
         note = Notification(recipient_id=document.owner_id, notify_key=notify_key(document.id))
@@ -205,6 +222,8 @@ def notify_finished(document, error):
     note.message, note.link, note.read_at, note.created_at = message[:255], link, None, utcnow()
 
 
+# 讀寫的資料表：通知
+# 功能 S-15、S-31｜共用程式
 def mark_notification_read(document):
     """學生已經看到結果（確認頁或失敗原因頁），那則通知就不用再算未讀。"""
     rows = Notification.query.filter_by(recipient_id=document.owner_id,
@@ -215,27 +234,46 @@ def mark_notification_read(document):
         db.session.commit()
 
 
+# 12-02：給工程師看的字（套件名稱、模型檔、安裝指示）不給學生看，換成白話；原文仍留在操作日誌與伺服器紀錄
+TECHNICAL_WORDS = ("onnxruntime", "rapidocr", "tesseract", "paddle", "instance/", "requirements", "套件", "模型檔", "管理員啟用")
+
+
+# 功能 S-15、S-16、S-31｜共用程式
 def student_error(message):
     """辨識套件的英文錯誤學生看不懂：沒有中文就換成中文說明，原文留在操作日誌。"""
+    from app.services.ocr_engines import OCR_ENGINE_UNAVAILABLE
+    lowered = (message or "").lower()
+    if any(word in lowered for word in TECHNICAL_WORDS):
+        return OCR_ENGINE_UNAVAILABLE
     if any(0x4E00 <= ord(char) <= 0x9FFF for char in message or ""):
         return message
     return UNREADABLE_ERROR
 
 
+# 功能 S-15、S-16｜共用程式
+def shown_error(message):
+    """畫面上顯示的失敗原因：舊紀錄存的是技術用詞時，顯示時也換成白話；沒有原因回傳 None。"""
+    return student_error(message) if message else None
+
+
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-16、S-17、S-31｜共用程式
 def preview_path(file_path):
     """第一頁縮圖存在原檔（雲端檔案則是本機快取）旁邊。"""
     path = storage_service.cache_path(file_path)
     return path.with_name(path.name + ".preview.png")
 
 
-def make_preview(app, file_path):
-    """做不出縮圖（檔案壞掉、格式不對）不影響辨識，頁面改用示意圖。"""
-    from app.services.ocr_pipeline import load_document_pages
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-31｜共用程式
+def make_preview(app, file_path, rotation=0):
+    """做不出縮圖（檔案壞掉、格式不對）不影響辨識，頁面改用示意圖。rotation：學生選的方向（順時針度數）。"""
+    from app.services.ocr_pipeline import load_document_pages, rotate_clockwise
 
     pages = None
     try:
         pages = load_document_pages(storage_service.local_path(file_path))
-        page = next(iter(pages))
+        page = rotate_clockwise(next(iter(pages)), rotation)
         page.thumbnail((PREVIEW_LONG_SIDE, PREVIEW_LONG_SIDE))
         page.save(preview_path(file_path), format="PNG")
         page.close()
@@ -248,12 +286,15 @@ def make_preview(app, file_path):
             pages.close()
 
 
+# 讀寫的資料表：原始文件
+# 功能 S-15、S-16｜共用程式
 def queue_position(document):
     """前面還有幾份在排隊或辨識中（含別人的，只回數字）。"""
     return SourceDocument.query.filter(
         SourceDocument.status.in_(PENDING_STATUSES), SourceDocument.id < document.id).count()
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件
 def recover_interrupted_jobs():
     """伺服器重開時，上一次沒跑完的工作已經沒有執行緒在跑：標成失敗，讓學生按重新辨識。"""
     documents = SourceDocument.query.filter(SourceDocument.status.in_(PENDING_STATUSES)).all()
@@ -277,6 +318,7 @@ def recover_interrupted_jobs():
     return len(documents)
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件
 def recover_on_startup(app):
     """create_app 時呼叫；資料表還沒建（例如第一次資料庫遷移）就略過。"""
     with app.app_context():

@@ -19,6 +19,7 @@
 
 /* ---------- 列表頁：櫃子、表格、證照卡 ---------- */
 [data-ui="student-v2"] .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 18px; }
+[data-ui="student-v2"] .list-head__actions { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }  /* 12-13：上傳、實習履歷、抵免三個入口排成一排 */
 [data-ui="student-v2"] .list-head p { margin: 0; color: var(--soft); font-weight: 700; }
 [data-ui="student-v2"] .record-group__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 [data-ui="student-v2"] .record-group__head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 900; }
@@ -561,3 +562,23 @@
   [data-ui="student-v2"] .ocr-desk .ocr-panel { order: -1; }
   [data-ui="student-v2"] .ocr-home { width: 100%; }
 }
+
+/* 12-02 使用者：確認頁在 1024 寬左右被左邊選單遮住。原因：兩欄時右邊那欄放不下六個欄位，整頁被撐寬、可以左右捲，
+   固定的左邊選單就蓋到內容。1100 以下改回單欄（原圖在上、表格在下）；1101～1240 維持兩欄，但註記換到下一行。 */
+[data-ui="student-v2"] body[data-page="learning-profile-review"] .score-groups { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 961px) and (max-width: 1100px) {
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-layout { grid-template-columns: minmax(0, 1fr); }
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-layout .source-doc { position: static; max-height: none; overflow: visible; margin-bottom: 1rem; }
+}
+@media (min-width: 1101px) and (max-width: 1240px) {
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-layout .course-review-section :is(thead tr, tbody tr:not([hidden])) {
+    grid-template-columns: minmax(8rem, 2.1fr) minmax(2.8rem, .45fr) minmax(3.4rem, .55fr) minmax(5rem, .8fr) minmax(4.6rem, .75fr);
+  }
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-layout .course-review-section td.course-notes-cell { grid-column: 1 / -1; }
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-layout .course-review-section thead th:last-child { display: none; }
+}
+/* 12-28 測試報告 F031：沒有預覽圖時整塊收起（原本的 display:grid 蓋過 hidden，留一大塊空白） */
+.source-doc__image[hidden] { display: none; }
+/* 12-28 測試報告 F037：深色模式的 --ink 是淺色，掃描台變成一片米白、檔名看不到 → 深色底、淺色字 */
+html[data-theme="dark"] .ocr-bed { background: #1d1a17; }
+html[data-theme="dark"] .ocr-bed figcaption { color: #d8cfc2; }

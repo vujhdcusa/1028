@@ -6,6 +6,7 @@
 - 圖片沿用自傳貼圖的存放（autobiography_images）：本人與負責該班的導師看得到，不送 AI。
 """
 
+import re
 from copy import deepcopy
 from io import BytesIO
 
@@ -22,7 +23,10 @@ OUTPUT_TYPE = "internship_resume_draft"
 CONDUCT = ["優", "甲", "乙", "丙", "丁"]
 LANGUAGES = [("lang_en", "英語"), ("lang_ja", "日語"), ("lang_tw", "台語"), ("lang_hk", "客語")]
 LEVELS = ["精通", "中等", "略懂"]
-ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]
+# 12-02 使用者：全部假別都要顯示（原本只有 7 種，學校總時數含心理假、疫苗假時，總計會被當成「比各項加起來還多」擋下）
+from app.services.attendance_import import ABSENCE_LABELS as _ALL_ABSENCE
+ABSENCE_ROWS = [*_ALL_ABSENCE, "總計"]
+OLD_ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]   # 12-02 以前的草稿順序
 CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
 CERT_COLUMNS = ["labor", "international", "domestic", "other"]
@@ -34,41 +38,72 @@ ADDRESS_KINDS = (("縣", "市"), ("區", "鄉", "鎮", "市"))
 FIELD_LIMIT = 120
 
 
+# 空白的實習履歷草稿欄位
+# 功能 F-20、S-25、S-26、T-12｜共用程式
 def empty():
     return {
-        "period": "", "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
+        "period": "", "period_start": "", "period_end": "", "birth_date": "",
+        "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
         "address_kinds": ["", ""],
         "conduct": "", "langs": {key: "" for key, _ in LANGUAGES},
         "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
         "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
         "transcript": [], "absence": {"range": "", "rows": ["" for _ in ABSENCE_ROWS], "image": ""},
         "certcells": None,   # {欄: [6 格文字]}；None＝學生還沒自己編輯過，依勾選的證照預填
+        "credits": {},       # 12-01：已修習專業核心科目的學分，學生改過的格子 {"列-第幾組": "文字"}；沒改的照系統算的
         "include": {"transcript": True, "cert": True, "contest": True, "absence": True},  # 這一頁要不要放進履歷
     }
 
 
-def latest_row(student):
-    return (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
-            .order_by(LearningProfileOutput.id.desc()).first())
+PRIVATE_KEY = "_private"  # 12-01 使用者：專五也能改，但不送導師；專五存的版本標這個，導師端略過
 
 
-def load(student):
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、S-25、T-07、T-12｜共用程式
+def latest_row(student, for_teacher=False):
+    """最新一筆草稿。for_teacher＝True 時略過專五以後學生自己存的版本（導師看到的仍是專四最後那一份）。"""
+    query = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+             .order_by(LearningProfileOutput.id.desc()))
+    if not for_teacher:
+        return query.first()
+    return next((row for row in query.all() if not (row.content_json or {}).get(PRIVATE_KEY)), None)
+
+
+# 讀寫的資料表：證照成果、學習歷程產出、學習歷程成果、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
+def load(student, for_teacher=False):
     """最新草稿；沒有就是空白。缺的欄位補預設值，舊草稿改版後也不會壞。"""
-    row = latest_row(student)
+    row = latest_row(student, for_teacher)
     base = empty()
     if row:
         for key, value in (row.content_json or {}).items():
             if key in base:
                 base[key] = value
         base["include"] = {**empty()["include"], **(base.get("include") or {})}
+        base["absence"] = _upgrade_absence(base.get("absence"))
     auto_fill_images(student, base)
     return base
+
+
+def _upgrade_absence(absence):
+    """舊草稿的缺曠表只有 8 格（7 種假＋總計），照名稱搬到新的位置；格數不對的補空白。"""
+    absence = dict(absence or {})
+    rows = list(absence.get("rows") or [])
+    if len(rows) == len(OLD_ABSENCE_ROWS) and len(rows) != len(ABSENCE_ROWS):
+        old = dict(zip(OLD_ABSENCE_ROWS, rows))
+        rows = [old.get(label, "") for label in ABSENCE_ROWS]
+    absence["rows"] = (rows + [""] * len(ABSENCE_ROWS))[:len(ABSENCE_ROWS)]
+    absence.setdefault("range", "")
+    absence.setdefault("image", "")
+    return absence
 
 
 def _blank(entries, text_key):
     return all(not entry.get(text_key) and not entry.get("image") for entry in entries)
 
 
+# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
 def auto_images(student):
     """學生「已確認」的證照與競賽，依系統存檔路徑轉成履歷用的圖（11-26 使用者：不用一張一張上傳）。
 
@@ -105,8 +140,50 @@ def auto_images(student):
     return certs[:MAX_GRID], contests[:MAX_GRID]
 
 
+# 讀寫的資料表：原始文件
+# 功能 F-20、S-25、T-12｜共用程式
+def auto_transcripts(student):
+    """學生上傳、已確認的成績單原檔轉成履歷用的圖（12-02 使用者：成績單頁要能依學生上傳的檔案放進來）。
+
+    最多 TRANSCRIPT_MAX 頁：頁數超過時留最新上傳的；PDF 逐頁轉，橫的轉成直的。轉不成圖的略過。
+    """
+    from app.models import SourceDocument
+    from app.services import storage_service
+
+    documents = (SourceDocument.query.filter_by(owner_id=student.id, document_type="transcript", status="confirmed")
+                 .order_by(SourceDocument.id.desc()).all())
+    from app.services.certificate_name_check import waiting_document_ids
+    waiting = waiting_document_ids(student.id)      # 姓名不符、等導師確認的不能自動放進履歷
+    documents = [row for row in documents if row.id not in waiting]
+    groups = []
+    left = TRANSCRIPT_MAX
+    for source in documents:
+        if left <= 0:
+            break
+        path = storage_service.local_path_or_none(source.file_path)
+        if not path:
+            continue
+        pages = []
+        for number in range(left):
+            image = autobiography_images.import_source_once(
+                student.id, f"doc:{source.id}:p{number}:直", path, source.display_name, page=number, portrait=True)
+            if not image:
+                break
+            pages.append(image)
+            if not (source.display_name or "").lower().endswith(".pdf"):
+                break  # 圖片檔只有一張
+        if pages:
+            groups.append(pages)
+            left -= len(pages)
+    return [image for pages in reversed(groups) for image in pages]  # 畫面上照上傳的先後排
+
+
+# 讀寫的資料表：證照成果、學習歷程成果、原始文件、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
 def auto_fill_images(student, draft):
-    """證照圖片、競賽圖片那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
+    """證照圖片、競賽圖片、成績單那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
+    if not draft.get("transcript"):
+        draft["transcript"] = auto_transcripts(student)
     cert_blank = _blank(draft["certimg"], "name")
     contest_blank = _blank(draft["contest"], "caption")
     if not (cert_blank or contest_blank):
@@ -119,14 +196,148 @@ def auto_fill_images(student, draft):
     return draft
 
 
-def saved_choices(student):
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、S-25、T-12｜共用程式
+def saved_choices(student, for_teacher=False):
     """上次儲存的證照、經歷、自傳文字選擇；沒有存過回傳 None。"""
-    row = latest_row(student)
+    row = latest_row(student, for_teacher)
     return (row.content_json or {}).get("choices") if row else None
 
 
 def _text(value):
     return (value or "").strip()[:FIELD_LIMIT]
+
+
+# 12-01 使用者：「實習期間」「出生日期」改成日期欄，但要符合學校原本的日期（民國年）。
+# 畫面用日期選擇器（防亂填），存檔與 Word 轉成學校格式：「中華民國115年2月23日至6月26日」「出生日期： 94 年 3 月 5 日」。
+BIRTH_AGE = (12, 40)  # 出生日期合理範圍：12～40 歲
+MAX_INTERNSHIP_DAYS = 366
+
+
+# 功能 S-25｜共用程式
+def roc(day):
+    return f"{day.year - 1911}年{day.month}月{day.day}日"
+
+
+# 功能 S-25｜共用程式
+def roc_period(start, end):
+    """學校格式的實習期間（不含「中華民國」）；同一年結束日省略年份，和學校範例一樣。"""
+    if start and end:
+        return f"{roc(start)}至{f'{end.month}月{end.day}日' if end.year == start.year else roc(end)}"
+    return roc(start or end) if (start or end) else ""
+
+
+def _iso(value):
+    from datetime import date
+    try:
+        return date.fromisoformat((value or "").strip())
+    except ValueError:
+        return None
+
+
+def birth_iso(draft):
+    """日期欄要的西元日期：新草稿存 birth_date；舊草稿只有民國年月日三格，換算回西元。"""
+    if draft.get("birth_date"):
+        return draft["birth_date"]
+    try:
+        year, month, day = (int(part) for part in draft.get("birth") or [])
+        from datetime import date
+        return date(year + 1911, month, day).isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+# 功能 S-25｜共用程式
+def check_dates(form):
+    """存檔前檢查實習期間與出生日期；不合理丟 ValueError（中文訊息）。舊頁面沒送這些欄位就不檢查。"""
+    from datetime import date
+    from app.services import input_guard
+    start = input_guard.parse(form.get("period_start"), "實習開始日")
+    end = input_guard.parse(form.get("period_end"), "實習結束日")
+    if bool(start) != bool(end):
+        raise ValueError("實習期間的開始和結束日期都要填（或都不填）。")
+    if start and end < start:
+        raise ValueError("實習結束日不能早於開始日。")
+    if start and (end - start).days > MAX_INTERNSHIP_DAYS:
+        raise ValueError("實習期間最長一年，請再確認日期。")
+    text = (form.get("birth_date") or "").strip()
+    if text:
+        birth = _iso(text)
+        if birth is None or birth.isoformat() != text:
+            raise ValueError("出生日期格式不對，請用日期選擇器選。")
+        today = input_guard._today()
+        youngest = today.replace(year=today.year - BIRTH_AGE[0]) if not (today.month == 2 and today.day == 29) else date(today.year - BIRTH_AGE[0], 2, 28)
+        oldest = date(today.year - BIRTH_AGE[1], 1, 1)
+        if not oldest <= birth <= youngest:
+            raise ValueError(f"出生日期不合理（要在 {BIRTH_AGE[0]}～{BIRTH_AGE[1]} 歲之間），請再確認。")
+    check_absence(form)
+    check_credits(form)
+    check_email(form)
+    check_phone(form)
+
+
+EMAIL_MAX = 80
+
+
+# 功能 S-25｜共用程式
+def check_email(form):
+    """12-02 夜間走查（S1-17）：信箱填 `abc` 也能存並印進 Word。規則和備用信箱相同（backup_email）；
+    空白可以（之後再填），超過 80 字或格式不對就擋下，不再默默截斷。"""
+    from app.services import backup_email
+    text = (form.get("email") or "").strip()
+    if not text:
+        return
+    if len(text) > EMAIL_MAX:
+        raise ValueError(f"信箱最多 {EMAIL_MAX} 個字，現在是 {len(text)} 個字。")
+    if not backup_email.is_valid_address(text, EMAIL_MAX):
+        raise ValueError(f"信箱格式不對（現在是「{text[:30]}」），請填像 name@gmail.com 的格式。")
+
+
+ABSENCE_MAX = 9999
+
+
+# 功能 S-25｜共用程式
+def check_credits(form):
+    """12-02 夜間走查：學分格填 -3 也能存。學分只收空白、0～20（最多一位小數），上下學期寫成 3/3。"""
+    import re as _re
+    for key in form:
+        if _re.fullmatch(r"credit_\d{1,2}-[0-2]", key):
+            text = (form.get(key) or "").strip()
+            parts = text.split("/") if text else []
+            if parts and not (len(parts) <= 2 and all(_re.fullmatch(r"\d{1,2}(\.\d)?", part) and float(part) <= 20
+                                                      for part in parts)):
+                raise ValueError(f"學分只能填 0～20 的數字（上下學期可寫成 3/3），現在有一格是「{text[:6]}」。")
+
+
+def check_phone(form):
+    """12-02 防呆：連絡電話只收數字、+、-、括號、#、空白，至少 6 個數字（原本什麼都能打，中文也印到履歷上）。"""
+    import re
+    phone = (form.get("phone") or "").strip()
+    if not phone:
+        return
+    if not re.fullmatch(r"[0-9+\-() #]{6,30}", phone) or sum(ch.isdigit() for ch in phone) < 6:
+        raise ValueError(f"連絡電話只能打數字、+、-、括號和空白（例如 0912-345-678），現在是「{phone[:20]}」。")
+
+
+# 功能 S-25｜共用程式
+def check_absence(form):
+    """12-02 夜間防呆測試：缺曠時數後端照收 -5、「很多」、1.5，總計 100 但各項只有 5 也能存。
+    每格只收空白或 0～9999 的整數；總計有填時，不能小於任一項，也不能大於各項加起來。"""
+    values = {}
+    for i, label in enumerate(ABSENCE_ROWS):
+        text = (form.get(f"abs_{i}") or "").strip().removesuffix("節").strip()   # 畫面離開欄位時會補上「節」
+        if not text:
+            continue
+        if not (text.isascii() and text.isdigit()) or int(text) > ABSENCE_MAX:  # 上標、全形數字也擋（12-02）
+            raise ValueError(f"缺曠「{label}」只能填 0～{ABSENCE_MAX} 的整數（節數），現在是「{text[:10]}」。")
+        values[label] = int(text)
+    total = values.pop("總計", None)
+    if total is None or not values:
+        return
+    if total < max(values.values()):
+        raise ValueError(f"缺曠總計 {total} 比其中一項還少，請再確認。")
+    if total > sum(values.values()):
+        raise ValueError(f"缺曠總計 {total} 比各項加起來的 {sum(values.values())} 還多，請再確認。")
 
 
 def _image(student, ref):
@@ -144,12 +355,24 @@ def _count(form, name, default, low=0, high=None):
     return max(low, min(value, high or MAX_GRID))
 
 
+# 功能 S-25｜共用程式
 def parse(form, student):
     """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
     draft = empty()
-    draft["period"] = _text(form.get("period"))
+    if "period_start" in form or "period_end" in form:
+        start, end = _iso(form.get("period_start")), _iso(form.get("period_end"))
+        draft["period_start"] = start.isoformat() if start else ""
+        draft["period_end"] = end.isoformat() if end else ""
+        draft["period"] = roc_period(start, end)
+    else:  # 舊頁面：自由文字
+        draft["period"] = _text(form.get("period"))
     draft["email"] = _text(form.get("email"))[:80]
-    draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
+    if "birth_date" in form:
+        birth = _iso(form.get("birth_date"))
+        draft["birth_date"] = birth.isoformat() if birth else ""
+        draft["birth"] = [str(birth.year - 1911), str(birth.month), str(birth.day)] if birth else ["", "", ""]
+    else:  # 舊頁面：民國年月日三格
+        draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
     draft["gender"] = form.get("gender") if form.get("gender") in ("男", "女") else ""
     draft["phone"] = _text(form.get("phone"))
     draft["address"] = [_text(form.get(f"addr_{i}")) for i in range(3)]
@@ -170,6 +393,14 @@ def parse(form, student):
     if "certcells_present" in form:
         rows = _count(form, "certrows", CERT_ROWS, low=1, high=MAX_CERT_ROWS)
         draft["certcells"] = {key: [_text(form.get(f"cert_{key}_{n}")) for n in range(rows)] for key in CERT_COLUMNS}
+    # 12-01 使用者：學分格要可以修改。只存和系統算的不一樣的格子，成績之後更新時沒改過的格子仍會跟著變
+    draft["credits"] = {}
+    for key in form:
+        if key.startswith("credit_") and re.fullmatch(r"credit_\d{1,2}-[0-2]", key):
+            cell = key[len("credit_"):]
+            value = _text(form.get(key))[:6]
+            if value != _text(form.get(f"credit_default_{cell}")):
+                draft["credits"][cell] = value
     if "inc_present" in form:
         draft["include"] = {key: bool(form.get(f"inc_{key}")) for key in draft["include"]}
     draft["absence"] = {
@@ -180,15 +411,21 @@ def parse(form, student):
     return draft
 
 
-def save(student, draft, choices=None):
-    """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。"""
+# 讀寫的資料表：學習歷程產出
+# 功能 S-25、S-26｜共用程式
+def save(student, draft, choices=None, private=False):
+    """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。
+    private＝True（專五以後）：只有學生自己看得到，不送導師。"""
     content = dict(draft)
+    if private:
+        content[PRIVATE_KEY] = True
     if choices is not None:
         content["choices"] = {
             "credentials": [{"id": c["id"], "column": c["column"]} for c in choices["credentials"]],
             "experiences": [{"id": e["id"], "section": e["section"]} for e in choices["experiences"]],
             "texts": choices["texts"],
             "bio_mode": choices.get("bio_mode", "guided"),
+            "extras": choices.get("extras", []),   # 12-01：學生自己加的段落
         }
     row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE, content_json=content, source_snapshot_json={})
     db.session.add(row)
@@ -198,6 +435,8 @@ def save(student, draft, choices=None):
 FAMILY_SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
 
 
+# 讀寫的資料表：學生基本資料、系統設定、使用者帳號
+# 功能 C-06、S-26｜共用程式
 def family_paragraph(student, raw):
     """小助手把學生說的家庭生活整理成履歷用的一段。只用學生說的內容，不編；AI 不能用時原文整理後放進去。
     回傳 (文字, 說明)。外送前遮蔽自由文字並排除缺曠資料。"""
@@ -209,6 +448,9 @@ def family_paragraph(student, raw):
         raise ValueError("請先說說你的家庭生活。")
     safe_text = outbound_payload(raw, (*known_values_for(student), *known_identities()))[:1200]
     raw = raw[:1200]
+    from app.services import assistant_guard
+    if not assistant_guard.writing_is_safe(raw):
+        return raw, assistant_guard.WRITING_MESSAGE
     prompt = ("你是資管科的自傳小助手。請把學生說的家庭生活整理成一段自傳文字（第一人稱、約 100 到 200 字、語氣自然誠懇）。"
               "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + safe_text)
     try:
@@ -230,6 +472,7 @@ def has_content(draft):
                 draft["absence"]["range"], any(draft["absence"]["rows"]), draft["absence"]["image"]])
 
 
+# 功能 S-25｜共用程式
 def address_text(draft):
     city, district, rest = draft["address"]
     kinds = draft.get("address_kinds", ["", ""])
@@ -399,6 +642,39 @@ def _page_break(document):
     return paragraph._p
 
 
+def _fill_absence_table(table, values, cells):
+    """12-02：學校格式的表格只有 7 種假＋總計，依「名稱」填（原本照順序填，改成全部假別後會錯位）。
+    格式裡沒有的假別（心理假、產假、婚假、疫苗假）有時數才在「總計」上面插一列。"""
+    from copy import deepcopy
+
+    def label_of(row):
+        row_cells = cells(row)
+        return row_cells[0].text.strip() if row_cells else ""
+
+    def put(row, value):
+        row_cells = cells(row)
+        if len(row_cells) > 1 and value:
+            row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
+
+    rows = list(table.rows)[1:]
+    by_label = {label_of(row): row for row in rows}
+    total_row = by_label.get("總計")
+    for label, value in values.items():
+        if label in by_label:
+            put(by_label[label], value)
+        elif value and total_row is not None and rows:
+            new = deepcopy(rows[0]._tr)
+            total_row._tr.addprevious(new)
+            from docx.table import _Row
+            added = _Row(new, table)
+            for cell in cells(added):
+                for paragraph in cell.paragraphs:
+                    for run in list(paragraph.runs):
+                        run._r.getparent().remove(run._r)
+            cells(added)[0].paragraphs[0].add_run(label)
+            put(added, value)
+
+
 def _place_absence_screenshot(document, student, ref):
     """缺曠記錄：學校空白檔在「查詢區間」下面放了一張別人的範例截圖。學生貼了自己的就換掉它（放在同一個位置、同樣寬度）；
     沒貼就把範例拿掉，免得履歷上出現不是自己的缺曠資料。"""
@@ -449,6 +725,7 @@ def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
     return _picture(cell, student, ref, round(width_cm, 2))
 
 
+# 功能 S-25｜共用程式
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
     include = draft.get("include") or {}
@@ -465,6 +742,12 @@ def build_docx(student, options, choices, draft):
     document = Document(resume.build_docx(options, choices))
     sheet = document.tables[0]
     cells = resume._unique_cells
+    for cell_key, value in (draft.get("credits") or {}).items():  # 12-01：學生改過的學分格
+        row, pair = (int(part) for part in cell_key.split("-"))
+        if row < len(sheet.rows):
+            target = cells(sheet.rows[row])
+            if 2 * pair + 1 < len(target):
+                _set_text(target[2 * pair + 1].paragraphs[0], value)
     transcript_table = document.tables[2]._tbl
     cert_table_element = document.tables[3]._tbl
     cert_heading = next((p._p for p in document.paragraphs if p.text.strip() == "證照"), None)
@@ -473,7 +756,8 @@ def build_docx(student, options, choices, draft):
 
     period = resume._find_paragraph(document.paragraphs, "實習期間")
     if period is not None and draft["period"]:
-        _set_text(period, f"實習期間：{draft['period']}")
+        text = draft["period"]
+        _set_text(period, f"實習期間：{'' if text.startswith('中華民國') else '中華民國'}{text}")  # 學校格式
     first = cells(sheet.rows[0])
     year, month, day = draft["birth"]
     if any((year, month, day)):
@@ -529,12 +813,7 @@ def build_docx(student, options, choices, draft):
         for paragraph in document.paragraphs:
             if "查詢區間" in paragraph.text:
                 _set_text(paragraph, f"（查詢區間：{draft['absence']['range']}）")
-    table = document.tables[4]
-    for index, value in enumerate(draft["absence"]["rows"]):
-        if value and index + 1 < len(table.rows):
-            row_cells = cells(table.rows[index + 1])
-            if len(row_cells) > 1:
-                row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
+    _fill_absence_table(document.tables[4], dict(zip(ABSENCE_ROWS, draft["absence"]["rows"])), cells)
     _place_absence_screenshot(document, student, draft["absence"]["image"])
 
     entries = [{"image": c["image"], "text": c["caption"]} for c in draft["contest"] if c["image"] or c["caption"]] \

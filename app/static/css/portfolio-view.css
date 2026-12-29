@@ -175,6 +175,32 @@
   margin-top: 7mm;
 }
 
+/* 12-17 照簡章排的目錄：簡章項目一行，底下縮排放章節 */
+[data-page="student-portfolio-view"] .pv-toc__group {
+  font-weight: 700;
+}
+
+[data-page="student-portfolio-view"] .pv-toc__group small {
+  margin-left: 2mm;
+  font-size: 9pt;
+  font-weight: 400;
+}
+
+[data-page="student-portfolio-view"] .pv-toc__list .pv-toc__group ~ li:not(.pv-toc__group, .pv-toc__loose) {
+  margin-top: 3mm;
+  padding-left: 8mm;
+}
+
+[data-page="student-portfolio-view"] .pv-group-head {
+  margin: 0 0 4mm;
+  font-size: 14pt;
+  font-weight: 700;
+}
+
+[data-page="student-portfolio-view"] .pv-toc__note + .pv-toc__note {
+  margin-top: 2mm;
+}
+
 [data-page="student-portfolio-view"] .pv-toc__link {
   display: flex;
   align-items: baseline;
@@ -715,6 +741,7 @@
   [data-page="student-portfolio-view"] .pv-cover__details { font-size: 2.6cqw; }
   [data-page="student-portfolio-view"] .pv-toc__list li + li { margin-top: 3.33cqw; }
   [data-page="student-portfolio-view"] .pv-toc__chapter small,
+  [data-page="student-portfolio-view"] .pv-toc__group small,
   [data-page="student-portfolio-view"] .pv-toc__note,
   [data-page="student-portfolio-view"] .pv-outcomes li small,
   [data-page="student-portfolio-view"] .pv-resume__main small { font-size: 1.8cqw; }
@@ -888,6 +915,17 @@ html[data-theme="dark"] [data-page="student-portfolio-view"] .pv-paper :is(h1, h
 body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-assistant], .assistant-launcher) { display: none !important; }
 .pv-shell--embedded .pv-reader:not([hidden]) { top: 0; scroll-margin-top: 0; }
 
+/* 12-03 使用者：備審預覽頁往下捲時，頂端列（52px）加「上一步｜目錄｜下一步」（57px）兩排一起固定，
+   手機上佔掉快四分之一個畫面。改成頂端列跟著頁面捲走、只留下面這一排固定；捲回最上面頂端列就在。
+   只改這一頁，不動全站共用的 --top-h（12-02 改它會把左側選單標題列壓扁）。要改回兩排都固定：把這一段整個刪掉。 */
+@media screen {
+  body[data-page="student-portfolio-view"]:not(:has(.pv-shell--embedded)) .topbar { position: relative; top: auto; }
+  body[data-page="student-portfolio-view"]:not(:has(.pv-shell--embedded)) .v3-edge--top { display: none; }
+  body[data-page="student-portfolio-view"] .pv-shell:not(.pv-shell--embedded) .pv-reader:not([hidden]) { top: .5rem; scroll-margin-top: .5rem; }
+}
+
+/* 12-01 補回走查 D3：深色模式下紙面上的白底按鈕要有自己的字色，不吃深色主題的變數（11-30 整合時被拿掉） */
+html[data-theme="dark"] .pv-paper .pv-inline-tools .button--line { color: #1c2230; background: #ffffff; border: 1px solid #1c2230; }
 .pv-inline-tools:not([hidden]) { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .5rem; }
 .pv-inline-text {
   display: block; box-sizing: border-box; width: 100%; min-height: 4rem;
@@ -930,6 +968,8 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 /* 2026-11-26 報告前檢查：還沒放照片時 <img> 帶 hidden，但被別的 display 規則蓋過，畫出破圖小圖示 */
 .pv-resume-sheet__photo img[hidden] { display: none; }
 .pv-inline-photo input { max-width: 100%; }
+.pv-inline-photo--file { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--line, #cfc6b8); border-radius: 10px; background: var(--card, #fff); cursor: pointer; }
+.pv-inline-photo--file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media print { .pv-inline-photo { display: none !important; } }
 
 /* 證照證明章的證照圖片：兩欄格、圖下寫名稱，和 Word 匯出一樣（測試報告 T01） */
@@ -1180,6 +1220,35 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
     grid-template-columns: 1fr;
   }
   .pv-pages[data-package-layout="linen"] :is(.pv-toc__list, .pv-plan__paragraphs) { width: 100%; }
+}
+
+/* 12-17 照簡章分組的目錄：每個版型都用單欄，項目才不會被拆到不同欄；顏色仍跟版型 */
+.pv-pages[data-package-layout] .pv-toc__list.pv-toc__list--grouped {
+  display: block;
+  width: auto;
+}
+.pv-pages[data-package-layout][data-package-layout] .pv-toc__list.pv-toc__list--grouped li {
+  width: auto;
+  min-height: 0;
+  margin-block: 1.5mm 0;
+  padding: .5mm 0 .5mm 8mm;
+  border: 0;
+  background: none;
+}
+.pv-pages[data-package-layout][data-package-layout] .pv-toc__list.pv-toc__list--grouped li:is(.pv-toc__group, .pv-toc__loose) {
+  margin-block-start: 5mm;
+  padding-inline-start: 0;
+}
+.pv-pages[data-package-layout][data-package-layout] .pv-toc__list.pv-toc__list--grouped .pv-toc__group { color: var(--package-accent, inherit); }
+.pv-pages[data-package-layout] .pv-toc__list--grouped .pv-toc__link { display: flex; }
+.pv-pages[data-package-layout] .pv-toc__list--grouped .pv-toc__number { display: inline; font-size: inherit; text-align: start; }
+.pv-pages[data-package-layout] .pv-toc__list--grouped .pv-toc__chapter { display: block; }
+/* 手機上紙張縮小，分組目錄有十幾行：間距跟著紙寬縮，才不會把目錄頁拉成兩頁長 */
+@media screen and (max-width: 767px) {
+  .pv-pages[data-package-layout][data-package-layout] .pv-toc__list.pv-toc__list--grouped li { margin-block: 0; padding: 0 0 0 4cqw; }
+  .pv-pages[data-package-layout][data-package-layout] .pv-toc__list.pv-toc__list--grouped li:is(.pv-toc__group, .pv-toc__loose) { margin-block-start: 2cqw; padding: 0; }
+  html body[data-page="student-portfolio-view"] .pv-toc__list--grouped .pv-toc__link { align-items: center; min-height: 26px; }
+  html body[data-page="student-portfolio-view"] .pv-toc__list--grouped .pv-toc__link::after { inset: 0; }
 }
 
 /* 備審每一章都能補寫內容，收起工具後仍可看見文字和照片。 */
@@ -1453,7 +1522,11 @@ body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
   color: var(--ink);
   text-decoration: none;
 }
-.teacher-portfolio-outline a small { color: var(--muted); white-space: nowrap; }
+.teacher-portfolio-outline a { align-items: baseline; }
+.teacher-portfolio-outline a span { min-width: 0; }
+.teacher-portfolio-outline a small { color: var(--muted); white-space: nowrap; font-size: .8rem; }
+/* 目錄頁：虛線後面要有頁碼（2026-12-27 補回；之前只剩虛線） */
+.pv-toc__page { flex: 0 0 auto; min-width: 1.6em; text-align: end; }
 .teacher-portfolio-outline a:hover,
 .teacher-portfolio-outline a[aria-current="location"] { background: var(--accent-soft); }
 .teacher-portfolio-outline a[aria-current="location"] { box-shadow: inset 3px 0 var(--accent); }
@@ -1467,6 +1540,15 @@ body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
     grid-template-rows: auto auto minmax(0, 1fr);
   }
   .teacher-portfolio-outline { height: auto; max-height: 11rem; }
+  /* 12-01 走查 X11：手機上目錄 176px、備審 415px 各自在小框裡捲（頁中頁）→ 整份跟著整頁捲；目錄預設收起（JS），
+     展開時全部列出不再另外捲；「回自傳審閱」不要擠成三行 */
+  .teacher-portfolio-layout { height: auto; overflow: visible; }
+  .teacher-portfolio-paper { height: auto; overflow: visible; }
+  .teacher-portfolio-outline { max-height: none; overflow: visible; }
+  .teacher-portfolio-outline summary { min-height: 44px; display: flex; align-items: center; }
+  .teacher-portfolio-bar { flex-wrap: wrap; }
+  .teacher-portfolio-bar .button { white-space: nowrap; min-height: 44px; }
+  .teacher-portfolio-paper [id] { scroll-margin-top: 5.5rem; }  /* 跳過去時不要被上方頂端列蓋住標題 */
 }
 @media print {
   .teacher-portfolio-layout, .teacher-portfolio-paper { display: block; height: auto; overflow: visible; }

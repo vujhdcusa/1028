@@ -31,7 +31,7 @@ def app(tmp_path):
         db.session.add_all([
             StudentProfile(user_id=people["late"].id, student_no="110534992", class_name=None,
                            admission_year=year - 5, deferred_graduation=True),
-            StudentProfile(user_id=people["normal"].id, student_no="N1", class_name="五資五忠", admission_year=year - 4),
+            StudentProfile(user_id=people["normal"].id, student_no="111534888", class_name="五資五忠", admission_year=year - 4),
             ClassAdvisor(teacher_id=people["t1"].id, class_name="五資五忠", school_year=year),
         ])
         program = AdmissionProgram(program_code="D1", admission_year=115, school_name="測試大學",
@@ -90,10 +90,13 @@ def test_normal_student_still_goes_to_class_teacher(app):
 def test_deferred_shown_in_chief_list_and_filter(app):
     app_, ids = app
     client = login(app_, "chief")
+    # 12-01 使用者決定：沒指定班級的全年級名單不列延畢生；班級下拉的「延畢生」與搜尋仍找得到
     html = client.get("/staff/students").get_data(as_text=True)
-    assert "data-deferred" in html and "延畢生（不掛班）" in html
+    assert "110534992" not in html and "延畢生（不掛班）" in html
     filtered = client.get("/staff/students?class_name=延畢").get_data(as_text=True)
-    assert "110534992" in filtered and "N1" not in filtered
+    assert "110534992" in filtered and "data-deferred" in filtered and "111534888" not in filtered
+    searched = client.get("/staff/students?q=110534992").get_data(as_text=True)
+    assert "110534992" in searched
 
 
 def test_chief_confirms_for_deferred_student(app):

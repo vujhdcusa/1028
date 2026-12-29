@@ -34,6 +34,10 @@ EXPERIENCE_WORDS = (
 # 講童年、一向如此的說法：學校資料不可能佐證，只有學生自己的回答寫過才算有依據。
 # 只看含這些詞的那個子句，同一句後面提到真的競賽名稱也不能替它擔保。
 ORIGIN_WORDS = ("從小", "小時候", "自幼", "一直以來")
+# 12-24 回報：AI 自己加的體會與心情（學會快速判斷問題、沒有放棄…）也只有學生自己寫過才算有依據
+FEELING_WORDS = ("學會", "沒有放棄", "不放棄", "重新檢視", "體會到", "意識到", "讓我明白")
+# 「系學會」是社團名稱，「同學會」「大學會計」「中學會考」是剛好連在一起，都不是「學會了」
+CLUB_WORD = re.compile(r"[系科社協同大中小]學會|學會(?=[計考])")
 SENTENCE_END = re.compile(r"(?<=[。！？])")
 CLAUSE_SPLIT = re.compile(r"[，,；;]")
 NOT_WORD = re.compile(r"[^0-9A-Za-z一-鿿]")
@@ -68,6 +72,24 @@ def _origin_unsupported(sentence, answer_sources):
     return False
 
 
+def _mostly_said(text, sources):
+    """換句話說也算：兩個字兩個字比，四成以上在同一份回答裡出現過。"""
+    pairs = [text[i:i + 2] for i in range(len(text) - 1)]
+    return bool(pairs) and any(sum(pair in source for pair in pairs) >= len(pairs) * .4 for source in sources)
+
+
+def _feeling_unsupported(sentence, sources):
+    """體會類的說法：那幾個字連同後面的內容，要在學生的資料或回答裡找得到。"""
+    for clause in CLAUSE_SPLIT.split(CLUB_WORD.sub("社團", re.sub(r"【請補[^】]*】", "", sentence))):
+        for word in FEELING_WORDS:
+            start = clause.find(word)
+            if start >= 0 and not (_has_support(_normalize(clause[start:]), sources, [])
+                                   or _mostly_said(_normalize(clause[start + len(word):]), sources)):
+                return True
+    return False
+
+
+# 功能 S-66、S-67｜共用程式
 def unsupported_sentences(text, facts, answers):
     """回傳在講具體經驗、卻對不到任何資料或學生回答的句子原文。寧可少抓。"""
     answer_sources = [_normalize(answer) for answer in answers.values() if answer]
@@ -76,7 +98,12 @@ def unsupported_sentences(text, facts, answers):
     result = []
     for sentence in SENTENCE_END.split(text or ""):
         sentence = sentence.strip()
-        if not sentence or "請補" in sentence or not any(word in sentence for word in EXPERIENCE_WORDS):
+        if not sentence:
+            continue
+        if _feeling_unsupported(sentence, sources):
+            result.append(sentence)
+            continue
+        if "請補" in sentence or not any(word in sentence for word in EXPERIENCE_WORDS):
             continue
         if _origin_unsupported(sentence, answer_sources) or not _has_support(sentence, sources, keywords):
             result.append(sentence)
@@ -89,6 +116,7 @@ def _short_title(text):
 
 
 # 按段落整理疑點及可比對資料，供學生回查素材。
+# 功能 S-66、S-67｜共用程式
 def review_paragraphs(paragraphs, facts, answers):
     """回傳與 paragraphs 同順序的規則式審查結果，不呼叫 AI。"""
     fact_by_id = {fact["id"]: fact for fact in facts}

@@ -1,3 +1,12 @@
+{# 功能 S-22 畢業門檻｜畫面
+   誰會看到：學生
+   網址：/student/graduation-check
+   程式在：app/routes/student.py 的 graduation_check()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "student-graduation-check" %}
@@ -29,7 +38,8 @@
 {% block content %}
 {# 畢業門檻工作台（2026-11-16；11-29 頂端改成積木牆）：頂端六塊積木（三張證照、必修、選修、總學分）＋ 點積木看細項 ＋ 右側下一步與學期預警。
    數字全部沿用 graduation_check_service；graduation_board 只負責整理成工作台要的清單。 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/graduation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/graduation.css', v='1224') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
 <section class="work-shell g2grad gdash" data-grad-dashboard>
   <header class="work-heading g2-head" data-no-tip>
     {# 11-29 逐頁檢查：新版版面大標跟側欄一致（「畢業門檻」），上方小字換成麵包屑；舊版照舊 #}
@@ -41,12 +51,22 @@
       <details class="g2-help" data-graduation-help>
         <summary class="info-tip__btn"><span aria-hidden="true">?</span><span class="visually-hidden">畢業門檻工作台說明</span></summary>
         <div class="info-tip__body">
+          {# 12-01 減字：原本散在頁面各處的小字說明收進這個「?」 #}
+          <p>數字是目前已確認資料的累計；還沒確認的檔案不算。</p>
+          <p>選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
+          <p>「還沒修過的必修」依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
+          <p>學期預警一格是一個學期。點有斜線的格子，看哪一科還沒補及格。</p>
+          <p>留言時導師會收到通知；按「問導師」「請科辦確認」會先幫你填好內容，可以再改。</p>
           <p class="g2-lead">依已確認的成績與證照，整理證照與學分還差多少、下一步可以做什麼。只供提醒，不代表畢業資格。</p>
           <p class="g2-registrar" data-registrar-note>正式畢業資格審查由<strong>教務處</strong>負責。專四下及專五上請對照已通過的科目，如實填寫學校的自評表。</p>
         </div>
       </details>
     </div>
   </header>
+  {# 12-02 使用者：整頁約 3.5 個畫面高，頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js） #}
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#gd-top-heading">積木</a><a href="#gchart-title">進度</a><a href="#assess-heading">細項</a><a href="#gd-steps-heading">下一步</a><a href="#warning-heading">各學期預警</a><a href="#inquiry-heading">更正或諮詢</a><a href="#graduation-sources">校方標準</a>
+  </nav>
 
 
   {% set state_words = {"met": "達到", "gap": "有缺口", "progress": "修課中", "insufficient_data": "有資料待確認",
@@ -67,7 +87,7 @@
   {% set wall_total = cert.needed + 3 %}
   <section data-feature-id="student-graduation-progress" class="gd-top gb-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="一塊積木是一個畢業門檻。點一塊，看哪些課過了、哪些還沒。" data-tour-order="2">
     <header class="gb-top__head">
-      <h2 id="gd-top-heading" class="gb-top__title">疊滿 {{ wall_total }} 塊積木，就達到畢業門檻</h2>
+      <h2 id="gd-top-heading" data-jump-target class="gb-top__title">疊滿 {{ wall_total }} 塊積木，就達到畢業門檻</h2>
       <p class="gd-sum__line gd-sum__line--{{ overall }}" role="status" data-grad-overall="{{ overall }}">{{ label }}</p>
       <p class="gb-top__count">已疊上 <b data-count="{{ wall.done }}">{{ wall.done }}</b>／{{ wall_total }} 塊 · <span class="gd-sum__stage">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span></p>
     </header>
@@ -123,13 +143,14 @@
       {% else %}<p class="g2-small">專四、專五上才有教務處的畢業檢核，到時這裡會倒數。</p>{% endif %}
       {% if board.steps %}<a class="gd-clock__todo" href="#gd-steps-heading">下一步還有 <b>{{ board.steps|length }}</b> 件 →</a>{% else %}<p class="gd-clock__todo">目前沒有要補的事</p>{% endif %}
     </div>
-    <p class="g2-small">數字是目前已確認資料的累計；還沒確認的檔案不算。</p>
   </section>
+
+  {% include "partials/graduation_chart.html" %}
 
   <div class="gd-grid">
     {# ---- 左：點積木打開的細項（沒有 JavaScript 時全部列出；還要處理的排前面） ---- #}
     <div class="gd-blocks" aria-label="各項目判斷結果">
-      <h2 id="assess-heading" class="gd-h">積木細項</h2>
+      <h2 id="assess-heading" data-jump-target class="gd-h">積木細項</h2>
       <p class="g2-small gb-hint" data-gb-hint hidden>點上面一塊積木，這裡就換成那一塊的細項。</p>
       {% for pass in ("todo", "met") %}
       {% for m in board.meters if (items[m.item].result == "met") == (pass == "met") %}
@@ -153,7 +174,7 @@
           {% if data.detail and data.result not in ("met", "gap", "progress") %}<p>{{ data.detail }}</p>{% endif %}
 
           {% if item == "certificates" %}
-            <p class="g2-small">至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 1 張。</p>
+            <p class="g2-small">至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 {{ cert.input_limit }} 張。</p>
             <ul class="g2-slots">
               {% for name in cert.counted %}
               <li class="g2-slot" data-slot="{{ loop.index0 }}" style="--d: {{ loop.index0 * 0.1 }}s"><small>證照 {{ loop.index }}</small><b>{{ name }}</b><small aria-hidden="true">✓</small></li>
@@ -184,11 +205,9 @@
                 {% if data.failed_required %}<p>不及格的必修：{{ data.failed_required|join("、") }}</p>{% endif %}
                 <details class="gd-list gb-list gb-list--todo" data-gd-list="not-taken">
                   <summary><span class="gb-dot gb-dot--todo" aria-hidden="true">○</span>還沒修過的必修 <b>{{ lists.not_taken|length }}</b> 門</summary>
-                  <p class="g2-small">依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
                   <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><label class="gd-course__row gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span><small class="gd-course__meta">{{ c.category }}</small></span><span class="gd-course__state">還沒修</span></label></li>{% endfor %}</ul>
                 </details>
               {% elif item == "elective_credits" %}
-                <p class="g2-small">選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
               {% endif %}
             </div>
             {% if item == "total_credits" and m.short and stage.remaining_terms %}
@@ -206,6 +225,9 @@
             <p>{{ credits.reason }}</p>
             <p class="g2-small">必修、選修每一屆不同；這一屆的科目表還沒核對完成前，系統不自己猜，請導師或科辦幫你確認。</p>
           {% endif %}
+
+          {# 12-28：照修業科目表看進度，只在必修這一塊多一句話（graduation_check_service.schedule_progress） #}
+          {% if item == "required_credits" and schedule %}<p class="gd-pace" data-schedule="{{ schedule.status }}">{{ schedule.text }}</p>{% endif %}
 
           {% if item == "total_credits" and credits.earned is not none %}
           <details class="g2-tbl"><summary>看表格</summary>
@@ -253,7 +275,7 @@
     {# ---- 右：下一步、各學期預警 ---- #}
     <aside class="gd-side">
       <section class="g2-panel gd-steps" aria-labelledby="gd-steps-heading" data-gd-steps data-tour="依建議完成下一步，補齊缺少的資料。" data-tour-order="3">
-        <h2 id="gd-steps-heading">下一步</h2>
+        <h2 id="gd-steps-heading" data-jump-target>下一步</h2>
         {% if board.steps %}
         <ol>
           {% for s in board.steps %}
@@ -267,14 +289,13 @@
 
       {# ---- 各學期預警：十格學期條（舊→新），點格子看細節 ---- #}
       <section class="g2-panel" aria-labelledby="warning-heading" data-semester-warning>
-        <h2 id="warning-heading">各學期預警</h2>
+        <h2 id="warning-heading" data-jump-target>各學期預警</h2>
         <p class="g2-small">{{ warning_note }}</p>
         {% if warnings.reason %}<p>{{ warnings.reason }}</p>{% endif %}
         {% set ended = warnings.terms|reverse|list %}
         {% set future_n = [10 - ended|length, 0]|max %}
         {% set flagged = warnings.terms|rejectattr("level", "equalto", "ok")|list %}
         {% if stage.grade %}
-        <p class="g2-small">一格是一個學期。點有斜線的格子，看哪一科還沒補及格。</p>
         <div class="g2-terms" data-term-strip>
           {% for term in ended %}
           {% set cls = "recovered" if (term.level == "ok" and term.recovered) else ("ok" if term.level == "ok" else ("nodata" if term.level == "no_data" else "warn " ~ term.level)) %}
@@ -307,8 +328,8 @@
 
   {# ---- 更正或諮詢（照原本送出到後端） ---- #}
   <section class="g2-panel" id="gd-ask" aria-labelledby="inquiry-heading">
-    <h2 id="inquiry-heading">更正或諮詢</h2>
-    <p class="g2-small">資料有誤或想問導師，可在此留言；導師會收到通知。按上面的「問導師」「請科辦確認」會先幫你填好內容，可以再改。</p>
+    <h2 id="inquiry-heading" data-jump-target>更正或諮詢</h2>
+    <p class="g2-small">資料有誤或想問導師，可在此留言。</p>
     <form class="g2-ask" method="post" action="{{ url_for('graduation.create_inquiry') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="g2-field"><span>內容</span><textarea name="note" rows="3" maxlength="1000" required placeholder="例如：專一下的統計學我已經重修及格了，成績單還沒更新。"></textarea></label>
@@ -318,7 +339,7 @@
 
   {# R11（走查 B 批）：校方標準與查詢入口移到最下面，學生自己的缺口先看 #}
   <section class="sheet g2-evidence mb-1" aria-labelledby="graduation-sources" data-tour="查看校方標準與成績、證照的入口。" data-tour-order="4">
-    <h2 id="graduation-sources">校方標準與查詢入口</h2>
+    <h2 id="graduation-sources" data-jump-target>校方標準與查詢入口</h2>
     <div class="g2-evidence__grid">
       <section>
         <h3>畢業學分{% if admission_year %} · {{ admission_year }} 學年度入學{% endif %}</h3>
@@ -344,9 +365,9 @@
       </section>
       <section>
         <h3>專業證照</h3>
-        <p>109 學年度起入學的日間部五專生須取得至少 {{ check.CERTIFICATE_MINIMUM }} 張符合要點的專業證照，中英文輸入合計最多 {{ check.INPUT_CERTIFICATE_LIMIT }} 張。</p>
+        <p>依你的入學年度，須取得至少 {{ cert.needed }} 張符合要點的專業證照，中英文輸入合計最多 {{ cert.input_limit }} 張。</p>
         <ul>
-          <li><a href="{{ graduation_policy_source }}" target="_blank" rel="noopener noreferrer">資管科畢業門檻實施要點與補救方式（113 年修訂）↗</a></li>
+          <li><a href="{{ graduation_policy_source() }}" target="_blank" rel="noopener noreferrer">資管科畢業門檻實施要點與補救方式（113 年修訂）↗</a></li>
           <li><a href="{{ url_for('student.learning_profile_credentials') }}">看我的證照 →</a></li>
         </ul>
       </section>
@@ -376,4 +397,5 @@
   <p class="g2-small">{{ result.note }}</p>
 </section>
 <script src="{{ url_for('static', filename='js/student-v2/graduation.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
 {% endblock %}

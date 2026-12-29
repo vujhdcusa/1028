@@ -7,6 +7,8 @@ docs/05_交接與專案管理/B17-B20_插大與統測四技_官方資料查證_2
 
 from datetime import date
 
+from app.services import upkeep_values
+
 CHECKED_ON = "2026-11-13"
 
 LAW_URL = "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=H0030032"
@@ -15,19 +17,23 @@ TCTE_SELECT_URL = "https://www.tcte.edu.tw/index.php?mod=TVETest%2FSelfSelectSub
 TCTE_RANGE_URL = "https://www.tcte.edu.tw/doc/116Range_4y/"
 TCTE_SCHEDULE_URL = "https://tcvs.tc.edu.tw/p/406-1084-620610,r2327.php"
 
-# 116 學年度統測（重要日程表；簡章正式下載後要再對一次）
-TCTE_116_APPLY_START = date(2026, 12, 9)
-TCTE_116_APPLY_END = date(2026, 12, 21)
-TCTE_116_EXAM = date(2027, 4, 24)
+# 統測日期由管理員在「規則與年度資料」頁維護，預設值與出處在 upkeep_values.DATES。
+# 五專生考的是「二技」統測（two）；「四技二專」統測（four）只用在「統測進四技」那條路。
+TWO_YEAR_URL = "/student/tcte-2y"
 
 STATUS_BY_GRADE = {1: "y1to3", 2: "y1to3", 3: "y1to3", 4: "y4", 5: "y5"}
 
 
+# 依年級決定升學路徑的預設狀態
+# 功能 S-46｜共用程式
 def default_status(grade):
     return STATUS_BY_GRADE.get(grade, "y1to3")
 
 
+# 整理升學路徑（二技、轉學）的說明與連結
+# 功能 S-46｜共用程式
 def build_pathways(target_url_twotech, target_url_transfer):
+    four = upkeep_values.exam_dates("four")
     return [
         {
             "key": "twotech",
@@ -72,9 +78,9 @@ def build_pathways(target_url_twotech, target_url_transfer):
                 ("116 起", "自主選考：單群類至少選考 2 科，其中至少 1 科是專業科目。"),
             ],
             "dates": [
-                ("116 統測報名開始", TCTE_116_APPLY_START),
-                ("116 統測報名截止", TCTE_116_APPLY_END),
-                ("116 統測考試", TCTE_116_EXAM),
+                (f"{four['year']} 統測報名開始", four["start"]),
+                (f"{four['year']} 統測報名截止", four["end"]),
+                (f"{four['year']} 統測考試", four["exam"]),
             ],
             "warning": "在學中讀完三年不能直接去考：要先休學或退學滿一年才有報考資格。休學、退學會影響五專學籍，決定前請先和導師、家人討論。",
             "sources": [
@@ -90,16 +96,19 @@ def build_pathways(target_url_twotech, target_url_transfer):
     ]
 
 
+# 功能 S-45｜共用程式
 def tcte_notice(today=None):
     """目標校系頁上方的統測提醒（11-27 使用者：我們是技職體系，要告知統測考試時間；二技也要考統測）。"""
     today = today or date.today()
-    if today > TCTE_116_EXAM:
+    two = upkeep_values.exam_dates("two")
+    start, end, exam = two["start"], two["end"], two["exam"]
+    if today > exam:
         return None
-    if today < TCTE_116_APPLY_START:
-        phase = f"報名還有 {(TCTE_116_APPLY_START - today).days} 天開始"
-    elif today <= TCTE_116_APPLY_END:
-        phase = f"報名中，{(TCTE_116_APPLY_END - today).days} 天後截止"
+    if today < start:
+        phase = f"報名還有 {(start - today).days} 天開始"
+    elif today <= end:
+        phase = f"報名中，{(end - today).days} 天後截止" if today < end else "報名今天截止"
     else:
-        phase = f"距離考試還有 {(TCTE_116_EXAM - today).days} 天"
-    return {"apply_start": TCTE_116_APPLY_START, "apply_end": TCTE_116_APPLY_END, "exam": TCTE_116_EXAM,
-            "phase": phase, "urgent": TCTE_116_APPLY_START <= today <= TCTE_116_APPLY_END, "url": TCTE_SCHEDULE_URL}
+        phase = f"距離考試還有 {(exam - today).days} 天"
+    return {"apply_start": start, "apply_end": end, "exam": exam,
+            "phase": phase, "urgent": start <= today <= end, "url": TWO_YEAR_URL}
